@@ -52,7 +52,7 @@ jobs:
       - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 3
       - run: python3 cmake/collect.py build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-${{ matrix.os }}-${{ matrix.cc }}
@@ -66,7 +66,7 @@ jobs:
       - run: ctest --test-dir external --output-on-failure
       - name: Preserve failed CTest diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ctest-${{ matrix.os }}-${{ matrix.cc }}
           if-no-files-found: warn
@@ -103,7 +103,7 @@ jobs:
       - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -G Ninja -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 3
       - run: python cmake/collect.py build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-${{ matrix.system }}
@@ -116,7 +116,7 @@ jobs:
       - run: ctest --test-dir external --output-on-failure
       - name: Preserve failed CTest diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ctest-${{ matrix.system }}
           if-no-files-found: warn
@@ -169,7 +169,7 @@ jobs:
       - run: cmake --build build --config Release --parallel 3
       - run: python cmake/collect.py build/Release
         id: collect_msvc
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.collect_msvc.outcome == 'success'
         with:
           name: results-msvc
@@ -189,7 +189,7 @@ jobs:
       - run: ctest --test-dir external -C Release --output-on-failure
       - name: Preserve failed CTest diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ctest-msvc
           if-no-files-found: warn
