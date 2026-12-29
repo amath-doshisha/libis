@@ -6,10 +6,29 @@ previous=path;
 cleanup=onCleanup(@() path(previous));
 addpath(fullfile(root,'matlab','bin'),fullfile(root,'samples','matlab'));
 bins=dir(fullfile(root,'matlab','bin',['R' version('-release')],mexext,'*','*',['multi_mex.' mexext]));
+% A source build places its gateway under build/, outside the packaged tree.
+local=isempty(bins);
+apis={};
+if local
+    for choice={'R2018a','R2017b'}
+        folder=fullfile(root,'build',['mex-R' version('-release') '-' mexext '-' choice{1}]);
+        leaf=['multi_mex.' mexext];
+        if isfile(fullfile(folder,'Release',leaf)), folder=fullfile(folder,'Release'); end
+        if isfile(fullfile(folder,leaf))
+            bins(end+1,1)=dir(fullfile(folder,leaf));
+            apis{end+1}=choice{1};
+        end
+    end
+end
 assert(~isempty(bins),'No MEX built for this release and platform.');
 for k=1:numel(bins)
-    [parent,api]=fileparts(bins(k).folder);
-    [~,target]=fileparts(parent);
+    if local
+        target='local';
+        api=apis{k};
+    else
+        [parent,api]=fileparts(bins(k).folder);
+        [~,target]=fileparts(parent);
+    end
     fprintf('Testing %s %s\n',target,api);
     file=libis_setup(target,api);
     assert(strcmp(file,fullfile(bins(k).folder,bins(k).name)));

@@ -435,6 +435,15 @@ clear libisRoot libisBin
 |Invalid MEX-file|CPU、依存ライブラリ、Windows の DLL と PATH、コンパイラの互換性を確認する。別 ABI のファイルを混ぜない。|
 |CMake の構成失敗|CMake、コンパイラ、GMP・MPFR、ソース一式と書き込み権限を確認する。異なる環境のキャッシュを流用しない。<!-- local only -->|
 
+## 検証
+
+```matlab
+addpath('test/matlab')
+test_multi_binaries
+```
+
+現在の MATLAB と CPU に対応する配布用 MEX があればそれらを、なければ build/ のローカル MEX を検査する。ゲートウェイ、数値レコード、メソッドの呼出し、追加演算、用例 8 本を確認する。
+
 <!-- instructions end -->
 
 

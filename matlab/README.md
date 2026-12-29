@@ -435,6 +435,15 @@ Save and clear multi objects before calling `libis_unsetup` to detach the curren
 |Invalid MEX-file|Check CPU, dependencies, Windows DLLs, PATH and compiler compatibility.|
 |CMake configuration failed|Check CMake, compiler, GMP, MPFR, complete sources and write access. Use a fresh cache.<!-- local only -->|
 
+## Verification
+
+```matlab
+addpath('test/matlab')
+test_multi_binaries
+```
+
+The test runs the packaged gateways for the current MATLAB release and CPU, or the local gateways under build/ if no packaged gateway matches. It checks gateway operations, records, dispatch, elementary methods and eight examples.
+
 <!-- instructions end -->
 
 
