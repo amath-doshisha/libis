@@ -1,0 +1,9 @@
+{
+  "host": "Darwin",
+  "generator": "Unix Makefiles",
+  "tools": [
+    "cmake",
+    "make",
+    "clang"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "host": "Linux",
+  "generator": "Ninja",
+  "tools": [
+    "cmake",
+    "ninja",
+    "cc"
+  ]
+}

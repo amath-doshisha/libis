@@ -1,0 +1,13 @@
+# libis for MATLAB · HOLD
+
+[日本語版](README.ja.md)
+
+The MIT License covers the original MATLAB code and MEX interface source in libis. It does not cover MathWorks materials. The MATLAB distribution is source-only. Users build MEX files locally.
+
+MATLAB® and MathWorks® are registered trademarks of The MathWorks, Inc. libis is an independent project.
+
+{{DEPENDENCIES}}{{OFFER}}
+
+Use the source instructions for a local build. For a private test ZIP, verify the supplied gateway. See `matlab/BUILD.md` in the source tree for maintainer checks.
+
+{{INSTRUCTIONS}}

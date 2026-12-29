@@ -1,0 +1,11 @@
+{
+  "host": "Windows",
+  "generator": "Ninja",
+  "tools": [
+    "cmake",
+    "ninja",
+    "clang"
+  ],
+  "shell": "CLANG64",
+  "compiler": "clang"
+}

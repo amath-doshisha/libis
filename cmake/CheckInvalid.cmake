@@ -1,0 +1,15 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+if(CASE STREQUAL "test_array")
+  set(option -x-ndim)
+  set(bad 0 6 -1 1a 999999999999999999999)
+else()
+  set(option -eq)
+  set(bad -1 100 1a 999999999999999999999)
+endif()
+foreach(value IN LISTS bad)
+  execute_process(COMMAND "${PROGRAM}" "${option}" "${value}" RESULT_VARIABLE code TIMEOUT 10)
+  if(NOT "${code}" STREQUAL "2")
+    message(FATAL_ERROR "${option} ${value} returned ${code}")
+  endif()
+endforeach()

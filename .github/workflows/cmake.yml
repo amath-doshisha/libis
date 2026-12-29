@@ -1,0 +1,157 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+name: C library
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  development-inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B cmake/distribution/master.py verify --source
+      - name: Reject incomplete C kits and missing examples
+        run: |
+          if test -f lib/MASTER.json; then
+            python3 -B cmake/distribution/master.py verify
+            python3 -B test/package/master_checks.py
+          else
+            python3 -B cmake/distribution/master.py verify --source-only
+          fi
+      - name: Check delivered files or exercise development assembly
+        run: |
+          if test -f DELIVERY.json || test -f INPUTS.json; then
+            python3 -B cmake/distribution/master.py check --files
+          else
+            python3 -B test/package/selection_matrix.py
+          fi
+      - run: python3 -B test/matlab/check_distribution.py
+  manuals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y doxygen
+      - run: python3 -B test/docs/check.py --doxygen doxygen
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, cc: gcc}
+          - {os: ubuntu-latest, cc: clang}
+          - {os: macos-latest, cc: clang}
+    runs-on: ${{ matrix.os }}
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev libmpfr-dev clang pkg-config
+      - if: runner.os == 'macOS'
+        run: brew install gmp mpfr pkgconf
+      - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 3
+      - run: python3 cmake/collect.py build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.os }}-${{ matrix.cc }}
+          path: results/
+          if-no-files-found: error
+      - run: ctest --test-dir build --output-on-failure
+      - run: cmake --install build --prefix "$RUNNER_TEMP/libis"
+      - run: python3 test/api/check.py --prefix "$RUNNER_TEMP/libis" $(pkg-config --cflags gmp mpfr)
+      - run: cmake -S samples -B external -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/libis" -DLIBIS_API_PROBE="$PWD/build/check_api.c"
+      - run: cmake --build external --parallel 3
+      - run: ctest --test-dir external --output-on-failure
+      - name: Preserve failed CTest diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-${{ matrix.os }}-${{ matrix.cc }}
+          if-no-files-found: warn
+          path: |
+            build/Testing/Temporary/Last*.log
+            build/CMakeFiles/CMakeConfigureLog.yaml
+            external/Testing/Temporary/Last*.log
+            external/CMakeFiles/CMakeConfigureLog.yaml
+
+  mingw:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: UCRT64, prefix: ucrt-x86_64, compiler: gcc}
+          - {system: CLANG64, prefix: clang-x86_64, compiler: clang}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.system }}
+          install: >-
+            mingw-w64-${{ matrix.prefix }}-${{ matrix.compiler }}
+            mingw-w64-${{ matrix.prefix }}-cmake
+            mingw-w64-${{ matrix.prefix }}-ninja
+            mingw-w64-${{ matrix.prefix }}-python
+            mingw-w64-${{ matrix.prefix }}-gmp
+            mingw-w64-${{ matrix.prefix }}-mpfr
+      - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel 3
+      - run: python cmake/collect.py build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.system }}
+          path: results/
+          if-no-files-found: error
+      - run: ctest --test-dir build --output-on-failure
+      - run: cmake --install build --prefix "$PWD/stage"
+      - run: cmake -S samples -B external -G Ninja -DCMAKE_PREFIX_PATH="$PWD/stage" -DLIBIS_API_PROBE="$PWD/build/check_api.c"
+      - run: cmake --build external --parallel 3
+      - run: ctest --test-dir external --output-on-failure
+      - name: Preserve failed CTest diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-${{ matrix.system }}
+          if-no-files-found: warn
+          path: |
+            build/Testing/Temporary/Last*.log
+            build/CMakeFiles/CMakeConfigureLog.yaml
+            external/Testing/Temporary/Last*.log
+            external/CMakeFiles/CMakeConfigureLog.yaml
+
+  msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: vcpkg install gmp:x64-windows mpfr:x64-windows
+      - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+      - run: cmake --build build --config Release --parallel 3
+      - run: python cmake/collect.py build/Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-msvc
+          path: results/
+          if-no-files-found: error
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake --install build --config Release --prefix "$PWD/stage"
+      - run: cmake -S samples -B external -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" "-DCMAKE_PREFIX_PATH=$PWD/stage" "-DLIBIS_API_PROBE=$PWD/build/check_api.c"
+      - run: cmake --build external --config Release --parallel 3
+      - run: ctest --test-dir external -C Release --output-on-failure
+      - name: Preserve failed CTest diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-msvc
+          if-no-files-found: warn
+          path: |
+            build/Testing/Temporary/Last*.log
+            build/CMakeFiles/CMakeConfigureLog.yaml
+            external/Testing/Temporary/Last*.log
+            external/CMakeFiles/CMakeConfigureLog.yaml

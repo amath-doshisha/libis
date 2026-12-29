@@ -1,0 +1,85 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+name: Candidate installation checks (manual only)
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the declared set or an empty C distribution
+        run: |
+          if test -f lib/MASTER.json; then
+            python3 -B cmake/distribution/master.py verify
+            python3 -B test/package/master_checks.py
+          else
+            python3 -B cmake/distribution/master.py verify --source-only
+          fi
+      - name: Reject mismatched compiler before linking
+        run: |
+          if ! test -f lib/linux/x86_64/clang/libis.a; then
+            echo "No prebuilt Linux Clang archive to test"
+            exit 0
+          fi
+          if CC=gcc python3 -B cmake/distribution/routes.py linux/x86_64/clang "$RUNNER_TEMP/wrong" > mismatch.log 2>&1; then
+            exit 1
+          fi
+          grep 'Requested linux/x86_64/clang' mismatch.log
+
+  unix:
+    needs: inventory
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, cc: clang, target: linux/x86_64/clang}
+          - {os: ubuntu-latest, cc: gcc, target: source}
+          - {os: macos-latest, cc: clang, target: macos/arm64/appleclang}
+    runs-on: ${{ matrix.os }}
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang libgmp-dev libmpfr-dev
+      - if: runner.os == 'macOS'
+        run: |
+          brew install ninja gmp mpfr
+          echo "GMP_ROOT=$(brew --prefix gmp)" >> "$GITHUB_ENV"
+          echo "MPFR_ROOT=$(brew --prefix mpfr)" >> "$GITHUB_ENV"
+      - run: python3 -B cmake/distribution/routes.py "${{ matrix.target }}" "$RUNNER_TEMP/routes" --when-available --cmake-arg=-GNinja
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routes-${{ matrix.os }}-${{ matrix.cc }}
+          path: ${{ runner.temp }}/routes/routes.json
+          if-no-files-found: error
+
+  windows:
+    needs: inventory
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        generator: [Ninja, VisualStudio]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract committed bytes without CRLF conversion
+        run: |
+          git archive -o "$env:RUNNER_TEMP/input.zip" HEAD
+          python -m zipfile -e "$env:RUNNER_TEMP/input.zip" "$env:RUNNER_TEMP/tree"
+      - run: vcpkg install gmp:x64-windows mpfr:x64-windows
+      - shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\VsDevCmd.bat" -arch=x64 || exit /b 1
+          set "PATH=%VCPKG_INSTALLATION_ROOT%\installed\x64-windows\bin;%PATH%"
+          set "GEN=--cmake-arg=-GNinja --cmake-arg=-DCMAKE_C_COMPILER=cl"
+          if "${{ matrix.generator }}"=="VisualStudio" set GEN="--cmake-arg=-GVisual Studio 17 2022" --cmake-arg=-Ax64
+          python -B "%RUNNER_TEMP%\tree\cmake\distribution\routes.py" windows/x64/msvc "%RUNNER_TEMP%\routes" --when-available %GEN% "--cmake-arg=-DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%/scripts/buildsystems/vcpkg.cmake" --cmake-arg=-DVCPKG_TARGET_TRIPLET=x64-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routes-msvc-${{ matrix.generator }}
+          path: ${{ runner.temp }}/routes/routes.json
+          if-no-files-found: error

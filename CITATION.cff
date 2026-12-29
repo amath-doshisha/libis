@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+type: software
+title: "iSystem Library (libis)"
+authors:
+  - given-names: Koichi
+    family-names: Kondo
+license: MIT
+message: "If you use libis in your research, please cite this software and include the version or commit ID you used."
+repository-code: "https://github.com/amath-doshisha/libis"

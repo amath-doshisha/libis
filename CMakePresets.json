@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "base", "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON",
+        "LIBIS_BUILD_PROGRAMS": "ON",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {"name":"ninja","inherits":"base","generator":"Ninja"},
+    {"name":"shared","inherits":"ninja","cacheVariables":{"BUILD_SHARED_LIBS":"ON"}},
+    {"name":"make","inherits":"base","generator":"Unix Makefiles"},
+    {"name":"xcode","inherits":"base","generator":"Xcode",
+      "condition":{"type":"equals","lhs":"${hostSystemName}","rhs":"Darwin"}},
+    {"name":"msvc","inherits":"base","generator":"Visual Studio 17 2022","architecture":"x64",
+      "condition":{"type":"equals","lhs":"${hostSystemName}","rhs":"Windows"}},
+    {"name":"clang-cl","inherits":"msvc","toolset":"ClangCL"},
+    {"name":"ucrt64","inherits":"ninja","cacheVariables":{"CMAKE_C_COMPILER":"gcc"},
+      "condition":{"type":"equals","lhs":"$env{MSYSTEM}","rhs":"UCRT64"}},
+    {"name":"clang64","inherits":"ninja","cacheVariables":{"CMAKE_C_COMPILER":"clang"},
+      "condition":{"type":"equals","lhs":"$env{MSYSTEM}","rhs":"CLANG64"}}
+  ],
+  "buildPresets": [
+    {"name":"ninja","configurePreset":"ninja","configuration":"Release"},
+    {"name":"shared","configurePreset":"shared","configuration":"Release"},
+    {"name":"make","configurePreset":"make","configuration":"Release"},
+    {"name":"xcode","configurePreset":"xcode","configuration":"Release"},
+    {"name":"msvc","configurePreset":"msvc","configuration":"Release"},
+    {"name":"clang-cl","configurePreset":"clang-cl","configuration":"Release"},
+    {"name":"ucrt64","configurePreset":"ucrt64","configuration":"Release"},
+    {"name":"clang64","configurePreset":"clang64","configuration":"Release"}
+  ],
+  "testPresets": [
+    {"name":"ninja","configurePreset":"ninja","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"shared","configurePreset":"shared","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"make","configurePreset":"make","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"xcode","configurePreset":"xcode","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"msvc","configurePreset":"msvc","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"clang-cl","configurePreset":"clang-cl","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"ucrt64","configurePreset":"ucrt64","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"clang64","configurePreset":"clang64","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}}
+  ]
+}

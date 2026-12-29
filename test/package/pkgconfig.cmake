@@ -1,0 +1,18 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(deps QUIET mpfr gmp)
+  if(deps_FOUND)
+    pkg_check_modules(installed REQUIRED IMPORTED_TARGET libis)
+    pkg_get_variable(actual libis pcfiledir)
+    if(NOT actual STREQUAL LIBIS_PC_DIR)
+      message(FATAL_ERROR "Unexpected libis.pc from ${actual}")
+    endif()
+    add_executable(installed_pkgconfig "${LIBIS_API_PROBE}")
+    target_link_libraries(installed_pkgconfig PRIVATE PkgConfig::installed)
+    add_test(NAME installed_pkgconfig COMMAND installed_pkgconfig)
+    return()
+  endif()
+endif()
+message(STATUS "Skipping pkg-config probe: pkg-config or GMP/MPFR metadata unavailable")

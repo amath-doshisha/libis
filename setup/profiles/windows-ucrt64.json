@@ -1,0 +1,11 @@
+{
+  "host": "Windows",
+  "generator": "Ninja",
+  "tools": [
+    "cmake",
+    "ninja",
+    "gcc"
+  ],
+  "shell": "UCRT64",
+  "compiler": "gcc"
+}

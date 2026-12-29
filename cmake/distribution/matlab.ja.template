@@ -1,0 +1,13 @@
+# libis for MATLAB · HOLD
+
+[English](README.md)
+
+libis 独自の MATLAB コードと MEX インターフェースのソースには MIT License が適用されます。この許諾は MathWorks 提供物には適用されません。MATLAB 向けにはソースのみを提供し、MEX は利用者が生成します。
+
+MATLAB® と MathWorks® は The MathWorks, Inc. の登録商標です。libis は独立したプロジェクトです。
+
+{{DEPENDENCIES}}{{OFFER}}
+
+ソース一式ではローカル MEX を生成します。検証専用 ZIP では同梱の MEX を確認します。担当者向けの検証手順はソース一式の `matlab/BUILD.ja.md` にあります。
+
+{{INSTRUCTIONS}}

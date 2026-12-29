@@ -1,0 +1,10 @@
+linux/aarch64/clang
+linux/x86_64/clang
+macos/arm64/appleclang
+macos/arm64/gcc
+macos/arm64/llvm
+macos/universal2/appleclang
+windows/x64/clang-cl
+windows/x64/clang64
+windows/x64/msvc
+windows/x64/ucrt64

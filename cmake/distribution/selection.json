@@ -1,0 +1,74 @@
+{
+  "c": [
+    "macos/arm64/appleclang",
+    "macos/arm64/gcc",
+    "macos/arm64/llvm",
+    "macos/universal2/appleclang"
+  ],
+  "mex": {},
+  "omissions": {
+    "linux/aarch64/clang": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    },
+    "linux/x86_64/clang": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    },
+    "mexa64": {
+      "reason": "MATLAB source only. Build MEX locally.",
+      "reason_ja": "MATLAB \u306f\u30bd\u30fc\u30b9\u306e\u307f\u63d0\u4f9b\u3002\u5229\u7528\u8005\u306e\u74b0\u5883\u3067 MEX \u3092\u751f\u6210",
+      "status": "excluded",
+      "tested": false
+    },
+    "mexmaca64": {
+      "reason": "MATLAB source only. Build MEX locally.",
+      "reason_ja": "MATLAB \u306f\u30bd\u30fc\u30b9\u306e\u307f\u63d0\u4f9b\u3002\u5229\u7528\u8005\u306e\u74b0\u5883\u3067 MEX \u3092\u751f\u6210",
+      "status": "excluded",
+      "tested": false
+    },
+    "mexmaci64": {
+      "reason": "MATLAB source only. Build MEX locally.",
+      "reason_ja": "MATLAB \u306f\u30bd\u30fc\u30b9\u306e\u307f\u63d0\u4f9b\u3002\u5229\u7528\u8005\u306e\u74b0\u5883\u3067 MEX \u3092\u751f\u6210",
+      "status": "excluded",
+      "tested": false
+    },
+    "mexw64": {
+      "reason": "MATLAB source only. Build MEX locally.",
+      "reason_ja": "MATLAB \u306f\u30bd\u30fc\u30b9\u306e\u307f\u63d0\u4f9b\u3002\u5229\u7528\u8005\u306e\u74b0\u5883\u3067 MEX \u3092\u751f\u6210",
+      "status": "excluded",
+      "tested": false
+    },
+    "windows/x64/clang-cl": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    },
+    "windows/x64/clang64": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    },
+    "windows/x64/msvc": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    },
+    "windows/x64/ucrt64": {
+      "reason": "Build and test on native hardware after publication. Use route III.",
+      "reason_ja": "\u516c\u958b\u5f8c\u306b\u5bfe\u8c61 OS \u306e\u5b9f\u6a5f\u3067\u4f5c\u6210\u30fb\u691c\u8a3c\u3057\u307e\u3059\u3002\u65b9\u5f0f III \u3092\u4f7f\u7528\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+      "status": "unbuilt",
+      "tested": false
+    }
+  },
+  "phase": "release",
+  "source": "a446a0706438e37c9f1b7fcb0648fd4de7bc289a",
+  "stable": null
+}

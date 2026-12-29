@@ -1,0 +1,21 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/libisTargets.cmake")
+  message(FATAL_ERROR "Missing libisTargets.cmake. Use the cmake --install prefix, not the source tree. For raw archives see cmake/distribution/MASTER.md (LIBIS_ARCHIVE and LIBIS_INCLUDE).")
+endif()
+# Honor the first explicit libis installation even on a reconfigure.
+foreach(_libis_root IN LISTS CMAKE_PREFIX_PATH)
+  set(_libis_requested "${_libis_root}/lib/cmake/libis/libisConfig.cmake")
+  if(EXISTS "${_libis_requested}")
+    get_filename_component(_libis_requested "${_libis_requested}" REALPATH)
+    get_filename_component(_libis_actual "${CMAKE_CURRENT_LIST_FILE}" REALPATH)
+    if(NOT _libis_requested STREQUAL _libis_actual)
+      message(FATAL_ERROR "Cached libis_DIR conflicts with CMAKE_PREFIX_PATH. Configure a fresh build directory.")
+    endif()
+    break()
+  endif()
+endforeach()
+unset(_libis_requested)
+unset(_libis_actual)
+include("${CMAKE_CURRENT_LIST_DIR}/Dependencies.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/libisTargets.cmake")

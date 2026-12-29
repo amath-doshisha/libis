@@ -1,0 +1,8 @@
+lib/**/*.a binary
+lib/**/*.lib binary
+lib/*.json text eol=lf
+lib/SHA256SUMS text eol=lf
+src/** text=auto eol=lf
+include/** text=auto eol=lf
+cmake/** text=auto eol=lf
+CMakeLists.txt text eol=lf

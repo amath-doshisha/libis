@@ -1,0 +1,14 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.18)
+set(stage "@CMAKE_CURRENT_BINARY_DIR@/matlab-test/${config}/stage")
+if(WIN32)
+  set(ENV{PATH} "${stage}/@CMAKE_INSTALL_BINDIR@;$ENV{PATH}")
+endif()
+set(ENV{MATLABPATH} "")
+execute_process(COMMAND "@Matlab_MAIN_PROGRAM@" -batch
+  "disp('Starting installed libis examples'); restoredefaultpath; m=fullfile(pwd,'@multi_dir@'); s=fullfile(pwd,'@sample_dir@','matlab'); addpath(m,s); assert(strcmp(which('multi'),fullfile(m,'@multi','multi.m'))); assert(strcmp(which('get_default_prec'),fullfile(m,'get_default_prec.m'))); assert(strcmp(which('multi_mex'),fullfile(m,['multi_mex.' mexext]))); assert(strcmp(which('basic'),fullfile(s,'basic.m'))); assert(strcmp(which('interval_basics'),fullfile(s,'interval_basics.m'))); basic; interval_basics; previous=get_default_prec(); matrix_conversion; linear_system; cancellation; machine_epsilon; prescribed_spectrum; fig=plot_eigenvalues('off'); assert(isgraphics(fig)); close(fig); assert(get_default_prec()==previous)"
+  WORKING_DIRECTORY "${stage}" RESULT_VARIABLE result)
+if(NOT result STREQUAL "0")
+  message(FATAL_ERROR "Installed MATLAB examples failed (MATLAB result: ${result})")
+endif()

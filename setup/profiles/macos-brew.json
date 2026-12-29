@@ -1,0 +1,10 @@
+{
+  "host": "Darwin",
+  "generator": "Ninja",
+  "tools": [
+    "cmake",
+    "brew",
+    "ninja",
+    "clang"
+  ]
+}

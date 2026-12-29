@@ -1,0 +1,74 @@
+# Public headers and API compatibility
+
+[日本語版](api.ja.md)
+
+Include isys.h. Edit public headers in src/ only. CMake configuration and `make headers` copy the files in cmake/public-headers.txt to include/. `src/libis_storage.h` is private.
+
+Use lowercase snake_case with the libis_ prefix for new external functions. Use static for file-local helpers. Retain existing names and calling conventions when restoring declarations and wrappers.
+
+|Operation|Preferred name|Compatible names|Contract|
+|---|---|---|---|
+|Clone double vector|libis_dvec_clone|dvec_allocate_clone, dvec_allocate_clone_dvec|Read n elements and release the copy with dvec_free|
+|Complex mean|libis_zvec_average|zvec_avarage, zaverage_zvec|For positive n divide the component sums by n|
+|Real matrix division|rmat_div_rmat_dscalar|rmat_div_d2|Use separate input and output column strides|
+
+The existing symbols cconj_clone, chouseholder_qr, chouseholder_qr_nstep, cvec_sub_mul_r and zpow_i retain their original names.
+
+## Check declarations and definitions
+
+cmake/public-symbols.txt lists linkable names, excluding macros and static inline definitions. The names in docs/guides/unavailable.txt are hidden by default. LIBIS_DECLARE_UNIMPLEMENTED exposes declarations for inspection only.
+
+For a Unix static build use Clang, nm and pkg-config with a dedicated empty staging directory.
+
+```sh
+cmake -S . -B build/api -DBUILD_SHARED_LIBS=OFF
+cmake --build build/api
+ctest --test-dir build/api -L api --output-on-failure
+cmake --install build/api --prefix "$PWD/build/api-install"
+python3 test/api/check.py --prefix "$PWD/build/api-install" $(pkg-config --cflags gmp mpfr)
+cmake -S samples -B build/api-user -DCMAKE_PREFIX_PATH="$PWD/build/api-install" -DLIBIS_API_PROBE="$PWD/build/api/check_api.c"
+cmake --build build/api-user
+ctest --test-dir build/api-user --output-on-failure
+```
+
+The check compares installed headers, normal and legacy declarations, missing or extra definitions and duplicate strong symbols. Specify --archive for a nonstandard libis.a path. The installed_compat test exercises the three operations above. Binary compatibility across all releases and numerical accuracy require additional checks.
+
+## Retain existing names
+
+Run `make check-headers` to compare the list, originals and copies without writing files. Unexpected headers in include/ stop synchronization and are left intact. Commit the generated copies alongside their sources. Save the previous symbol list before adding an API. With --baseline the audit detects removed names and naming violations. Review exceptions for restored names individually.
+
+```sh
+git show HEAD:cmake/public-symbols.txt > build/api-before.txt
+python3 test/api/check.py --prefix "$PWD/build/api-install" --baseline build/api-before.txt $(pkg-config --cflags gmp mpfr)
+```
+
+## Reading the function index
+
+The call examples assume declared arguments and initialized storage. See the C examples in the user guide for complete programs. Use separate storage for inputs and outputs unless the entry explicitly supports an in-place call.
+
+Here x and y are read-only inputs. The call writes 5 and 7 into z. All three arrays belong to the caller and need no library deallocator.
+
+~~~c
+double x[] = {1, 2}, y[] = {4, 5}, z[2];
+dvec_add_dvec_dvec(2, z, x, y);
+~~~
+
+The multiprecision version rvec_add_rvec_rvec calls radd_rr for each element. Each destination precision and get_round_mode() determine rounding. Compound expressions can also round intermediate results. MAT and MAT3 in the element formulas follow the indexing rules in src/is_macros.h.
+
+### Expression lifetimes
+
+func_aget borrows a child from its parent. Retain the child before releasing the parent if the child must survive. This example assumes that the caller owns one reference to parent and that argument zero exists.
+
+~~~c
+func_t *child = func_retain(func_aget(parent, 0));
+parent = func_del(parent);
+func_print(child);
+child = func_del(child);
+~~~
+
+### Current implementation limits
+
+- cmp_irr compares the midpoints computed by irmid_r using cmp_rr. cmp_icc compares componentwise midpoints in the current cmp_cc mode. Equal midpoints do not establish equal endpoints or interval containment.
+- irget_exp and irvec_get_exp return the binary exponent e of each finite nonzero midpoint m, with 2^(e−1) ≤ |m| < 2^e. They return 0 for a zero or nonfinite midpoint.
+- icintfloor_c, icintceil_c, icintround_c, icinttrunc_c, ictrunc10_c and ictrunc2_c process real and imaginary components independently. Digit adjustment preserves a component whose endpoints are both zero.
+- `ceig_hqr` and `ceig_hqr_mt` use both components of a square matrix in complex shifted QR. On convergence the eigenvalues are returned in descending `cvec_sort` order. The latter routine returns the complex Schur form in B, whose diagonal may be in a different order. Use leading dimensions of at least n. If an eigenvalue fails to converge within 128 steps, unresolved eigenvalues are NaN and B contains the last iterate.
