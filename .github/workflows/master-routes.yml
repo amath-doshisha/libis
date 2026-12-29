@@ -68,7 +68,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Extract committed bytes without CRLF conversion
         run: |
-          git archive -o "$env:RUNNER_TEMP/input.zip" HEAD
+          git -c core.autocrlf=false -c core.eol=lf archive -o "$env:RUNNER_TEMP/input.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m zipfile -e "$env:RUNNER_TEMP/input.zip" "$env:RUNNER_TEMP/tree"
       - run: vcpkg install gmp:x64-windows mpfr:x64-windows
       - shell: cmd
