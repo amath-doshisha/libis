@@ -8,7 +8,7 @@ jobs:
   development-inputs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 -B cmake/distribution/master.py verify --source
       - name: Reject incomplete C kits and missing examples
         run: |
@@ -29,7 +29,7 @@ jobs:
   manuals:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y doxygen
       - run: python3 -B test/docs/check.py --doxygen doxygen
   unix:
@@ -44,7 +44,7 @@ jobs:
     env:
       CC: ${{ matrix.cc }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev libmpfr-dev clang pkg-config
       - if: runner.os == 'macOS'
@@ -88,7 +88,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: msys2/setup-msys2@v2
         with:
           msystem: ${{ matrix.system }}
@@ -129,7 +129,7 @@ jobs:
   msvc:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Run the same command as matlab_setup_mock before the long vcpkg build.
       # An elevated runner can create files owned by the Administrators group.
       - name: Run matlab_setup_mock as a standard Windows user
