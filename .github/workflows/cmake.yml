@@ -140,7 +140,13 @@ jobs:
           name: results-msvc
           path: results/
           if-no-files-found: error
-      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Test with the Windows PowerShell modules used by setup
+        shell: powershell
+        run: |
+          $env:PSModulePath = Join-Path $PSHOME 'Modules'
+          powershell.exe -NoProfile -NonInteractive -Command "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build -C Release --output-on-failure
       - run: cmake --install build --config Release --prefix "$PWD/stage"
       - run: cmake -S samples -B external -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" "-DCMAKE_PREFIX_PATH=$PWD/stage" "-DLIBIS_API_PROBE=$PWD/build/check_api.c"
       - run: cmake --build external --config Release --parallel 3
