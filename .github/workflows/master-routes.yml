@@ -9,7 +9,7 @@ jobs:
   inventory:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate the declared set or an empty C distribution
         run: |
           if test -f lib/MASTER.json; then
@@ -42,7 +42,7 @@ jobs:
     env:
       CC: ${{ matrix.cc }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build clang libgmp-dev libmpfr-dev
       - if: runner.os == 'macOS'
@@ -65,7 +65,7 @@ jobs:
       matrix:
         generator: [Ninja, VisualStudio]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Extract committed bytes without CRLF conversion
         run: |
           git archive -o "$env:RUNNER_TEMP/input.zip" HEAD
