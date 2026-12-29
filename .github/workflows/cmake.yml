@@ -93,6 +93,7 @@ jobs:
         with:
           msystem: ${{ matrix.system }}
           install: >-
+            git
             mingw-w64-${{ matrix.prefix }}-${{ matrix.compiler }}
             mingw-w64-${{ matrix.prefix }}-cmake
             mingw-w64-${{ matrix.prefix }}-ninja
