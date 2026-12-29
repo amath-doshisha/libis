@@ -12,7 +12,7 @@ int main(void)
   double c[4] = {0};
   const double expected[] = {58, 139, 64, 154};
 
-  dmat_prod(rows, inner, cols, c, rows, a, rows, b, inner);
+  libis_dmat_mmul_dmat_dmat(rows, inner, cols, c, rows, a, rows, b, inner);
   for (int i = 0; i < rows; ++i) {
     for (int j = 0; j < cols; ++j) {
       int index = i + rows * j;

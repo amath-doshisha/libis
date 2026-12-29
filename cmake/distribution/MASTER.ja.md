@@ -144,7 +144,7 @@ cmake -S project -B app @opt "-DLIBIS_INCLUDE=$work/copy/include" "-DLIBIS_ARCHI
 
 ### III ソースから
 
-ソース一式を保持する。CMakeLists.txt、cmake/（licenses/ を含む）、samples/、LICENSE、日英の NOTICE と THIRD-PARTY、src/、include/ が必要。方式 III は既製の静的ライブラリを使わない。ソースのみの構成を検査するときも lib/ ディレクトリは残す。新しい導入先を指定する。Release の静的版をビルドし、CMake で一時フォルダに導入して公開ヘッダーを確認後、指定先へ移す。従来の make -C src install では CMake パッケージは導入されない。
+ソース一式を保持する。CMakeLists.txt、cmake/（licenses/ を含む）、samples/、LICENSE、日英の NOTICE と THIRD-PARTY、src/、include/ が必要。方式 III は既製の静的ライブラリを使わない。ソースのみの構成を検査するときも lib/ ディレクトリは残す。新しい導入先を指定する。Release の静的版をビルドし、CMake で一時フォルダに導入して公開ヘッダーを確認後、指定先へ移す。
 
 ```sh
 python3 -B "$tool" build "$work/installed" --cmake-arg=-GNinja &&

@@ -21,9 +21,9 @@
  @if en
  @brief Write a native real record with precision, sign, exponent and limbs.
  @param[in] f Open binary output stream.
- @param[in] x Input x.
+ @param[in] x Initialized real with a valid MPFR representation.
  @return Zero on success, nonzero on failure.
- @details Binary I/O preserves storage precision without arithmetic rounding. Keep stream ownership with the caller. Return expressions include `1`, `fwrite(x->_mpfr_d,sizeof(mp_limb_t),n,f)!=n||ferror(f)`, `ferror(f)!=0`.
+ @details The caller owns the stream and must check flushing and closing separately.
  @code{.c}
  int result = libis_real_write(f, x);
  @endcode
@@ -31,9 +31,9 @@
  @else
  @brief 精度・符号・指数・リムを実数レコードに書き出す。
  @param[in] f バイナリ出力ストリーム。
- @param[in] x 入力 x。
+ @param[in] x 有効な MPFR 表現を持つ初期化済みの実数。
  @return 成功なら 0、失敗なら非ゼロ。
- @details 格納精度を維持し演算の丸めなし。ストリームは呼出側が管理する。 戻り式の例は `1`, `fwrite(x->_mpfr_d,sizeof(mp_limb_t),n,f)!=n||ferror(f)`, `ferror(f)!=0`。
+ @details ストリームは呼出側が所有し、フラッシュとクローズの結果を別途確認する。
  @code{.c}
  int result = libis_real_write(f, x);
  @endcode
@@ -70,20 +70,18 @@ int libis_real_write(FILE *f,const rmulti *x)
 /**
  @if en
  @brief Read a pair of real records as a complex number.
- @par Input stream
- The caller keeps the binary stream open (f in the definition, stream in the header).
- @return Owned value for cmfree(), or NULL on failure.
- @details Binary I/O preserves storage precision without arithmetic rounding. Keep stream ownership with the caller. Return expressions include `NULL`, `cmfree(z)`, `z`.
+ @param[in] f Binary input stream. The caller closes it.
+ @return Owned value for libis_cmfree(), or NULL on failure.
+ @details Read the real part first and the imaginary part second. The stream can advance on failure.
  @code{.c}
  cmulti * result = libis_complex_read_record(f);
  @endcode
  @see libis_real_read()
  @else
  @brief 二つの実数レコードを複素数として読む。
- @par 入力ストリーム
- 呼出側が管理するバイナリストリーム。定義の f は宣言の stream に対応する。
- @return 成功時は cmfree() で解放する値。失敗時は NULL。
- @details 格納精度を維持し演算の丸めなし。ストリームは呼出側が管理する。 戻り式の例は `NULL`, `cmfree(z)`, `z`。
+ @param[in] f 呼出側が閉じるバイナリ入力ストリーム。
+ @return 成功時は libis_cmfree() で解放する値。失敗時は NULL。
+ @details 実部、虚部の順に読み取る。失敗時もストリームの位置が進む場合がある。
  @code{.c}
  cmulti * result = libis_complex_read_record(f);
  @endcode
@@ -94,7 +92,7 @@ cmulti *libis_complex_read_record(FILE *f)
 {
   cmulti *z=calloc(1,sizeof *z);
   if(!z) return NULL;
-  if(libis_real_read(f,&C_R(z)) || libis_real_read(f,&C_I(z))) return cmfree(z);
+  if(libis_real_read(f,&C_R(z)) || libis_real_read(f,&C_I(z))) return libis_cmfree(z);
   return z;
 }
 
@@ -118,7 +116,7 @@ static rmulti *from_double(double v)
   return r;
 }
 
-/** Read one element, preserving the legacy conversion table. */
+/** Read one element, using the supported conversions. */
 static int read_one(FILE *f,char src,char dst,void *data,int k)
 {
   dcomplex v={0,0};
@@ -139,13 +137,13 @@ static int read_one(FILE *f,char src,char dst,void *data,int k)
   if(!r) return 1;
   if(dst=='r'){ ((rmulti **)data)[k]=r; return 0; }
   cmulti *z=malloc(sizeof *z);
-  if(!z){ rmfree(r); return 1; }
+  if(!z){ libis_rmfree(r); return 1; }
   C_R(z)=r;
   if(src=='r'){
     C_I(z)=malloc(sizeof(rmulti));
     if(C_I(z)){ mpfr_init(C_I(z)); mpfr_set_zero(C_I(z),1); }
   }else C_I(z)=from_double(Z_I(v));
-  if(!C_I(z)){ cmfree(z); return 1; }
+  if(!C_I(z)){ libis_cmfree(z); return 1; }
   ((cmulti **)data)[k]=z;
   return 0;
 }
@@ -153,32 +151,32 @@ static int read_one(FILE *f,char src,char dst,void *data,int k)
 /**
  @if en
  @brief Read typed vector or column-major matrix storage.
- @param[in] path Input path.
- @param[in] type Input type.
- @param[in] matrix Input matrix.
- @param[out] rows Separate result slot.
- @param[out] cols Separate result slot.
- @param[out] out Separate result slot.
- @return Zero on success, nonzero on failure.
- @details Binary I/O preserves storage precision without arithmetic rounding. Keep stream ownership with the caller. Release successful output with the vector or matrix destructor matching type. Return expressions include `1`, `status`.
+ @param[in] path Literal input filename.
+ @param[in] type Element code d, z, r or c for double, double complex, multiple-precision real or multiple-precision complex.
+ @param[in] matrix Zero for a vector, nonzero for a column-major matrix.
+ @param[out] rows Row count or vector length.
+ @param[out] cols Column count, one for a vector. Must be distinct from rows.
+ @param[out] out Receives an owned array of double, dcomplex, rmulti pointers or cmulti pointers for d, z, r or c, respectively.
+ @return 0 on success, 1 for invalid arguments, open failure, incomplete tag or unsupported conversion, 2 for invalid dimensions after tag acceptance, subsequent read or allocation failures, or a close error.
+ @details The function opens and closes the file. In addition to matching types, it supports d to z, r or c, and z or r to c. A z vector can also be read as r, discarding imaginary parts. A close error takes precedence. Failure clears valid outputs to zero or NULL. Release the result with the vector or matrix release function for type.
  @code{.c}
  int result = libis_binary_load(path, type, matrix, rows, cols, out);
  @endcode
- @see rvec_free(), cvec_free()
+ @see libis_rvec_free(), libis_cvec_free()
  @else
  @brief 型指定でベクトルまたは列優先の行列を読み込む。
- @param[in] path 入力 path。
- @param[in] type 入力 type。
- @param[in] matrix 入力 matrix。
- @param[out] rows 独立した結果領域。
- @param[out] cols 独立した結果領域。
- @param[out] out 独立した結果領域。
- @return 成功なら 0、失敗なら非ゼロ。
- @details 格納精度を維持し演算の丸めなし。ストリームは呼出側が管理する。 成功時の出力は型に対応するベクトル・行列の解放関数で解放する。 戻り式の例は `1`, `status`。
+ @param[in] path 書式展開しない入力ファイル名。
+ @param[in] type 要素型。d は倍精度実数、z は倍精度複素数、r は多倍長実数、c は多倍長複素数。
+ @param[in] matrix ベクトルなら 0、列優先の行列なら非ゼロ。
+ @param[out] rows 行数またはベクトル長。
+ @param[out] cols 列数。ベクトルでは 1。rows とは別の格納先を指定する。
+ @param[out] out d、z、r、c に応じて double、dcomplex、rmulti へのポインタ、cmulti へのポインタの配列を受け取る。所有権は呼出側に移る。
+ @return 成功は 0。引数不正、開けない場合、タグ不足、未対応形式・変換は 1。タグ受理後の寸法不正、読込・確保・クローズ失敗は 2。
+ @details ファイルの開閉は関数が行う。同型のほか、d から z・r・c へ、z・r から c へ変換できる。ベクトルのみ z から r への変換も可能で、虚部は破棄する。クローズ失敗を優先する。失敗時は有効な出力先を 0 または NULL にする。成功時は型に対応するベクトル・行列の解放関数で解放する。
  @code{.c}
  int result = libis_binary_load(path, type, matrix, rows, cols, out);
  @endcode
- @see rvec_free(), cvec_free()
+ @see libis_rvec_free(), libis_cvec_free()
  @endif
  */
 int libis_binary_load(const char *path,char type,int matrix,int *rows,int *cols,void **out)
@@ -225,8 +223,8 @@ int libis_binary_load(const char *path,char type,int matrix,int *rows,int *cols,
 done:
   if(fclose(f)) status=2;
   if(status){
-    if(type=='r') rvec_free(k,data);
-    else if(type=='c') cvec_free(k,data);
+    if(type=='r') libis_rvec_free(k,data);
+    else if(type=='c') libis_cvec_free(k,data);
     else free(data);
   }else{
     *rows=m; *cols=n; *out=data;
@@ -261,30 +259,30 @@ static int write_data(FILE *f,char type,int matrix,int m,int n,const void *data,
 /**
  @if en
  @brief Write m by n entries, omitting column padding.
- @param[in] path Input path.
- @param[in] type Input type.
- @param[in] matrix Input matrix.
- @param[in] m Input m.
- @param[in] n Input n.
- @param[in] data Input data.
- @param[in] ld Leading dimension in elements.
+ @param[in] path Literal destination filename.
+ @param[in] type Element code d, z, r or c for double, double complex, multiple-precision real or multiple-precision complex.
+ @param[in] matrix Zero for a vector, nonzero for a column-major matrix.
+ @param[in] m Positive row count or vector length.
+ @param[in] n Positive column count. Pass one for a vector.
+ @param[in] data Borrowed elements of the specified type.
+ @param[in] ld Column stride in elements, at least m. The product ld*n must fit in int.
  @return Zero on success, nonzero on failure.
- @details Binary I/O preserves storage precision without arithmetic rounding. Keep stream ownership with the caller. Return expressions include `1`, `bad`.
+ @details Write a temporary file in the destination directory. Replace the destination only after writing, flushing and closing succeed.
  @code{.c}
  int result = libis_binary_save(path, type, matrix, m, n, data, ld);
  @endcode
  @see binary.c
  @else
  @brief 列間の余白を除き m 行 n 列を保存。
- @param[in] path 入力 path。
- @param[in] type 入力 type。
- @param[in] matrix 入力 matrix。
- @param[in] m 入力 m。
- @param[in] n 入力 n。
- @param[in] data 入力 data。
- @param[in] ld 格納寸法（要素単位）。
+ @param[in] path 書式展開しない保存先ファイル名。
+ @param[in] type 要素型。d は倍精度実数、z は倍精度複素数、r は多倍長実数、c は多倍長複素数。
+ @param[in] matrix ベクトルなら 0、列優先の行列なら非ゼロ。
+ @param[in] m 正の行数またはベクトル長。
+ @param[in] n 正の列数。ベクトルなら 1。
+ @param[in] data 指定された型の要素列。所有権は呼出側に残る。
+ @param[in] ld 列間隔（要素数）。m 以上で、ld*n が int に収まる値。
  @return 成功なら 0、失敗なら非ゼロ。
- @details 格納精度を維持し演算の丸めなし。ストリームは呼出側が管理する。 戻り式の例は `1`, `bad`。
+ @details 保存先と同じディレクトリに一時ファイルを作る。書き込み、フラッシュ、クローズがすべて成功した後に保存先を置き換える。
  @code{.c}
  int result = libis_binary_save(path, type, matrix, m, n, data, ld);
  @endcode

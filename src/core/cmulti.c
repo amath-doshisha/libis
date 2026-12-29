@@ -1,5 +1,6 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include <float.h>
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
@@ -26,12 +27,12 @@
  マクロ
  */
 
-#define RAr(X,P) ((X)=rallocate_prec(rget_prec(P)))
-#define RAc(X,P) ((X)=rallocate_prec(cget_prec(P)))
-#define RF(X) ((X)=rmfree(X))
-#define CAr(X,P) ((X)=callocate_prec(rget_prec(P)))
-#define CAc(X,P) ((X)=callocate_prec(cget_prec(P)))
-#define CF(X) ((X)=cmfree(X))
+#define RAr(X,P) ((X)=libis_rallocate_prec(libis_rget_prec(P)))
+#define RAc(X,P) ((X)=libis_rallocate_prec(libis_cget_prec(P)))
+#define RF(X) ((X)=libis_rmfree(X))
+#define CAr(X,P) ((X)=libis_callocate_prec(libis_rget_prec(P)))
+#define CAc(X,P) ((X)=libis_callocate_prec(libis_cget_prec(P)))
+#define CF(X) ((X)=libis_cmfree(X))
 
 /////////////////////////////////////////////////////////
 
@@ -40,24 +41,24 @@
 
 /**
  @if en
- @brief Allocate a scalar.
- @return Owned value. Release once with cmfree().
+ @brief Allocate a complex value with both components set to NaN at default precision.
+ @return Owned value. Release once with libis_cmfree().
  @details No arguments. Failure path: LIBIS_FAIL.
  @code{.c}
- cmulti * result = callocate();
+ cmulti * result = libis_callocate();
  @endcode
  @see mpfr_get_default_prec()
  @else
- @brief スカラーの確保。
- @return 呼出側所有。cmfree() で一度だけ解放する。
+ @brief 既定精度で複素数を確保し両成分を NaN で初期化する。
+ @return 呼出側所有。libis_cmfree() で一度だけ解放する。
  @details 引数なし。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmulti * result = callocate();
+ cmulti * result = libis_callocate();
  @endcode
  @see mpfr_get_default_prec()
  @endif
  */
-cmulti *callocate()
+cmulti *libis_callocate(void)
 {
   cmulti *x=libis_try_complex(mpfr_get_default_prec(),NULL,NULL);
   if(!x) LIBIS_FAIL();
@@ -66,26 +67,26 @@ cmulti *callocate()
 
 /**
  @if en
- @brief Allocate a scalar.
+ @brief Allocate a complex value with both components set to NaN at the specified precision.
  @param[in] prec Valid significand precision in bits.
- @return Owned value. Release once with cmfree().
+ @return Owned value. Release once with libis_cmfree().
  @details Arguments are passed by value. Failure path: LIBIS_FAIL.
  @code{.c}
- cmulti * result = callocate_prec(prec);
+ cmulti * result = libis_callocate_prec(prec);
  @endcode
  @see cmulti.c
  @else
- @brief スカラーの確保。
+ @brief 指定精度で複素数を確保し両成分を NaN で初期化する。
  @param[in] prec 有効な仮数精度（ビット）。
- @return 呼出側所有。cmfree() で一度だけ解放する。
+ @return 呼出側所有。libis_cmfree() で一度だけ解放する。
  @details 引数は値渡し。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmulti * result = callocate_prec(prec);
+ cmulti * result = libis_callocate_prec(prec);
  @endcode
  @see cmulti.c
  @endif
  */
-cmulti *callocate_prec(int prec)
+cmulti *libis_callocate_prec(int prec)
 {
   cmulti *x=libis_try_complex(prec,NULL,NULL);
   if(!x) LIBIS_FAIL();
@@ -94,26 +95,26 @@ cmulti *callocate_prec(int prec)
 
 /**
  @if en
- @brief Allocate a copy of y.
+ @brief Copy both components of y with their individual precisions.
  @param[in] y Operand y.
- @return Owned value. Release once with cmfree().
+ @return Owned value. Release once with libis_cmfree().
  @details Use caller-owned initialized objects. Keep writable storage distinct. Failure path: LIBIS_FAIL.
  @code{.c}
- cmulti * result = callocate_clone(y);
+ cmulti * result = libis_callocate_clone(y);
  @endcode
  @see mpfr_get_default_prec()
  @else
- @brief y の複製を確保。
+ @brief y の両成分をそれぞれの精度で複製する。
  @param[in] y 被演算数 y。
- @return 呼出側所有。cmfree() で一度だけ解放する。
+ @return 呼出側所有。libis_cmfree() で一度だけ解放する。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmulti * result = callocate_clone(y);
+ cmulti * result = libis_callocate_clone(y);
  @endcode
  @see mpfr_get_default_prec()
  @endif
  */
-cmulti *callocate_clone(cmulti *y)
+cmulti *libis_callocate_clone(cmulti *y)
 {
   if(!y) LIBIS_FAIL();
   cmulti *x=libis_try_complex(mpfr_get_default_prec(),y,NULL);
@@ -123,26 +124,26 @@ cmulti *callocate_clone(cmulti *y)
 
 /**
  @if en
- @brief Allocate a copy of y.
+ @brief Copy y at its own precision and set the imaginary part to zero at default precision.
  @param[in] y Operand y.
- @return Owned value. Release once with cmfree().
+ @return Owned value. Release once with libis_cmfree().
  @details Use caller-owned initialized objects. Keep writable storage distinct. Failure path: LIBIS_FAIL.
  @code{.c}
- cmulti * result = callocate_clone_r(y);
+ cmulti * result = libis_callocate_clone_r(y);
  @endcode
  @see mpfr_get_default_prec()
  @else
- @brief y の複製を確保。
+ @brief 実部は y と同じ精度で複製し、虚部は既定精度のゼロにする。
  @param[in] y 被演算数 y。
- @return 呼出側所有。cmfree() で一度だけ解放する。
+ @return 呼出側所有。libis_cmfree() で一度だけ解放する。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmulti * result = callocate_clone_r(y);
+ cmulti * result = libis_callocate_clone_r(y);
  @endcode
  @see mpfr_get_default_prec()
  @endif
  */
-cmulti *callocate_clone_r(rmulti *y)
+cmulti *libis_callocate_clone_r(rmulti *y)
 {
   if(!y) LIBIS_FAIL();
   cmulti *x=libis_try_complex(mpfr_get_default_prec(),NULL,y);
@@ -153,29 +154,29 @@ cmulti *callocate_clone_r(rmulti *y)
 /**
  @if en
  @brief Release both components and their container.
- @param[in,out] x Owned scalar or NULL.
+ @param[in] x Owned scalar or NULL.
  @return NULL. All aliases become invalid.
  @details No rounding.
  @code{.c}
- cmfree(x);
+ libis_cmfree(x);
  @endcode
- @see rmfree()
+ @see libis_rmfree()
  @else
  @brief 両成分とその格納領域を解放。
- @param[in,out] x 所有する値または NULL。
+ @param[in] x 所有する値または NULL。
  @return NULL。別名参照も無効になる。
  @details 丸めなし。
  @code{.c}
- cmfree(x);
+ libis_cmfree(x);
  @endcode
- @see rmfree()
+ @see libis_rmfree()
  @endif
  */
-cmulti *cmfree(cmulti *x)
+cmulti *libis_cmfree(cmulti *x)
 {
   if(x==NULL) return NULL; 
-  C_R(x)=rmfree(C_R(x));
-  C_I(x)=rmfree(C_I(x));
+  C_R(x)=libis_rmfree(C_R(x));
+  C_I(x)=libis_rmfree(C_I(x));
   free(x);
   x=NULL;
   return x;
@@ -188,24 +189,24 @@ cmulti *cmfree(cmulti *x)
  @param[in] prec Valid significand precision in bits.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cround(x, prec);
+ libis_cround(x, prec);
  @endcode
- @see rround()
+ @see libis_rround()
  @else
  @brief 丸めを伴う精度変更。
  @param[in,out] x 更新対象。
  @param[in] prec 有効な仮数精度（ビット）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cround(x, prec);
+ libis_cround(x, prec);
  @endcode
- @see rround()
+ @see libis_rround()
  @endif
  */
-void cround(cmulti *x, int prec)
+void libis_cround(cmulti *x, int prec)
 {
-  rround(C_R(x),prec);
-  rround(C_I(x),prec);
+  libis_rround(C_R(x),prec);
+  libis_rround(C_I(x),prec);
 }
 
 /**
@@ -215,51 +216,51 @@ void cround(cmulti *x, int prec)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cclone_c(y, x);
+ libis_cclone_c(y, x);
  @endcode
- @see rclone_r()
+ @see libis_rclone_r()
  @else
  @brief 値と精度の複製。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cclone_c(y, x);
+ libis_cclone_c(y, x);
  @endcode
- @see rclone_r()
+ @see libis_rclone_r()
  @endif
  */
-void cclone_c(cmulti *y, cmulti *x)
+void libis_cclone_c(cmulti *y, cmulti *x)
 {
-  rclone_r(C_R(y),C_R(x));
-  rclone_r(C_I(y),C_I(x));
+  libis_rclone_r(C_R(y),C_R(x));
+  libis_rclone_r(C_I(y),C_I(x));
 }
 
 /**
  @if en
- @brief Copy value and precision.
+ @brief Copy the value and precision of x into the real part. Zero the imaginary part without changing its precision.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cclone_r(y, x);
+ libis_cclone_r(y, x);
  @endcode
- @see rclone_r(), rset_zero()
+ @see libis_rclone_r(), libis_rset_zero()
  @else
- @brief 値と精度の複製。
+ @brief 実部に x の値と精度を複製し、虚部は精度を保ってゼロにする。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cclone_r(y, x);
+ libis_cclone_r(y, x);
  @endcode
- @see rclone_r(), rset_zero()
+ @see libis_rclone_r(), libis_rset_zero()
  @endif
  */
-void cclone_r(cmulti *y, rmulti *x)
+void libis_cclone_r(cmulti *y, rmulti *x)
 {
-  rclone_r(C_R(y),x);
-  rset_zero(C_I(y));
+  libis_rclone_r(C_R(y),x);
+  libis_rset_zero(C_I(y));
 }
 
 /**
@@ -270,9 +271,9 @@ void cclone_r(cmulti *y, rmulti *x)
  @param[in] x_i Imaginary part.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cclone_rr(y, x_r, x_i);
+ libis_cclone_rr(y, x_r, x_i);
  @endcode
- @see rclone_r()
+ @see libis_rclone_r()
  @else
  @brief 値と精度の複製。
  @param[out] y 結果の格納先。
@@ -280,42 +281,42 @@ void cclone_r(cmulti *y, rmulti *x)
  @param[in] x_i 虚部。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cclone_rr(y, x_r, x_i);
+ libis_cclone_rr(y, x_r, x_i);
  @endcode
- @see rclone_r()
+ @see libis_rclone_r()
  @endif
  */
-void cclone_rr(cmulti *y, rmulti *x_r, rmulti *x_i)
+void libis_cclone_rr(cmulti *y, rmulti *x_r, rmulti *x_i)
 {
-  rclone_r(C_R(y),x_r);
-  rclone_r(C_I(y),x_i);
+  libis_rclone_r(C_R(y),x_r);
+  libis_rclone_r(C_I(y),x_i);
 }
 
 /**
  @if en
- @brief Exchange operands.
+ @brief Exchange values and component precisions.
  @param[in,out] x Value to update.
  @param[in,out] y Value to update.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cswap(x, y);
+ libis_cswap(x, y);
  @endcode
- @see rswap()
+ @see libis_rswap()
  @else
- @brief 値の交換。
+ @brief 値と各成分の精度を交換する。
  @param[in,out] x 更新対象。
  @param[in,out] y 更新対象。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cswap(x, y);
+ libis_cswap(x, y);
  @endcode
- @see rswap()
+ @see libis_rswap()
  @endif
  */
-void cswap(cmulti *x, cmulti *y)
+void libis_cswap(cmulti *x, cmulti *y)
 {
-  rswap(C_R(x),C_R(y));
-  rswap(C_I(x),C_I(y));
+  libis_rswap(C_R(x),C_R(y));
+  libis_rswap(C_I(x),C_I(y));
 }
 
 
@@ -333,54 +334,57 @@ void cswap(cmulti *x, cmulti *y)
  @return Maximum component precision in bits (int).
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cget_prec(x);
+ int result = libis_cget_prec(x);
  @endcode
- @see rget_prec()
+ @see libis_rget_prec()
  @else
  @brief 成分精度の最大値（ビット）。
  @param[in] x 入力値。
  @return 成分精度の最大値（ビット）（int）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cget_prec(x);
+ int result = libis_cget_prec(x);
  @endcode
- @see rget_prec()
+ @see libis_rget_prec()
  @endif
  */
-int cget_prec(cmulti *x)
+int libis_cget_prec(cmulti *x)
 {
   int pr,pi;
-  pr=rget_prec(C_R(x));
-  pi=rget_prec(C_I(x));
+  pr=libis_rget_prec(C_R(x));
+  pi=libis_rget_prec(C_I(x));
   return pr>=pi?pr:pi;
 }
 
 /**
  @if en
- @brief Binary exponent.
+ @brief Binary exponent of the larger absolute component, clamped to int. Zero and nonfinite inputs give zero.
  @param[in] x Input value.
  @return Binary exponent (int).
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cget_exp(x);
+ int result = libis_cget_exp(x);
  @endcode
- @see rget_exp()
+ @see libis_rget_exp()
  @else
- @brief 二進指数。
+ @brief 絶対値の大きい成分の二進指数を int の範囲に制限して返す。零と非有限値では零。
  @param[in] x 入力値。
  @return 二進指数（int）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cget_exp(x);
+ int result = libis_cget_exp(x);
  @endcode
- @see rget_exp()
+ @see libis_rget_exp()
  @endif
  */
-int cget_exp(cmulti *x)
+int libis_cget_exp(cmulti *x)
 {
   int pr,pi;
-  pr=rget_exp(C_R(x));
-  pi=rget_exp(C_I(x));
+  if(!libis_cis_number(x)) return 0;
+  if(mpfr_zero_p(C_R(x))) return libis_rget_exp(C_I(x));
+  if(mpfr_zero_p(C_I(x))) return libis_rget_exp(C_R(x));
+  pr=libis_rget_exp(C_R(x));
+  pi=libis_rget_exp(C_I(x));
   return pr>=pi?pr:pi;
 }
 
@@ -393,202 +397,202 @@ int cget_exp(cmulti *x)
 
 /**
  @if en
- @brief Evaluate the predicate `(ris_nan(C_R(x))||ris_nan(C_I(x)))`.
+ @brief Evaluate the predicate `(libis_ris_nan(C_R(x))||libis_ris_nan(C_I(x)))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_nan(x);
+ int result = libis_cis_nan(x);
  @endcode
- @see ris_nan()
+ @see libis_ris_nan()
  @else
- @brief 条件判定 `(ris_nan(C_R(x))||ris_nan(C_I(x)))`。
+ @brief 条件判定 `(libis_ris_nan(C_R(x))||libis_ris_nan(C_I(x)))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_nan(x);
+ int result = libis_cis_nan(x);
  @endcode
- @see ris_nan()
+ @see libis_ris_nan()
  @endif
  */
-int cis_nan(cmulti *x){
-  return (ris_nan(C_R(x)) || ris_nan(C_I(x)));
+int libis_cis_nan(cmulti *x){
+  return (libis_ris_nan(C_R(x)) || libis_ris_nan(C_I(x)));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `(ris_inf(C_R(x))||ris_inf(C_I(x)))`.
+ @brief Evaluate the predicate `(libis_ris_inf(C_R(x))||libis_ris_inf(C_I(x)))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_inf(x);
+ int result = libis_cis_inf(x);
  @endcode
- @see ris_inf()
+ @see libis_ris_inf()
  @else
- @brief 条件判定 `(ris_inf(C_R(x))||ris_inf(C_I(x)))`。
+ @brief 条件判定 `(libis_ris_inf(C_R(x))||libis_ris_inf(C_I(x)))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_inf(x);
+ int result = libis_cis_inf(x);
  @endcode
- @see ris_inf()
+ @see libis_ris_inf()
  @endif
  */
-int cis_inf(cmulti *x){
-  return (ris_inf(C_R(x)) || ris_inf(C_I(x)));
+int libis_cis_inf(cmulti *x){
+  return (libis_ris_inf(C_R(x)) || libis_ris_inf(C_I(x)));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `(ris_number(C_R(x))&&ris_number(C_I(x)))`.
+ @brief Evaluate the predicate `(libis_ris_number(C_R(x))&&libis_ris_number(C_I(x)))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_number(x);
+ int result = libis_cis_number(x);
  @endcode
- @see ris_number()
+ @see libis_ris_number()
  @else
- @brief 条件判定 `(ris_number(C_R(x))&&ris_number(C_I(x)))`。
+ @brief 条件判定 `(libis_ris_number(C_R(x))&&libis_ris_number(C_I(x)))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_number(x);
+ int result = libis_cis_number(x);
  @endcode
- @see ris_number()
+ @see libis_ris_number()
  @endif
  */
-int cis_number(cmulti *x){
-  return (ris_number(C_R(x)) && ris_number(C_I(x)));
+int libis_cis_number(cmulti *x){
+  return (libis_ris_number(C_R(x)) && libis_ris_number(C_I(x)));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)`.
+ @brief Evaluate the predicate `libis_cis_number(x)`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_finite(x);
+ int result = libis_cis_finite(x);
  @endcode
  @see cmulti.c
  @else
- @brief 条件判定 `cis_number(x)`。
+ @brief 条件判定 `libis_cis_number(x)`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_finite(x);
+ int result = libis_cis_finite(x);
  @endcode
  @see cmulti.c
  @endif
  */
-int cis_finite(cmulti *x){
-  return cis_number(x);
+int libis_cis_finite(cmulti *x){
+  return libis_cis_number(x);
 }
 
 /**
  @if en
- @brief Evaluate the predicate `(cis_number(x)&&ris_zero(C_R(x))&&ris_zero(C_I(x)))`.
+ @brief Evaluate the predicate `(libis_cis_number(x)&&libis_ris_zero(C_R(x))&&libis_ris_zero(C_I(x)))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_zero(x);
+ int result = libis_cis_zero(x);
  @endcode
- @see cis_number(), ris_zero()
+ @see libis_cis_number(), libis_ris_zero()
  @else
- @brief 条件判定 `(cis_number(x)&&ris_zero(C_R(x))&&ris_zero(C_I(x)))`。
+ @brief 条件判定 `(libis_cis_number(x)&&libis_ris_zero(C_R(x))&&libis_ris_zero(C_I(x)))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_zero(x);
+ int result = libis_cis_zero(x);
  @endcode
- @see cis_number(), ris_zero()
+ @see libis_cis_number(), libis_ris_zero()
  @endif
  */
-int cis_zero(cmulti *x){
-  return (cis_number(x) && ris_zero(C_R(x)) && ris_zero(C_I(x)));
+int libis_cis_zero(cmulti *x){
+  return (libis_cis_number(x) && libis_ris_zero(C_R(x)) && libis_ris_zero(C_I(x)));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&ris_zero(C_I(x))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_ris_zero(C_I(x))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_real(x);
+ int result = libis_cis_real(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @else
- @brief 条件判定 `cis_number(x)&&ris_zero(C_I(x))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_ris_zero(C_I(x))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_real(x);
+ int result = libis_cis_real(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @endif
  */
-int cis_real(cmulti *x){
-  return cis_number(x) && ris_zero(C_I(x));
+int libis_cis_real(cmulti *x){
+  return libis_cis_number(x) && libis_ris_zero(C_I(x));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&ris_zero(C_R(x))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_ris_zero(C_R(x))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_pure_imaginary(x);
+ int result = libis_cis_pure_imaginary(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @else
- @brief 条件判定 `cis_number(x)&&ris_zero(C_R(x))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_ris_zero(C_R(x))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_pure_imaginary(x);
+ int result = libis_cis_pure_imaginary(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @endif
  */
-int cis_pure_imaginary(cmulti *x){
-  return cis_number(x) && ris_zero(C_R(x));
+int libis_cis_pure_imaginary(cmulti *x){
+  return libis_cis_number(x) && libis_ris_zero(C_R(x));
 }
 
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&!ris_zero(C_I(x))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&!libis_ris_zero(C_I(x))`.
  @param[in] x Input value.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cis_imaginary(x);
+ int result = libis_cis_imaginary(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @else
- @brief 条件判定 `cis_number(x)&&!ris_zero(C_I(x))`。
+ @brief 条件判定 `libis_cis_number(x)&&!libis_ris_zero(C_I(x))`。
  @param[in] x 入力値。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cis_imaginary(x);
+ int result = libis_cis_imaginary(x);
  @endcode
- @see ris_zero()
+ @see libis_ris_zero()
  @endif
  */
-int cis_imaginary(cmulti *x){
-  return cis_number(x) && !ris_zero(C_I(x));
+int libis_cis_imaginary(cmulti *x){
+  return libis_cis_number(x) && !libis_ris_zero(C_I(x));
 }
 
 /** @} */
@@ -605,48 +609,48 @@ int cis_imaginary(cmulti *x){
  @param[in] fid Open binary stream retained by caller.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cbin_save(x, fid);
+ libis_cbin_save(x, fid);
  @endcode
- @see rbin_save()
+ @see libis_rbin_save()
  @else
  @brief スカラーのバイナリ保存。
  @param[in] x 入力値。
  @param[in] fid 呼出側で管理する開いたバイナリストリーム。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cbin_save(x, fid);
+ libis_cbin_save(x, fid);
  @endcode
- @see rbin_save()
+ @see libis_rbin_save()
  @endif
  */
-void cbin_save(cmulti *x, FILE *fid)
+void libis_cbin_save(cmulti *x, FILE *fid)
 {
-  rbin_save(C_R(x),fid);
-  rbin_save(C_I(x),fid);
+  libis_rbin_save(C_R(x),fid);
+  libis_rbin_save(C_I(x),fid);
 }
 
 /**
  @if en
  @brief Read a binary scalar record.
  @param[in] fid Open binary stream retained by caller.
- @return Owned value. Release once with cmfree().
+ @return Owned value. Release once with libis_cmfree().
  @details Use caller-owned initialized objects. Keep writable storage distinct. Failure path: LIBIS_FAIL.
  @code{.c}
- cmulti * result = cbin_load(fid);
+ cmulti * result = libis_cbin_load(fid);
  @endcode
  @see libis_complex_read_record()
  @else
  @brief スカラーのバイナリ読込。
  @param[in] fid 呼出側で管理する開いたバイナリストリーム。
- @return 呼出側所有。cmfree() で一度だけ解放する。
+ @return 呼出側所有。libis_cmfree() で一度だけ解放する。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmulti * result = cbin_load(fid);
+ cmulti * result = libis_cbin_load(fid);
  @endcode
  @see libis_complex_read_record()
  @endif
  */
-cmulti *cbin_load(FILE *fid)
+cmulti *libis_cbin_load(FILE *fid)
 {
   cmulti *x=libis_complex_read_record(fid);
   if(!x) LIBIS_FAIL();
@@ -666,25 +670,25 @@ cmulti *cbin_load(FILE *fid)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_c(y, x);
+ libis_cset_c(y, x);
  @endcode
- @see rset_r()
+ @see libis_rset_r()
  @else
  @brief 代入・型変換。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_c(y, x);
+ libis_cset_c(y, x);
  @endcode
- @see rset_r()
+ @see libis_rset_r()
  @endif
  */
-void cset_c(cmulti *y, cmulti *x)
+void libis_cset_c(cmulti *y, cmulti *x)
 {
   if(y==x){ return; }
-  rset_r(C_R(y),C_R(x));
-  rset_r(C_I(y),C_I(x));
+  libis_rset_r(C_R(y),C_R(x));
+  libis_rset_r(C_I(y),C_I(x));
 }
 
 /**
@@ -695,9 +699,9 @@ void cset_c(cmulti *y, cmulti *x)
  @param[in] imag Imaginary part.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cset_dd(x, real, imag);
+ libis_cset_dd(x, real, imag);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @else
  @brief 代入・型変換。
  @param[out] x 結果の格納先。
@@ -705,15 +709,15 @@ void cset_c(cmulti *y, cmulti *x)
  @param[in] imag 虚部。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cset_dd(x, real, imag);
+ libis_cset_dd(x, real, imag);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @endif
  */
-void cset_dd(cmulti *x, double real, double imag)
+void libis_cset_dd(cmulti *x, double real, double imag)
 {
-  rset_d(C_R(x),real);
-  rset_d(C_I(x),imag);
+  libis_rset_d(C_R(x),real);
+  libis_rset_d(C_I(x),imag);
 }
 
 /**
@@ -724,9 +728,9 @@ void cset_dd(cmulti *x, double real, double imag)
  @param[in] sgn_i Sign for the imaginary component.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_inf(x, sgn_r, sgn_i);
+ libis_cset_inf(x, sgn_r, sgn_i);
  @endcode
- @see rset_inf()
+ @see libis_rset_inf()
  @else
  @brief 符号付き無限大の設定。
  @param[out] x 結果の格納先。
@@ -734,15 +738,15 @@ void cset_dd(cmulti *x, double real, double imag)
  @param[in] sgn_i 虚部の符号。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_inf(x, sgn_r, sgn_i);
+ libis_cset_inf(x, sgn_r, sgn_i);
  @endcode
- @see rset_inf()
+ @see libis_rset_inf()
  @endif
  */
-void cset_inf(cmulti *x, int sgn_r, int sgn_i)
+void libis_cset_inf(cmulti *x, int sgn_r, int sgn_i)
 {
-  rset_inf(C_R(x),sgn_r);
-  rset_inf(C_I(x),sgn_i);
+  libis_rset_inf(C_R(x),sgn_r);
+  libis_rset_inf(C_I(x),sgn_i);
 }
 
 /**
@@ -751,23 +755,23 @@ void cset_inf(cmulti *x, int sgn_r, int sgn_i)
  @param[out] x Result storage.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_nan(x);
+ libis_cset_nan(x);
  @endcode
- @see rset_nan()
+ @see libis_rset_nan()
  @else
  @brief NaN の設定。
  @param[out] x 結果の格納先。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_nan(x);
+ libis_cset_nan(x);
  @endcode
- @see rset_nan()
+ @see libis_rset_nan()
  @endif
  */
-void cset_nan(cmulti *x)
+void libis_cset_nan(cmulti *x)
 {
-  rset_nan(C_R(x));
-  rset_nan(C_I(x));
+  libis_rset_nan(C_R(x));
+  libis_rset_nan(C_I(x));
 }
 
 /**
@@ -776,23 +780,23 @@ void cset_nan(cmulti *x)
  @param[out] x Result storage.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_zero(x);
+ libis_cset_zero(x);
  @endcode
- @see rset_zero()
+ @see libis_rset_zero()
  @else
  @brief ゼロの設定。
  @param[out] x 結果の格納先。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_zero(x);
+ libis_cset_zero(x);
  @endcode
- @see rset_zero()
+ @see libis_rset_zero()
  @endif
  */
-void cset_zero(cmulti *x)
+void libis_cset_zero(cmulti *x)
 {
-  rset_zero(C_R(x));
-  rset_zero(C_I(x));
+  libis_rset_zero(C_R(x));
+  libis_rset_zero(C_I(x));
 }
 
 /**
@@ -801,23 +805,23 @@ void cset_zero(cmulti *x)
  @param[out] x Result storage.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_one(x);
+ libis_cset_one(x);
  @endcode
- @see rset_one(), rset_zero()
+ @see libis_rset_one(), libis_rset_zero()
  @else
  @brief 1 の設定。
  @param[out] x 結果の格納先。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_one(x);
+ libis_cset_one(x);
  @endcode
- @see rset_one(), rset_zero()
+ @see libis_rset_one(), libis_rset_zero()
  @endif
  */
-void cset_one(cmulti *x)
+void libis_cset_one(cmulti *x)
 {
-  rset_one(C_R(x));
-  rset_zero(C_I(x));
+  libis_rset_one(C_R(x));
+  libis_rset_zero(C_I(x));
 }
 
 /**
@@ -826,48 +830,48 @@ void cset_one(cmulti *x)
  @param[out] x Result storage.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_one_neg(x);
+ libis_cset_one_neg(x);
  @endcode
- @see rset_one_neg(), rset_zero()
+ @see libis_rset_one_neg(), libis_rset_zero()
  @else
  @brief −1 の設定。
  @param[out] x 結果の格納先。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_one_neg(x);
+ libis_cset_one_neg(x);
  @endcode
- @see rset_one_neg(), rset_zero()
+ @see libis_rset_one_neg(), libis_rset_zero()
  @endif
  */
-void cset_one_neg(cmulti *x)
+void libis_cset_one_neg(cmulti *x)
 {
-  rset_one_neg(C_R(x));
-  rset_zero(C_I(x));
+  libis_rset_one_neg(C_R(x));
+  libis_rset_zero(C_I(x));
 }
 
 /**
  @if en
- @brief Generate a pseudorandom value.
+ @brief Draw the real and imaginary parts separately from the closed interval [0,1].
  @param[out] x Result storage.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_rand(x);
+ libis_cset_rand(x);
  @endcode
- @see rset_rand()
+ @see libis_rset_rand()
  @else
- @brief 疑似乱数の生成。
+ @brief 閉区間 [0,1] の疑似乱数を実部と虚部に一つずつ設定する。
  @param[out] x 結果の格納先。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_rand(x);
+ libis_cset_rand(x);
  @endcode
- @see rset_rand()
+ @see libis_rset_rand()
  @endif
  */
-void cset_rand(cmulti *x)
+void libis_cset_rand(cmulti *x)
 {
-  rset_rand(C_R(x));
-  rset_rand(C_I(x));
+  libis_rset_rand(C_R(x));
+  libis_rset_rand(C_I(x));
 }
 
 /**
@@ -878,9 +882,9 @@ void cset_rand(cmulti *x)
  @param[in] z Operand z.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cget_polar(r, theta, z);
+ libis_cget_polar(r, theta, z);
  @endcode
- @see rabs_c(), ratan2_rr()
+ @see libis_rabs_c(), libis_ratan2_rr()
  @else
  @brief 極座標への変換 `r = |z|, theta = arg(z)`。
  @param[out] r 動径。
@@ -888,15 +892,15 @@ void cset_rand(cmulti *x)
  @param[in] z 被演算数 z。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cget_polar(r, theta, z);
+ libis_cget_polar(r, theta, z);
  @endcode
- @see rabs_c(), ratan2_rr()
+ @see libis_rabs_c(), libis_ratan2_rr()
  @endif
  */
-void cget_polar(rmulti *r, rmulti *theta, cmulti *z)
+void libis_cget_polar(rmulti *r, rmulti *theta, cmulti *z)
 {
-  rabs_c(r,z);
-  ratan2_rr(theta,C_I(z),C_R(z));
+  libis_rabs_c(r,z);
+  libis_ratan2_rr(theta,C_I(z),C_R(z));
 }
 
 /**
@@ -907,9 +911,9 @@ void cget_polar(rmulti *r, rmulti *theta, cmulti *z)
  @param[in] theta Angle in radians.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_polar(z, r, theta);
+ libis_cset_polar(z, r, theta);
  @endcode
- @see rcos_r(), rmul_rr(), rsin_r()
+ @see libis_rcos_r(), libis_rmul_rr(), libis_rsin_r()
  @else
  @brief 極座標から直交座標への変換 `r * exp(i theta)`。
  @param[out] z 結果の格納先。
@@ -917,17 +921,17 @@ void cget_polar(rmulti *r, rmulti *theta, cmulti *z)
  @param[in] theta 偏角（ラジアン）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_polar(z, r, theta);
+ libis_cset_polar(z, r, theta);
  @endcode
- @see rcos_r(), rmul_rr(), rsin_r()
+ @see libis_rcos_r(), libis_rmul_rr(), libis_rsin_r()
  @endif
  */
-void cset_polar(cmulti *z, rmulti *r, rmulti *theta)
+void libis_cset_polar(cmulti *z, rmulti *r, rmulti *theta)
 {
   rmulti *s=NULL,*c=NULL;
   RAc(s,z); RAc(c,z);
-  rcos_r(c,theta); rmul_rr(C_R(z),r,c); // z.r=r*cos(theta)
-  rsin_r(s,theta); rmul_rr(C_I(z),r,s); // z.i=r*sin(theta)
+  libis_rcos_r(c,theta); libis_rmul_rr(C_R(z),r,c); // z.r=r*cos(theta)
+  libis_rsin_r(s,theta); libis_rmul_rr(C_I(z),r,s); // z.i=r*sin(theta)
   RF(s); RF(c);
 }
 
@@ -940,35 +944,46 @@ void cset_polar(cmulti *z, rmulti *r, rmulti *theta)
 
 /**
  @if en
- @brief Parse numeric text.
+ @brief Round a decimal value in the current mode or take the midpoint of explicit bounds.
  @param[out] x Result storage.
  @param[in] s NUL-terminated text.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_s(x, s);
+ libis_cset_s(x, s);
  @endcode
- @see cget_prec(), callocate_prec(), icset_s(), irmid_r()
+ @see libis_cget_prec(), libis_callocate_prec(), libis_icset_s(), libis_irmid_r()
  @else
- @brief 数値文字列の変換。
+ @brief 十進数を現在の丸めモードで変換。上下限の指定時は中点を取る。
  @param[out] x 結果の格納先。
  @param[in] s NUL 終端文字列。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_s(x, s);
+ libis_cset_s(x, s);
  @endcode
- @see cget_prec(), callocate_prec(), icset_s(), irmid_r()
+ @see libis_cget_prec(), libis_callocate_prec(), libis_icset_s(), libis_irmid_r()
  @endif
  */
-void cset_s(cmulti *x, char *s)
+void libis_cset_s(cmulti *x, char *s)
 {
   int prec;
   cmulti *a0=NULL,*a1=NULL;
-  prec=cget_prec(x);
-  a0=callocate_prec(prec);
-  a1=callocate_prec(prec);
-  icset_s(a0,a1,s);
-  irmid_r(C_R(x),C_R(a0),C_R(a1));
-  irmid_r(C_I(x),C_I(a0),C_I(a1));
+  strings *parts;
+  NULL_EXC2(x,s);
+  parts=libis_strings_split_complex_interval_parts(s);
+  if(libis_strings_at(parts,2)==NULL){
+    if(!libis_strings_at(parts,0) || mpfr_set_str(C_R(x),libis_strings_at(parts,0),10,libis_get_round_mode())){ libis_rset_nan(C_R(x)); }
+    if(!libis_strings_at(parts,1) || mpfr_set_str(C_I(x),libis_strings_at(parts,1),10,libis_get_round_mode())){ libis_rset_nan(C_I(x)); }
+    libis_strings_del(parts);
+    return;
+  }
+  libis_strings_del(parts);
+  prec=libis_cget_prec(x);
+  a0=libis_callocate_prec(prec);
+  a1=libis_callocate_prec(prec);
+  libis_icset_s(a0,a1,s);
+  libis_irmid_r(C_R(x),C_R(a0),C_R(a1));
+  libis_irmid_r(C_I(x),C_I(a0),C_I(a1));
+  libis_cmfree(a0); libis_cmfree(a1);
 }
 
 /**
@@ -978,24 +993,24 @@ void cset_s(cmulti *x, char *s)
  @param[in] real Real part.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_i(x, real);
+ libis_cset_i(x, real);
  @endcode
- @see rset_i()
+ @see libis_rset_i()
  @else
  @brief 代入・型変換。
  @param[out] x 結果の格納先。
  @param[in] real 実部。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_i(x, real);
+ libis_cset_i(x, real);
  @endcode
- @see rset_i()
+ @see libis_rset_i()
  @endif
  */
-void cset_i(cmulti *x, int real)
+void libis_cset_i(cmulti *x, int real)
 {
-  rset_i(C_R(x),real);
-  rset_i(C_I(x),0);
+  libis_rset_i(C_R(x),real);
+  libis_rset_i(C_I(x),0);
 }
 
 /**
@@ -1005,24 +1020,24 @@ void cset_i(cmulti *x, int real)
  @param[in] real Real part.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cset_d(x, real);
+ libis_cset_d(x, real);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @else
  @brief 代入・型変換。
  @param[out] x 結果の格納先。
  @param[in] real 実部。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cset_d(x, real);
+ libis_cset_d(x, real);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @endif
  */
-void cset_d(cmulti *x, double real)
+void libis_cset_d(cmulti *x, double real)
 {
-  rset_d(C_R(x),real);
-  rset_d(C_I(x),0);
+  libis_rset_d(C_R(x),real);
+  libis_rset_d(C_I(x),0);
 }
 
 /**
@@ -1033,9 +1048,9 @@ void cset_d(cmulti *x, double real)
  @param[in] x_i Imaginary part.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_rr(y, x_r, x_i);
+ libis_cset_rr(y, x_r, x_i);
  @endcode
- @see rset_r()
+ @see libis_rset_r()
  @else
  @brief 代入・型変換。
  @param[out] y 結果の格納先。
@@ -1043,15 +1058,15 @@ void cset_d(cmulti *x, double real)
  @param[in] x_i 虚部。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_rr(y, x_r, x_i);
+ libis_cset_rr(y, x_r, x_i);
  @endcode
- @see rset_r()
+ @see libis_rset_r()
  @endif
  */
-void cset_rr(cmulti *y, rmulti *x_r, rmulti *x_i)
+void libis_cset_rr(cmulti *y, rmulti *x_r, rmulti *x_i)
 {
-  rset_r(C_R(y),x_r);
-  rset_r(C_I(y),x_i);
+  libis_rset_r(C_R(y),x_r);
+  libis_rset_r(C_I(y),x_i);
 }
 
 /**
@@ -1061,24 +1076,24 @@ void cset_rr(cmulti *y, rmulti *x_r, rmulti *x_i)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cset_r(y, x);
+ libis_cset_r(y, x);
  @endcode
- @see rset_r(), rset_d()
+ @see libis_rset_r(), libis_rset_d()
  @else
  @brief 代入・型変換。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cset_r(y, x);
+ libis_cset_r(y, x);
  @endcode
- @see rset_r(), rset_d()
+ @see libis_rset_r(), libis_rset_d()
  @endif
  */
-void cset_r(cmulti *y, rmulti *x)
+void libis_cset_r(cmulti *y, rmulti *x)
 {
-  rset_r  (C_R(y),x);
-  rset_d(C_I(y),0);
+  libis_rset_r  (C_R(y),x);
+  libis_rset_d(C_I(y),0);
 }
 
 /**
@@ -1088,24 +1103,24 @@ void cset_r(cmulti *y, rmulti *x)
  @param[in] value Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cset_z(x, value);
+ libis_cset_z(x, value);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @else
  @brief 代入・型変換。
  @param[out] x 結果の格納先。
  @param[in] value 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cset_z(x, value);
+ libis_cset_z(x, value);
  @endcode
- @see rset_d()
+ @see libis_rset_d()
  @endif
  */
-void cset_z(cmulti *x, dcomplex value)
+void libis_cset_z(cmulti *x, dcomplex value)
 {
-  rset_d(C_R(x),Z_R(value));
-  rset_d(C_I(x),Z_I(value));
+  libis_rset_d(C_R(x),Z_R(value));
+  libis_rset_d(C_I(x),Z_I(value));
 }
 
 
@@ -1116,25 +1131,25 @@ void cset_z(cmulti *x, dcomplex value)
  @return Double complex conversion (dcomplex).
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- dcomplex result = cget_z(x);
+ dcomplex result = libis_cget_z(x);
  @endcode
- @see rget_d()
+ @see libis_rget_d()
  @else
  @brief 倍精度複素数への変換。
  @param[in] x 入力値。
  @return 倍精度複素数への変換（dcomplex）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- dcomplex result = cget_z(x);
+ dcomplex result = libis_cget_z(x);
  @endcode
- @see rget_d()
+ @see libis_rget_d()
  @endif
  */
-dcomplex cget_z(cmulti *x)
+dcomplex libis_cget_z(cmulti *x)
 {
   dcomplex z;
-  Z_R(z)=rget_d(C_R(x));
-  Z_I(z)=rget_d(C_I(x));
+  Z_R(z)=libis_rget_d(C_R(x));
+  Z_I(z)=libis_rget_d(C_I(x));
   return z;
 }
 
@@ -1145,7 +1160,7 @@ dcomplex cget_z(cmulti *x)
  @return Real double conversion (double).
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- double result = cget_d(x);
+ double result = libis_cget_d(x);
  @endcode
  @see cmulti.c
  @else
@@ -1154,40 +1169,40 @@ dcomplex cget_z(cmulti *x)
  @return 倍精度実数への変換（double）。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- double result = cget_d(x);
+ double result = libis_cget_d(x);
  @endcode
  @see cmulti.c
  @endif
  */
-double cget_d(cmulti *x)
+double libis_cget_d(cmulti *x)
 {
-  return rget_d(C_R(x));
+  return libis_rget_d(C_R(x));
 }
 
 /**
  @if en
  @brief Integer conversion `Re(x)`.
  @param[in] x Input value.
- @return Integer conversion (int).
+ @return Round the real part of x in the current mode and clamp to the int range. NaN gives zero.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cget_i(x);
+ int result = libis_cget_i(x);
  @endcode
  @see cmulti.c
  @else
  @brief 整数への変換 `Re(x)`。
  @param[in] x 入力値。
- @return 整数への変換（int）。
+ @return x の実部を現在の丸めモードで整数化し、int の範囲に制限した値。NaN なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cget_i(x);
+ int result = libis_cget_i(x);
  @endcode
  @see cmulti.c
  @endif
  */
-int cget_i(cmulti *x)
+int libis_cget_i(cmulti *x)
 {
-  return rget_i(C_R(x));
+  return libis_rget_i(C_R(x));
 }
 
 
@@ -1205,21 +1220,21 @@ int cget_i(cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cintfloor_c(y, x);
+ libis_cintfloor_c(y, x);
  @endcode
- @see rintfloor_r()
+ @see libis_rintfloor_r()
  @else
  @brief 負の無限大方向への整数化。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cintfloor_c(y, x);
+ libis_cintfloor_c(y, x);
  @endcode
- @see rintfloor_r()
+ @see libis_rintfloor_r()
  @endif
  */
-void cintfloor_c(cmulti *y, cmulti *x){ rintfloor_r(C_R(y),C_R(x)); rintfloor_r(C_I(y),C_I(x)); }
+void libis_cintfloor_c(cmulti *y, cmulti *x){ libis_rintfloor_r(C_R(y),C_R(x)); libis_rintfloor_r(C_I(y),C_I(x)); }
 /**
  @if en
  @brief Round toward positive infinity.
@@ -1227,21 +1242,21 @@ void cintfloor_c(cmulti *y, cmulti *x){ rintfloor_r(C_R(y),C_R(x)); rintfloor_r(
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cintceil_c(y, x);
+ libis_cintceil_c(y, x);
  @endcode
- @see rintceil_r()
+ @see libis_rintceil_r()
  @else
  @brief 正の無限大方向への整数化。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cintceil_c(y, x);
+ libis_cintceil_c(y, x);
  @endcode
- @see rintceil_r()
+ @see libis_rintceil_r()
  @endif
  */
-void cintceil_c (cmulti *y, cmulti *x){ rintceil_r (C_R(y),C_R(x)); rintceil_r (C_I(y),C_I(x)); }
+void libis_cintceil_c (cmulti *y, cmulti *x){ libis_rintceil_r (C_R(y),C_R(x)); libis_rintceil_r (C_I(y),C_I(x)); }
 /**
  @if en
  @brief Round to an integer.
@@ -1249,21 +1264,21 @@ void cintceil_c (cmulti *y, cmulti *x){ rintceil_r (C_R(y),C_R(x)); rintceil_r (
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cintround_c(y, x);
+ libis_cintround_c(y, x);
  @endcode
- @see rintround_r()
+ @see libis_rintround_r()
  @else
  @brief 整数への丸め。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cintround_c(y, x);
+ libis_cintround_c(y, x);
  @endcode
- @see rintround_r()
+ @see libis_rintround_r()
  @endif
  */
-void cintround_c(cmulti *y, cmulti *x){ rintround_r(C_R(y),C_R(x)); rintround_r(C_I(y),C_I(x)); }
+void libis_cintround_c(cmulti *y, cmulti *x){ libis_rintround_r(C_R(y),C_R(x)); libis_rintround_r(C_I(y),C_I(x)); }
 /**
  @if en
  @brief Truncate toward zero.
@@ -1271,69 +1286,69 @@ void cintround_c(cmulti *y, cmulti *x){ rintround_r(C_R(y),C_R(x)); rintround_r(
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cinttrunc_c(y, x);
+ libis_cinttrunc_c(y, x);
  @endcode
- @see rinttrunc_r()
+ @see libis_rinttrunc_r()
  @else
  @brief ゼロ方向への整数化。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cinttrunc_c(y, x);
+ libis_cinttrunc_c(y, x);
  @endcode
- @see rinttrunc_r()
+ @see libis_rinttrunc_r()
  @endif
  */
-void cinttrunc_c(cmulti *y, cmulti *x){ rinttrunc_r(C_R(y),C_R(x)); rinttrunc_r(C_I(y),C_I(x)); }
+void libis_cinttrunc_c(cmulti *y, cmulti *x){ libis_rinttrunc_r(C_R(y),C_R(x)); libis_rinttrunc_r(C_I(y),C_I(x)); }
 /**
  @if en
- @brief Decimal digit adjustment.
+ @brief Truncate significant decimal digits of each component as in libis_rtrunc10_r().
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] digits Digit count.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ctrunc10_c(y, x, digits);
+ libis_ctrunc10_c(y, x, digits);
  @endcode
- @see rtrunc10_r()
+ @see libis_rtrunc10_r()
  @else
- @brief 十進桁数の調整。
+ @brief 各成分の十進有効桁を libis_rtrunc10_r() と同じ規則で切り捨てる。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] digits 桁数。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ctrunc10_c(y, x, digits);
+ libis_ctrunc10_c(y, x, digits);
  @endcode
- @see rtrunc10_r()
+ @see libis_rtrunc10_r()
  @endif
  */
-void ctrunc10_c(cmulti *y, cmulti *x, int digits){ rtrunc10_r(C_R(y),C_R(x),digits); rtrunc10_r(C_I(y),C_I(x),digits); }
+void libis_ctrunc10_c(cmulti *y, cmulti *x, int digits){ libis_rtrunc10_r(C_R(y),C_R(x),digits); libis_rtrunc10_r(C_I(y),C_I(x),digits); }
 /**
  @if en
- @brief Binary digit adjustment.
+ @brief Truncate significant binary digits of each component as in libis_rtrunc2_r().
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] digits Digit count.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ctrunc2_c(y, x, digits);
+ libis_ctrunc2_c(y, x, digits);
  @endcode
- @see rtrunc2_r()
+ @see libis_rtrunc2_r()
  @else
- @brief 二進桁数の調整。
+ @brief 各成分の二進有効桁を libis_rtrunc2_r() と同じ規則で切り捨てる。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] digits 桁数。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ctrunc2_c(y, x, digits);
+ libis_ctrunc2_c(y, x, digits);
  @endcode
- @see rtrunc2_r()
+ @see libis_rtrunc2_r()
  @endif
  */
-void ctrunc2_c (cmulti *y, cmulti *x, int digits){ rtrunc2_r (C_R(y),C_R(x),digits); rtrunc2_r (C_I(y),C_I(x),digits); }
+void libis_ctrunc2_c (cmulti *y, cmulti *x, int digits){ libis_rtrunc2_r (C_R(y),C_R(x),digits); libis_rtrunc2_r (C_I(y),C_I(x),digits); }
 
 /**
  @if en
@@ -1342,24 +1357,24 @@ void ctrunc2_c (cmulti *y, cmulti *x, int digits){ rtrunc2_r (C_R(y),C_R(x),digi
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cneg_c(y, x);
+ libis_cneg_c(y, x);
  @endcode
- @see rneg_r()
+ @see libis_rneg_r()
  @else
  @brief 符号反転 `-x`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cneg_c(y, x);
+ libis_cneg_c(y, x);
  @endcode
- @see rneg_r()
+ @see libis_rneg_r()
  @endif
  */
-void cneg_c(cmulti *y, cmulti *x)
+void libis_cneg_c(cmulti *y, cmulti *x)
 {
-  rneg_r(C_R(y),C_R(x));
-  rneg_r(C_I(y),C_I(x));
+  libis_rneg_r(C_R(y),C_R(x));
+  libis_rneg_r(C_I(y),C_I(x));
 }
 
 /**
@@ -1369,24 +1384,24 @@ void cneg_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cneg_r(y, x);
+ libis_cneg_r(y, x);
  @endcode
- @see rneg_r(), rset_d()
+ @see libis_rneg_r(), libis_rset_d()
  @else
  @brief 符号反転 `-x`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cneg_r(y, x);
+ libis_cneg_r(y, x);
  @endcode
- @see rneg_r(), rset_d()
+ @see libis_rneg_r(), libis_rset_d()
  @endif
  */
-void cneg_r(cmulti *y, rmulti *x)
+void libis_cneg_r(cmulti *y, rmulti *x)
 {
-  rneg_r(C_R(y),x);
-  rset_d(C_I(y),0);
+  libis_rneg_r(C_R(y),x);
+  libis_rset_d(C_I(y),0);
 }
 
 /**
@@ -1396,24 +1411,24 @@ void cneg_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cneg_z(y, x);
+ libis_cneg_z(y, x);
  @endcode
- @see rneg_d()
+ @see libis_rneg_d()
  @else
  @brief 符号反転 `-x`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cneg_z(y, x);
+ libis_cneg_z(y, x);
  @endcode
- @see rneg_d()
+ @see libis_rneg_d()
  @endif
  */
-void cneg_z(cmulti *y, dcomplex x)
+void libis_cneg_z(cmulti *y, dcomplex x)
 {
-  rneg_d(C_R(y),Z_R(x));
-  rneg_d(C_I(y),Z_I(x));
+  libis_rneg_d(C_R(y),Z_R(x));
+  libis_rneg_d(C_I(y),Z_I(x));
 }
 
 /**
@@ -1423,24 +1438,24 @@ void cneg_z(cmulti *y, dcomplex x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cneg_d(y, x);
+ libis_cneg_d(y, x);
  @endcode
- @see rneg_d()
+ @see libis_rneg_d()
  @else
  @brief 符号反転 `-x`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cneg_d(y, x);
+ libis_cneg_d(y, x);
  @endcode
- @see rneg_d()
+ @see libis_rneg_d()
  @endif
  */
-void cneg_d(cmulti *y, double x)
+void libis_cneg_d(cmulti *y, double x)
 {
-  rneg_d(C_R(y),x);
-  rneg_d(C_I(y),0);
+  libis_rneg_d(C_R(y),x);
+  libis_rneg_d(C_I(y),0);
 }
 
 /**
@@ -1454,9 +1469,9 @@ void cneg_d(cmulti *y, double x)
  @param[in,out] cws Initialized scratch space, n_cws >= 1.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Failure path: LIBIS_FAIL.
  @code{.c}
- cinv_c_ws(z, x, n_rws, rws, n_cws, cws);
+ libis_cinv_c_ws(z, x, n_rws, rws, n_cws, cws);
  @endcode
- @see rabs2_c_ws(), cconj_c(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c_ws(), libis_cconj_c(), libis_cdiv_cr(), libis_cset_c()
  @else
  @brief 逆数 `1/x`。
  @param[out] z 結果の格納先。
@@ -1467,19 +1482,19 @@ void cneg_d(cmulti *y, double x)
  @param[in,out] cws 初期化済み作業領域。n_cws >= 1。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cinv_c_ws(z, x, n_rws, rws, n_cws, cws);
+ libis_cinv_c_ws(z, x, n_rws, rws, n_cws, cws);
  @endcode
- @see rabs2_c_ws(), cconj_c(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c_ws(), libis_cconj_c(), libis_cdiv_cr(), libis_cset_c()
  @endif
  */
-void cinv_c_ws(cmulti *z, cmulti *x, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
+void libis_cinv_c_ws(cmulti *z, cmulti *x, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
 {
-  if(n_rws<2){ ERROR_EXIT("Error `n_rws=%d<1' in cinv_ws().\n",n_rws); }
-  if(n_cws<1){ ERROR_EXIT("Error `n_cws=%d<1' in cinv_ws().\n",n_cws); }
-  rabs2_c_ws(rws[0],x,n_rws-1,rws+1); // rws[0]=|x|^2
-  cconj_c(cws[0],x);                  // z=conj(x)
-  cdiv_cr(cws[0],cws[0],rws[0]);     // z/=rws[0]
-  cset_c(z,cws[0]);                // z=cws[0]
+  if(n_rws<2){ ERROR_EXIT("Error `n_rws=%d<2' in libis_cinv_c_ws().\n",n_rws); }
+  if(n_cws<1){ ERROR_EXIT("Error `n_cws=%d<1' in libis_cinv_c_ws().\n",n_cws); }
+  libis_rabs2_c_ws(rws[0],x,n_rws-1,rws+1); // rws[0]=|x|^2
+  libis_cconj_c(cws[0],x);                  // z=conj(x)
+  libis_cdiv_cr(cws[0],cws[0],rws[0]);     // z/=rws[0]
+  libis_cset_c(z,cws[0]);                // z=cws[0]
 }
 
 /**
@@ -1489,29 +1504,29 @@ void cinv_c_ws(cmulti *z, cmulti *x, int n_rws, rmulti **rws, int n_cws, cmulti 
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cinv_c(z, x);
+ libis_cinv_c(z, x);
  @endcode
- @see rabs2_c(), cconj_c(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cconj_c(), libis_cdiv_cr(), libis_cset_c()
  @else
  @brief 逆数 `1/x`。
  @param[out] z 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cinv_c(z, x);
+ libis_cinv_c(z, x);
  @endcode
- @see rabs2_c(), cconj_c(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cconj_c(), libis_cdiv_cr(), libis_cset_c()
  @endif
  */
-void cinv_c(cmulti *z, cmulti *x)
+void libis_cinv_c(cmulti *z, cmulti *x)
 {
   rmulti *den=NULL;
   cmulti *a=NULL;
   RAc(den,z); CAc(a,z);
-  rabs2_c(den,x);     // den=|x|^2
-  cconj_c(a,x);       // z=conj(x)
-  cdiv_cr(a,a,den);  // z/=den
-  cset_c(z,a);     // z=a
+  libis_rabs2_c(den,x);     // den=|x|^2
+  libis_cconj_c(a,x);       // z=conj(x)
+  libis_cdiv_cr(a,a,den);  // z/=den
+  libis_cset_c(z,a);     // z=a
   RF(den); CF(a);
 }
 
@@ -1522,24 +1537,24 @@ void cinv_c(cmulti *z, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cinv_r(z, x);
+ libis_cinv_r(z, x);
  @endcode
- @see rinv_r(), rset_d()
+ @see libis_rinv_r(), libis_rset_d()
  @else
  @brief 逆数 `1/x`。
  @param[out] z 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cinv_r(z, x);
+ libis_cinv_r(z, x);
  @endcode
- @see rinv_r(), rset_d()
+ @see libis_rinv_r(), libis_rset_d()
  @endif
  */
-void cinv_r(cmulti *z, rmulti *x)
+void libis_cinv_r(cmulti *z, rmulti *x)
 {
-  rinv_r(C_R(z),x);
-  rset_d(C_I(z),0);
+  libis_rinv_r(C_R(z),x);
+  libis_rset_d(C_I(z),0);
 }
 
 /**
@@ -1549,26 +1564,26 @@ void cinv_r(cmulti *z, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cinv_z(z, x);
+ libis_cinv_z(z, x);
  @endcode
- @see cset_z(), cinv_c()
+ @see libis_cset_z(), libis_cinv_c()
  @else
  @brief 逆数 `1/x`。
  @param[out] z 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cinv_z(z, x);
+ libis_cinv_z(z, x);
  @endcode
- @see cset_z(), cinv_c()
+ @see libis_cset_z(), libis_cinv_c()
  @endif
  */
-void cinv_z(cmulti *z, dcomplex x)
+void libis_cinv_z(cmulti *z, dcomplex x)
 {
   cmulti *a=NULL;
-  CAc(a,z);
-  cset_z(a,x);
-  cinv_c(z,a);
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,x);
+  libis_cinv_c(z,a);
   CF(a);
 }
 
@@ -1579,24 +1594,24 @@ void cinv_z(cmulti *z, dcomplex x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cinv_d(z, x);
+ libis_cinv_d(z, x);
  @endcode
- @see rset_d()
+ @see libis_rinv_d(), libis_rset_d()
  @else
  @brief 逆数 `1/x`。
  @param[out] z 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cinv_d(z, x);
+ libis_cinv_d(z, x);
  @endcode
- @see rset_d()
+ @see libis_rinv_d(), libis_rset_d()
  @endif
  */
-void cinv_d(cmulti *z, double x)
+void libis_cinv_d(cmulti *z, double x)
 {
-  rset_d(C_R(z),1.0/x);
-  rset_d(C_I(z),0);
+  libis_rinv_d(C_R(z),x);
+  libis_rset_d(C_I(z),0);
 }
 
 /**
@@ -1606,24 +1621,24 @@ void cinv_d(cmulti *z, double x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cconj_c(y, x);
+ libis_cconj_c(y, x);
  @endcode
- @see rset_r(), rneg_r()
+ @see libis_rset_r(), libis_rneg_r()
  @else
  @brief 複素共役。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cconj_c(y, x);
+ libis_cconj_c(y, x);
  @endcode
- @see rset_r(), rneg_r()
+ @see libis_rset_r(), libis_rneg_r()
  @endif
  */
-void cconj_c(cmulti *y, cmulti *x)
+void libis_cconj_c(cmulti *y, cmulti *x)
 {
-  rset_r(C_R(y),C_R(x));
-  rneg_r(C_I(y),C_I(x));
+  libis_rset_r(C_R(y),C_R(x));
+  libis_rneg_r(C_I(y),C_I(x));
 }
 
 /**
@@ -1633,25 +1648,25 @@ void cconj_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value.
  @code{.c}
- cconj_clone(y, x);
+ libis_cconj_c_clone(y, x);
  @endcode
- @see rclone_r(), rneg_r()
+ @see libis_rclone_r(), libis_rneg_r()
  @else
  @brief 精度を複製した共役。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。
  @code{.c}
- cconj_clone(y, x);
+ libis_cconj_c_clone(y, x);
  @endcode
- @see rclone_r(), rneg_r()
+ @see libis_rclone_r(), libis_rneg_r()
  @endif
  */
-void cconj_clone(cmulti *y, cmulti *x)
+void libis_cconj_c_clone(cmulti *y, cmulti *x)
 {
-  rclone_r(C_R(y),C_R(x));
-  rclone_r(C_I(y),C_I(x));
-  rneg_r(C_I(y),C_I(y));
+  libis_rclone_r(C_R(y),C_R(x));
+  libis_rclone_r(C_I(y),C_I(x));
+  libis_rneg_r(C_I(y),C_I(y));
 }
 
 /**
@@ -1661,24 +1676,23 @@ void cconj_clone(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rabs_c(y, x);
+ libis_rabs_c(y, x);
  @endcode
- @see rabs2_c(), rsqrt_r()
+ @see mpfr_hypot()
  @else
  @brief 絶対値 `|x|`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rabs_c(y, x);
+ libis_rabs_c(y, x);
  @endcode
- @see rabs2_c(), rsqrt_r()
+ @see mpfr_hypot()
  @endif
  */
-void rabs_c(rmulti *y, cmulti *x)
+void libis_rabs_c(rmulti *y, cmulti *x)
 {
-  rabs2_c(y,x); // y=abs(x)^2
-  rsqrt_r(y,y); // y=sqrt(y)
+  mpfr_hypot(y,C_R(x),C_I(x),libis_get_round_mode());
 }
 
 /**
@@ -1687,29 +1701,29 @@ void rabs_c(rmulti *y, cmulti *x)
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] n_rws Number of real scratch values.
- @param[in,out] rws Initialized scratch space, n_rws.
+ @param[in,out] rws Initialized scratch space, n_rws >= 1.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rabs_c_ws(y, x, n_rws, rws);
+ libis_rabs_c_ws(y, x, n_rws, rws);
  @endcode
- @see rabs2_c_ws(), rsqrt_r()
+ @see libis_rabs_c()
  @else
  @brief 絶対値 `|x|`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] n_rws 実数作業領域の要素数。
- @param[in,out] rws 初期化済み作業領域。n_rws。
+ @param[in,out] rws 初期化済み作業領域。n_rws >= 1。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rabs_c_ws(y, x, n_rws, rws);
+ libis_rabs_c_ws(y, x, n_rws, rws);
  @endcode
- @see rabs2_c_ws(), rsqrt_r()
+ @see libis_rabs_c()
  @endif
  */
-void rabs_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
+void libis_rabs_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
 {
-  rabs2_c_ws(y,x,n_rws,rws); // y=abs(x)^2
-  rsqrt_r(y,y);              // y=sqrt(y)
+  if(n_rws<1 || !rws || !rws[0]) LIBIS_FAIL();
+  libis_rabs_c(y,x);
 }
 
 /**
@@ -1719,26 +1733,26 @@ void rabs_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- radd_abs_c(y, x);
+ libis_radd_abs_c(y, x);
  @endcode
- @see rabs_c(), radd_rr()
+ @see libis_rabs_c(), libis_radd_rr()
  @else
  @brief 絶対値の加算 `y + |x|`。
  @param[in,out] y 更新対象。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- radd_abs_c(y, x);
+ libis_radd_abs_c(y, x);
  @endcode
- @see rabs_c(), radd_rr()
+ @see libis_rabs_c(), libis_radd_rr()
  @endif
  */
-void radd_abs_c(rmulti *y, cmulti *x)
+void libis_radd_abs_c(rmulti *y, cmulti *x)
 {
   rmulti *a=NULL;
   RAr(a,y);
-  rabs_c(a,x);  // a=abs(x)
-  radd_rr(y,y,a); // y=y+a
+  libis_rabs_c(a,x);  // a=abs(x)
+  libis_radd_rr(y,y,a); // y=y+a
   RF(a);
 }
 
@@ -1749,24 +1763,24 @@ void radd_abs_c(rmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rabs2_c(y, x);
+ libis_rabs2_c(y, x);
  @endcode
- @see rmul_rr(), radd_mul_rr()
+ @see libis_rmul_rr(), libis_radd_mul_rr()
  @else
  @brief 絶対値の二乗 `|x|²`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rabs2_c(y, x);
+ libis_rabs2_c(y, x);
  @endcode
- @see rmul_rr(), radd_mul_rr()
+ @see libis_rmul_rr(), libis_radd_mul_rr()
  @endif
  */
-void rabs2_c(rmulti *y, cmulti *x)
+void libis_rabs2_c(rmulti *y, cmulti *x)
 {
-  rmul_rr(y,C_R(x),C_R(x));     // y=x.r*x.r
-  radd_mul_rr(y,C_I(x),C_I(x)); // y+=x.i*x.i
+  libis_rmul_rr(y,C_R(x),C_R(x));     // y=x.r*x.r
+  libis_radd_mul_rr(y,C_I(x),C_I(x)); // y+=x.i*x.i
 }
 
 /**
@@ -1775,29 +1789,29 @@ void rabs2_c(rmulti *y, cmulti *x)
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] n_rws Number of real scratch values.
- @param[in,out] rws Initialized scratch space, n_rws.
+ @param[in,out] rws Initialized scratch space, n_rws >= 1.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rabs2_c_ws(y, x, n_rws, rws);
+ libis_rabs2_c_ws(y, x, n_rws, rws);
  @endcode
- @see rmul_rr(), radd_mul_rr_ws()
+ @see libis_rmul_rr(), libis_radd_mul_rr_ws()
  @else
  @brief 絶対値の二乗 `|x|²`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] n_rws 実数作業領域の要素数。
- @param[in,out] rws 初期化済み作業領域。n_rws。
+ @param[in,out] rws 初期化済み作業領域。n_rws >= 1。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rabs2_c_ws(y, x, n_rws, rws);
+ libis_rabs2_c_ws(y, x, n_rws, rws);
  @endcode
- @see rmul_rr(), radd_mul_rr_ws()
+ @see libis_rmul_rr(), libis_radd_mul_rr_ws()
  @endif
  */
-void rabs2_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
+void libis_rabs2_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
 {
-  rmul_rr(y,C_R(x),C_R(x));                  // y=x.r*x.r
-  radd_mul_rr_ws(y,C_I(x),C_I(x),n_rws,rws); // y+=x.i*x.i
+  libis_rmul_rr(y,C_R(x),C_R(x));                  // y=x.r*x.r
+  libis_radd_mul_rr_ws(y,C_I(x),C_I(x),n_rws,rws); // y+=x.i*x.i
 }
 
 /**
@@ -1807,26 +1821,26 @@ void rabs2_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- radd_abs2_c(y, x);
+ libis_radd_abs2_c(y, x);
  @endcode
- @see rabs2_c(), radd_rr()
+ @see libis_rabs2_c(), libis_radd_rr()
  @else
  @brief 絶対値の二乗の加算 `y + |x|²`。
  @param[in,out] y 更新対象。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- radd_abs2_c(y, x);
+ libis_radd_abs2_c(y, x);
  @endcode
- @see rabs2_c(), radd_rr()
+ @see libis_rabs2_c(), libis_radd_rr()
  @endif
  */
-void radd_abs2_c(rmulti *y, cmulti *x)
+void libis_radd_abs2_c(rmulti *y, cmulti *x)
 {
   rmulti *a=NULL;
   RAr(a,y);
-  rabs2_c(a,x);  // a=abs(x)^2
-  radd_rr(y,y,a); // y=y+a
+  libis_rabs2_c(a,x);  // a=abs(x)^2
+  libis_radd_rr(y,y,a); // y=y+a
   RF(a);
 }
 
@@ -1837,24 +1851,24 @@ void radd_abs2_c(rmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cabsc_c(y, x);
+ libis_cabsc_c(y, x);
  @endcode
- @see rabs_r()
+ @see libis_rabs_r()
  @else
  @brief 実部と虚部それぞれの絶対値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cabsc_c(y, x);
+ libis_cabsc_c(y, x);
  @endcode
- @see rabs_r()
+ @see libis_rabs_r()
  @endif
  */
-void cabsc_c(cmulti *y, cmulti *x)
+void libis_cabsc_c(cmulti *y, cmulti *x)
 {
-  rabs_r(C_R(y),C_R(x));
-  rabs_r(C_I(y),C_I(x));
+  libis_rabs_r(C_R(y),C_R(x));
+  libis_rabs_r(C_I(y),C_I(x));
 }
 
 /**
@@ -1864,27 +1878,27 @@ void cabsc_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rmax_absc_c(y, x);
+ libis_rmax_absc_c(y, x);
  @endcode
- @see rabs_r(), gt_rr(), rset_r()
+ @see libis_rabs_r(), libis_gt_rr(), libis_rset_r()
  @else
  @brief 実部と虚部の絶対値の大きい方。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rmax_absc_c(y, x);
+ libis_rmax_absc_c(y, x);
  @endcode
- @see rabs_r(), gt_rr(), rset_r()
+ @see libis_rabs_r(), libis_gt_rr(), libis_rset_r()
  @endif
  */
-void rmax_absc_c(rmulti *y, cmulti *x)
+void libis_rmax_absc_c(rmulti *y, cmulti *x)
 {
   rmulti *a=NULL;
   RAc(a,x);
-  rabs_r(y,C_R(x));
-  rabs_r(a,C_I(x));
-  if(gt_rr(a,y)){ rset_r(y,a); }
+  libis_rabs_r(y,C_R(x));
+  libis_rabs_r(a,C_I(x));
+  if(libis_gt_rr(a,y)){ libis_rset_r(y,a); }
   RF(a);
 }
 
@@ -1895,26 +1909,26 @@ void rmax_absc_c(rmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cnormalize_c(y, x);
+ libis_cnormalize_c(y, x);
  @endcode
- @see rabs_c(), cdiv_cr()
+ @see libis_rabs_c(), libis_cdiv_cr()
  @else
  @brief 方向の正規化。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cnormalize_c(y, x);
+ libis_cnormalize_c(y, x);
  @endcode
- @see rabs_c(), cdiv_cr()
+ @see libis_rabs_c(), libis_cdiv_cr()
  @endif
  */
-void cnormalize_c(cmulti *y, cmulti *x)
+void libis_cnormalize_c(cmulti *y, cmulti *x)
 {
   rmulti *a=NULL;
   RAc(a,y);
-  rabs_c(a,x);     // a=abs(x)
-  cdiv_cr(y,x,a); // y=x/a
+  libis_rabs_c(a,x);     // a=abs(x)
+  libis_cdiv_cr(y,x,a); // y=x/a
   RF(a);
 }
 
@@ -1925,23 +1939,23 @@ void cnormalize_c(cmulti *y, cmulti *x)
  @param[in] z Operand z.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- rarg_c(theta, z);
+ libis_rarg_c(theta, z);
  @endcode
- @see ratan2_rr()
+ @see libis_ratan2_rr()
  @else
  @brief 偏角（ラジアン）。
  @param[out] theta 偏角（ラジアン）。
  @param[in] z 被演算数 z。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- rarg_c(theta, z);
+ libis_rarg_c(theta, z);
  @endcode
- @see ratan2_rr()
+ @see libis_ratan2_rr()
  @endif
  */
-void rarg_c(rmulti *theta, cmulti *z)
+void libis_rarg_c(rmulti *theta, cmulti *z)
 {
-  ratan2_rr(theta,C_I(z),C_R(z));
+  libis_ratan2_rr(theta,C_I(z),C_R(z));
 }
 
 /**
@@ -1951,56 +1965,89 @@ void rarg_c(rmulti *theta, cmulti *z)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- csqrt_r(y, x);
+ libis_csqrt_r(y, x);
  @endcode
- @see ris_zero(), ris_positive(), rsqrt_r(), rset_zero(), ris_negative()
+ @see libis_ris_zero(), libis_ris_positive(), libis_rsqrt_r(), libis_rset_zero(), libis_ris_negative()
  @else
  @brief スカラー関数の計算 `sqrt(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- csqrt_r(y, x);
+ libis_csqrt_r(y, x);
  @endcode
- @see ris_zero(), ris_positive(), rsqrt_r(), rset_zero(), ris_negative()
+ @see libis_ris_zero(), libis_ris_positive(), libis_rsqrt_r(), libis_rset_zero(), libis_ris_negative()
  @endif
  */
-void csqrt_r(cmulti *y, rmulti *x)
+void libis_csqrt_r(cmulti *y, rmulti *x)
 {
-  if(ris_zero(x) || ris_positive(x)){
-    rsqrt_r(C_R(y),x);
-    rset_zero(C_I(y));
-  }else if(ris_negative(x)){
-    rset_zero(C_R(y));
-    rneg_r(C_I(y),x);
-    rsqrt_r(C_I(y),C_I(y));
-  }else{ ERROR_AT; }
+  if(libis_ris_zero(x) || libis_ris_positive(x)){
+    libis_rsqrt_r(C_R(y),x);
+    libis_rset_zero(C_I(y));
+  }else if(libis_ris_negative(x)){
+    libis_rneg_r(C_I(y),x);
+    libis_rsqrt_r(C_I(y),C_I(y));
+    libis_rset_zero(C_R(y));
+  }else{ libis_cset_nan(y); }
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `sqrt(x)`.
+ @brief Principal square root, preserving the sign of the imaginary part.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- csqrt_c(y, x);
+ libis_csqrt_c(y, x);
  @endcode
- @see cpow_cd()
+ @see mpfr_hypot(), mpfr_sqrt()
  @else
- @brief スカラー関数の計算 `sqrt(x)`。
+ @brief 虚部の符号を保つ複素平方根の主値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- csqrt_c(y, x);
+ libis_csqrt_c(y, x);
  @endcode
- @see cpow_cd()
+ @see mpfr_hypot(), mpfr_sqrt()
  @endif
  */
-void csqrt_c(cmulti *y, cmulti *x)
+void libis_csqrt_c(cmulti *y, cmulti *x)
 {
-  cpow_cd(y,x,0.5);
+  mpfr_rnd_t rnd=libis_get_round_mode();
+  if(mpfr_inf_p(C_I(x))){
+    mpfr_set_inf(C_R(y),1);
+    mpfr_set(C_I(y),C_I(x),rnd);
+    return;
+  }
+  if(mpfr_inf_p(C_R(x))){
+    int negative=mpfr_signbit(C_R(x)),nan=mpfr_nan_p(C_I(x));
+    if(negative) mpfr_set_inf(C_I(y),mpfr_signbit(C_I(x)) ? -1 : 1);
+    else if(nan) mpfr_set_nan(C_I(y));
+    else mpfr_set_zero(C_I(y),mpfr_signbit(C_I(x)) ? -1 : 1);
+    if(!negative) mpfr_set_inf(C_R(y),1);
+    else if(nan) mpfr_set_nan(C_R(y));
+    else mpfr_set_zero(C_R(y),1);
+    return;
+  }
+  if(libis_cis_nan(x)){ libis_cset_nan(y); return; }
+  int negative=mpfr_signbit(C_R(x)),below=mpfr_signbit(C_I(x));
+  rmulti *t=NULL,*u=NULL;
+  RAc(t,y); RAc(u,y);
+  mpfr_hypot(t,C_R(x),C_I(x),rnd);
+  mpfr_abs(u,C_R(x),rnd);
+  mpfr_add(t,t,u,rnd);
+  mpfr_div_2ui(t,t,1,rnd);
+  mpfr_sqrt(t,t,rnd);
+  if(mpfr_zero_p(t)) mpfr_set_zero(u,1);
+  else{
+    mpfr_abs(u,C_I(x),rnd);
+    mpfr_div(u,u,t,rnd);
+    mpfr_div_2ui(u,u,1,rnd);
+  }
+  mpfr_set(C_R(y),negative ? u : t,rnd);
+  mpfr_setsign(C_I(y),negative ? t : u,below,rnd);
+  RF(t); RF(u);
 }
 
 /**
@@ -2010,28 +2057,28 @@ void csqrt_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cexp_c(y, x);
+ libis_cexp_c(y, x);
  @endcode
- @see rexp_r(), rset_r(), cset_polar()
+ @see libis_rexp_r(), libis_rset_r(), libis_cset_polar()
  @else
  @brief スカラー関数の計算 `exp(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cexp_c(y, x);
+ libis_cexp_c(y, x);
  @endcode
- @see rexp_r(), rset_r(), cset_polar()
+ @see libis_rexp_r(), libis_rset_r(), libis_cset_polar()
  @endif
  */
-void cexp_c(cmulti *y, cmulti *x)
+void libis_cexp_c(cmulti *y, cmulti *x)
 {
   rmulti *r=NULL,*theta=NULL;
   RAc(r,y); RAc(theta,y);
-  rexp_r(r,C_R(x));
-  rset_r(theta,C_I(x));
+  libis_rexp_r(r,C_R(x));
+  libis_rset_r(theta,C_I(x));
   // y=exp(x.r)*(cos(x.i)+i*sin(x.i))  
-  cset_polar(y,r,theta);
+  libis_cset_polar(y,r,theta);
   RF(r); RF(theta);
 }
 
@@ -2042,24 +2089,24 @@ void cexp_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cexp_r(y, x);
+ libis_cexp_r(y, x);
  @endcode
- @see rexp_r(), rset_zero()
+ @see libis_rexp_r(), libis_rset_zero()
  @else
  @brief スカラー関数の計算 `exp(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cexp_r(y, x);
+ libis_cexp_r(y, x);
  @endcode
- @see rexp_r(), rset_zero()
+ @see libis_rexp_r(), libis_rset_zero()
  @endif
  */
-void cexp_r(cmulti *y, rmulti *x)
+void libis_cexp_r(cmulti *y, rmulti *x)
 {
-  rexp_r(C_R(y),x);
-  rset_zero(C_I(y));
+  libis_rexp_r(C_R(y),x);
+  libis_rset_zero(C_I(y));
 }
 
 /**
@@ -2069,26 +2116,26 @@ void cexp_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog_r(y, x);
+ libis_clog_r(y, x);
  @endcode
- @see cset_r(), clog_c()
+ @see libis_cset_r(), libis_clog_c()
  @else
  @brief スカラー関数の計算 `log(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog_r(y, x);
+ libis_clog_r(y, x);
  @endcode
- @see cset_r(), clog_c()
+ @see libis_cset_r(), libis_clog_c()
  @endif
  */
-void clog_r(cmulti *y, rmulti *x)
+void libis_clog_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  clog_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_clog_c(y,a);
   CF(a);
 }
 
@@ -2099,28 +2146,28 @@ void clog_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog_c(y, x);
+ libis_clog_c(y, x);
  @endcode
- @see cget_polar(), rlog_r(), rset_r()
+ @see libis_cget_polar(), libis_rlog_r(), libis_rset_r()
  @else
  @brief スカラー関数の計算 `log(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog_c(y, x);
+ libis_clog_c(y, x);
  @endcode
- @see cget_polar(), rlog_r(), rset_r()
+ @see libis_cget_polar(), libis_rlog_r(), libis_rset_r()
  @endif
  */
-void clog_c(cmulti *y, cmulti *x)
+void libis_clog_c(cmulti *y, cmulti *x)
 {
   rmulti *r=NULL,*theta=NULL;
   RAc(r,y); RAc(theta,y);
   // x=r*exp(i*theta)
-  cget_polar(r,theta,x);
+  libis_cget_polar(r,theta,x);
   // y=log(r)+i*theta
-  rlog_r(C_R(y),r); rset_r(C_I(y),theta);
+  libis_rlog_r(C_R(y),r); libis_rset_r(C_I(y),theta);
   RF(r); RF(theta);
 }
 
@@ -2131,26 +2178,26 @@ void clog_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog10_r(y, x);
+ libis_clog10_r(y, x);
  @endcode
- @see cset_r(), clog10_c()
+ @see libis_cset_r(), libis_clog10_c()
  @else
  @brief スカラー関数の計算 `log10(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog10_r(y, x);
+ libis_clog10_r(y, x);
  @endcode
- @see cset_r(), clog10_c()
+ @see libis_cset_r(), libis_clog10_c()
  @endif
  */
-void clog10_r(cmulti *y, rmulti *x)
+void libis_clog10_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  clog10_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_clog10_c(y,a);
   CF(a);
 }
 
@@ -2161,28 +2208,28 @@ void clog10_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog10_c(y, x);
+ libis_clog10_c(y, x);
  @endcode
- @see cget_polar(), rlog10_r(), rlog_d(), rdiv_rr()
+ @see libis_cget_polar(), libis_rlog10_r(), libis_rlog_d(), libis_rdiv_rr()
  @else
  @brief スカラー関数の計算 `log10(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog10_c(y, x);
+ libis_clog10_c(y, x);
  @endcode
- @see cget_polar(), rlog10_r(), rlog_d(), rdiv_rr()
+ @see libis_cget_polar(), libis_rlog10_r(), libis_rlog_d(), libis_rdiv_rr()
  @endif
  */
-void clog10_c(cmulti *y, cmulti *x)
+void libis_clog10_c(cmulti *y, cmulti *x)
 {
   rmulti *r=NULL,*theta=NULL,*a=NULL;
   RAc(r,y); RAc(theta,y); RAc(a,y);
-  cget_polar(r,theta,x);   // x=r*exp(i*theta)
-  rlog10_r(C_R(y),r);      // y=(log(r)+i*theta)/log(10)
-  rlog_d(a,10);            // a=log(10)
-  rdiv_rr(C_I(y),theta,a); // y=(log(r)+i*theta)/log(10)
+  libis_cget_polar(r,theta,x);   // x=r*exp(i*theta)
+  libis_rlog10_r(C_R(y),r);      // y=(log(r)+i*theta)/log(10)
+  libis_rlog_d(a,10);            // a=log(10)
+  libis_rdiv_rr(C_I(y),theta,a); // y=(log(r)+i*theta)/log(10)
   RF(r); RF(theta); RF(a);
 }
 
@@ -2193,26 +2240,26 @@ void clog10_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog2_r(y, x);
+ libis_clog2_r(y, x);
  @endcode
- @see cset_r(), clog2_c()
+ @see libis_cset_r(), libis_clog2_c()
  @else
  @brief スカラー関数の計算 `log2(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog2_r(y, x);
+ libis_clog2_r(y, x);
  @endcode
- @see cset_r(), clog2_c()
+ @see libis_cset_r(), libis_clog2_c()
  @endif
  */
-void clog2_r(cmulti *y, rmulti *x)
+void libis_clog2_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  clog2_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_clog2_c(y,a);
   CF(a);
 }
 
@@ -2223,28 +2270,28 @@ void clog2_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- clog2_c(y, x);
+ libis_clog2_c(y, x);
  @endcode
- @see cget_polar(), rlog2_r(), rlog_d(), rdiv_rr()
+ @see libis_cget_polar(), libis_rlog2_r(), libis_rlog_d(), libis_rdiv_rr()
  @else
  @brief スカラー関数の計算 `log2(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- clog2_c(y, x);
+ libis_clog2_c(y, x);
  @endcode
- @see cget_polar(), rlog2_r(), rlog_d(), rdiv_rr()
+ @see libis_cget_polar(), libis_rlog2_r(), libis_rlog_d(), libis_rdiv_rr()
  @endif
  */
-void clog2_c(cmulti *y, cmulti *x)
+void libis_clog2_c(cmulti *y, cmulti *x)
 {
   rmulti *r=NULL,*theta=NULL,*a=NULL;
   RAc(r,y); RAc(theta,y); RAc(a,y);
-  cget_polar(r,theta,x);   // x=r*exp(i*theta)
-  rlog2_r(C_R(y),r);         // y=(log(r)+i*theta)/log(2)
-  rlog_d(a,2);             // a=log(2)
-  rdiv_rr(C_I(y),theta,a); // y=(log(r)+i*theta)/log(2)
+  libis_cget_polar(r,theta,x);   // x=r*exp(i*theta)
+  libis_rlog2_r(C_R(y),r);         // y=(log(r)+i*theta)/log(2)
+  libis_rlog_d(a,2);             // a=log(2)
+  libis_rdiv_rr(C_I(y),theta,a); // y=(log(r)+i*theta)/log(2)
   RF(r); RF(theta); RF(a);
 }
 
@@ -2255,32 +2302,32 @@ void clog2_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- csin_c(y, x);
+ libis_csin_c(y, x);
  @endcode
- @see rsin_r(), rcos_r(), rsinh_r(), rcosh_r(), rmul_rr()
+ @see libis_rsin_r(), libis_rcos_r(), libis_rsinh_r(), libis_rcosh_r(), libis_rmul_rr()
  @else
  @brief スカラー関数の計算 `sin(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- csin_c(y, x);
+ libis_csin_c(y, x);
  @endcode
- @see rsin_r(), rcos_r(), rsinh_r(), rcosh_r(), rmul_rr()
+ @see libis_rsin_r(), libis_rcos_r(), libis_rsinh_r(), libis_rcosh_r(), libis_rmul_rr()
  @endif
  */
-void csin_c(cmulti *y, cmulti *x)
+void libis_csin_c(cmulti *y, cmulti *x)
 {
   rmulti *c=NULL,*ch=NULL,*s=NULL,*sh=NULL;
   RAc(c,y); RAc(ch,y); RAc(s,y); RAc(sh,y);
   // z.r=sin(x.r)*cosh(x.i)
   // z.i=cos(x.r)*sinh(x.i)
-  rsin_r(s,C_R(x));
-  rcos_r(c,C_R(x));
-  rsinh_r(sh,C_I(x));
-  rcosh_r(ch,C_I(x));
-  rmul_rr(C_R(y),s,ch);
-  rmul_rr(C_I(y),c,sh);
+  libis_rsin_r(s,C_R(x));
+  libis_rcos_r(c,C_R(x));
+  libis_rsinh_r(sh,C_I(x));
+  libis_rcosh_r(ch,C_I(x));
+  libis_rmul_rr(C_R(y),s,ch);
+  libis_rmul_rr(C_I(y),c,sh);
   RF(c); RF(ch); RF(s); RF(sh);
 }
 
@@ -2291,33 +2338,33 @@ void csin_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ccos_c(y, x);
+ libis_ccos_c(y, x);
  @endcode
- @see rsin_r(), rcos_r(), rsinh_r(), rcosh_r(), rmul_rr()
+ @see libis_rsin_r(), libis_rcos_r(), libis_rsinh_r(), libis_rcosh_r(), libis_rmul_rr()
  @else
  @brief スカラー関数の計算 `cos(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ccos_c(y, x);
+ libis_ccos_c(y, x);
  @endcode
- @see rsin_r(), rcos_r(), rsinh_r(), rcosh_r(), rmul_rr()
+ @see libis_rsin_r(), libis_rcos_r(), libis_rsinh_r(), libis_rcosh_r(), libis_rmul_rr()
  @endif
  */
-void ccos_c(cmulti *y, cmulti *x)
+void libis_ccos_c(cmulti *y, cmulti *x)
 {
   rmulti *c=NULL,*ch=NULL,*s=NULL,*sh=NULL;
   RAc(c,y); RAc(ch,y); RAc(s,y); RAc(sh,y);
   // z.r=cos(x.r)*cosh(x.i)
   // z.i=-sin(x.r)*sinh(x.i)
-  rsin_r(s,C_R(x));
-  rcos_r(c,C_R(x));
-  rsinh_r(sh,C_I(x));
-  rcosh_r(ch,C_I(x));
-  rmul_rr(C_R(y),c,ch);
-  rmul_rr(C_I(y),s,sh);
-  rneg_r(C_I(y),C_I(y));
+  libis_rsin_r(s,C_R(x));
+  libis_rcos_r(c,C_R(x));
+  libis_rsinh_r(sh,C_I(x));
+  libis_rcosh_r(ch,C_I(x));
+  libis_rmul_rr(C_R(y),c,ch);
+  libis_rmul_rr(C_I(y),s,sh);
+  libis_rneg_r(C_I(y),C_I(y));
   RF(c); RF(ch); RF(s); RF(sh);
 }
 
@@ -2328,27 +2375,27 @@ void ccos_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ctan_c(y, x);
+ libis_ctan_c(y, x);
  @endcode
- @see csin_c(), ccos_c(), cdiv_cc()
+ @see libis_csin_c(), libis_ccos_c(), libis_cdiv_cc()
  @else
  @brief スカラー関数の計算 `tan(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ctan_c(y, x);
+ libis_ctan_c(y, x);
  @endcode
- @see csin_c(), ccos_c(), cdiv_cc()
+ @see libis_csin_c(), libis_ccos_c(), libis_cdiv_cc()
  @endif
  */
-void ctan_c(cmulti *y, cmulti *x)
+void libis_ctan_c(cmulti *y, cmulti *x)
 {
   cmulti *c=NULL,*s=NULL;
   CAc(c,y); CAc(s,y);
-  csin_c(s,x);
-  ccos_c(c,x);
-  cdiv_cc(y,s,c); // y=sin(x)/cos(x)
+  libis_csin_c(s,x);
+  libis_ccos_c(c,x);
+  libis_cdiv_cc(y,s,c); // y=sin(x)/cos(x)
   CF(c); CF(s);
 }
 
@@ -2359,70 +2406,81 @@ void ctan_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- casin_r(y, x);
+ libis_casin_r(y, x);
  @endcode
- @see cset_r(), casin_c()
+ @see libis_cset_r(), libis_casin_c()
  @else
  @brief スカラー関数の計算 `asin(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- casin_r(y, x);
+ libis_casin_r(y, x);
  @endcode
- @see cset_r(), casin_c()
+ @see libis_cset_r(), libis_casin_c()
  @endif
  */
-void casin_r(cmulti *y, rmulti *x)
+void libis_casin_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  casin_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_casin_c(y,a);
   CF(a);
+}
+
+/* For z=sin(u+iv), the real part of sqrt(1-z)*sqrt(1+z)
+ * is cos(u)*cosh(v). Conjugating the first root gives imaginary part sinh(v). */
+static void inverse_sine_cosine(cmulti *y,cmulti *x,int cosine)
+{
+  cmulti *a=NULL,*b=NULL,*q=NULL;
+  CAc(a,y); CAc(b,y); CAc(q,y);
+  libis_csub_dc(a,1,x);
+  libis_cadd_cd(b,x,1);
+  libis_csqrt_c(a,a);
+  libis_csqrt_c(b,b);
+  if(cosine){
+    libis_ratan2_rr(C_R(y),C_R(a),C_R(b));
+    libis_rmul_2exp(C_R(y),C_R(y),1);
+  }else{
+    libis_cmul_cc(q,a,b);
+    libis_ratan2_rr(C_R(y),C_R(x),C_R(q));
+  }
+  libis_cdot_cc(q,a,b);
+  libis_rasinh_r(C_I(y),C_I(q));
+  if(cosine) libis_rneg_r(C_I(y),C_I(y));
+  CF(a); CF(b); CF(q);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `asin(x)`.
+ @brief Principal complex arcsine.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- casin_c(y, x);
+ libis_casin_c(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), rasin_r(), rset_zero()
+ @see libis_csqrt_c(), libis_ratan2_rr(), libis_rasinh_r()
  @else
- @brief スカラー関数の計算 `asin(x)`。
+ @brief 複素逆正弦の主値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- casin_c(y, x);
+ libis_casin_c(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), rasin_r(), rset_zero()
+ @see libis_csqrt_c(), libis_ratan2_rr(), libis_rasinh_r()
  @endif
  */
-void casin_c(cmulti *y, cmulti *x)
+void libis_casin_c(cmulti *y, cmulti *x)
 {
-  cmulti *a=NULL,*b=NULL;
-  if(cis_real(x) && le_rd(C_R(x),1) && ge_rd(C_R(x),-1)){
-    rasin_r(C_R(y),C_R(x));
-    rset_zero(C_I(y));
-  }else{
-    CAc(a,y); CAc(b,y);
-    cmul_cc(a,x,x);   // a=x^2
-    csub_dc(a,1,a);   // a=1-x^2
-    csqrt_c(a,a);    // a=sqrt(1-x^2)
-    cset_dd(b,0,1);   // b=I
-    cmul_cc(b,b,x);   // b=I*x
-    cadd_cc(a,a,b);   // a=I*x+sqrt(1-x^2)
-    clog_c(a,a);     // a=log(I*x+sqrt(1-x^2))
-    cset_dd(b,0,-1);  // b=-I
-    cmul_cc(a,a,b);   // a=-I*log(I*x+sqrt(1-x^2))
-    cset_c(y,a);    // y=-I*log(I*x+sqrt(1-x^2))
-    CF(a); CF(b);
+  if(libis_cis_real(x) && libis_le_rd(C_R(x),1) && libis_ge_rd(C_R(x),-1)){
+    libis_rasin_r(C_R(y),C_R(x));
+    mpfr_set_zero(C_I(y),mpfr_signbit(C_I(x)) ? -1 : 1);
+    return;
   }
+  inverse_sine_cosine(y,x,0);
 }
 
 /**
@@ -2432,138 +2490,131 @@ void casin_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cacos_r(y, x);
+ libis_cacos_r(y, x);
  @endcode
- @see cset_r(), cacos_c()
+ @see libis_cset_r(), libis_cacos_c()
  @else
  @brief スカラー関数の計算 `acos(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cacos_r(y, x);
+ libis_cacos_r(y, x);
  @endcode
- @see cset_r(), cacos_c()
+ @see libis_cset_r(), libis_cacos_c()
  @endif
  */
-void cacos_r(cmulti *y, rmulti *x)
+void libis_cacos_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  cacos_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_cacos_c(y,a);
   CF(a);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `acos(x)`.
+ @brief Principal complex arccosine.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cacos_c(y, x);
+ libis_cacos_c(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), racos_r(), rset_zero()
+ @see libis_csqrt_c(), libis_ratan2_rr(), libis_rasinh_r()
  @else
- @brief スカラー関数の計算 `acos(x)`。
+ @brief 複素逆余弦の主値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cacos_c(y, x);
+ libis_cacos_c(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), racos_r(), rset_zero()
+ @see libis_csqrt_c(), libis_ratan2_rr(), libis_rasinh_r()
  @endif
  */
-void cacos_c(cmulti *y, cmulti *x)
+void libis_cacos_c(cmulti *y, cmulti *x)
 {
-  cmulti *a=NULL,*b=NULL;
-  if(cis_real(x) && le_rd(C_R(x),1) && ge_rd(C_R(x),-1)){
-    racos_r(C_R(y),C_R(x));
-    rset_zero(C_I(y));
-  }else{
-    CAc(a,y); CAc(b,y);
-    cmul_cc(a,x,x);     // a=x^2
-    csub_cd(a,a,1);     // a=x^2-1
-    csqrt_c(a,a);      // a=sqrt(x^2-1)
-    cadd_cc(a,a,x);     // a=x+sqrt(x^2-1)
-    clog_c(a,a);       // a=log(x+sqrt(x^2-1))
-    cset_dd(b,0,-1);    // b=-I
-    cmul_cc(a,a,b);     // a=-I*log(I*x+sqrt(1-x^2))
-    cset_c(y,a);      // y=-I*log(I*x+sqrt(1-x^2))
-    CF(a); CF(b);
+  if(libis_cis_real(x) && libis_le_rd(C_R(x),1) && libis_ge_rd(C_R(x),-1)){
+    libis_racos_r(C_R(y),C_R(x));
+    mpfr_set_zero(C_I(y),mpfr_signbit(C_I(x)) ? 1 : -1);
+    return;
   }
+  inverse_sine_cosine(y,x,1);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `atan(x)`.
+ @brief Store the arctangent of a finite real input with a positive zero imaginary part.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- catan_r(y, x);
+ libis_catan_r(y, x);
  @endcode
- @see cset_r(), catan_c()
+ @see libis_cset_r(), libis_catan_c()
  @else
- @brief スカラー関数の計算 `atan(x)`。
+ @brief 有限実数の逆正接を実部に、正のゼロを虚部に格納する。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- catan_r(y, x);
+ libis_catan_r(y, x);
  @endcode
- @see cset_r(), catan_c()
+ @see libis_cset_r(), libis_catan_c()
  @endif
  */
-void catan_r(cmulti *y, rmulti *x)
+void libis_catan_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  catan_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_catan_c(y,a);
   CF(a);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `atan(x)`.
+ @brief Principal complex arctangent. Finite real inputs retain the sign of imaginary zero.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- catan_c(y, x);
+ libis_catan_c(y, x);
  @endcode
- @see cis_real(), ratan_r(), rset_i(), cadd_cd(), csub_dc()
+ @see libis_ratan_r(), libis_clog_c()
  @else
- @brief スカラー関数の計算 `atan(x)`。
+ @brief 複素逆正接の主値。有限の実数入力では虚部のゼロの符号を保つ。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- catan_c(y, x);
+ libis_catan_c(y, x);
  @endcode
- @see cis_real(), ratan_r(), rset_i(), cadd_cd(), csub_dc()
+ @see libis_ratan_r(), libis_clog_c()
  @endif
  */
-void catan_c(cmulti *y, cmulti *x)
+void libis_catan_c(cmulti *y, cmulti *x)
 {
-  cmulti *a=NULL,*b=NULL;
-  if(cis_real(x)){
-    ratan_r(C_R(y),C_R(x));
-    rset_i(C_I(y),0);
-  }else{
-    CAc(a,y); CAc(b,y);
-    cadd_cd(a,x,1);    // a=1+x
-    csub_dc(b,1,x);    // b=1-x
-    cdiv_cc(a,a,b);    // a=(1+x)/(1-x)
-    clog_c(a,a);      // a=log((1+x)/(1-x))
-    cset_dd(b,0,-0.5); // b=-I/2
-    cmul_cc(a,a,b);    // a=(-I/2)*log((1+x)/(1-x))
-    cset_c(y,a);     // y=(-I/2)*log((1+x)/(1-x))
-    CF(a); CF(b);
+  if(libis_cis_real(x)){
+    libis_ratan_r(C_R(y),C_R(x));
+    libis_rset_r(C_I(y),C_I(x));
+    return;
   }
+  /* atan(z) = (log(1+i*z) - log(1-i*z))/(2*i). */
+  cmulti *a=NULL,*b=NULL;
+  CAc(a,y); CAc(b,y);
+  libis_rsub_dr(C_R(a),1,C_I(x));
+  libis_rset_r(C_I(a),C_R(x));
+  libis_radd_rd(C_R(b),C_I(x),1);
+  libis_rneg_r(C_I(b),C_R(x));
+  libis_clog_c(a,a);
+  libis_clog_c(b,b);
+  libis_rsub_rr(C_R(y),C_I(a),C_I(b));
+  libis_rsub_rr(C_I(y),C_R(b),C_R(a));
+  libis_cdiv_2exp(y,y,1,1);
+  CF(a); CF(b);
 }
 
 /**
@@ -2573,32 +2624,32 @@ void catan_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- csinh_c(y, x);
+ libis_csinh_c(y, x);
  @endcode
- @see rsinh_r(), rcosh_r(), rsin_r(), rcos_r(), rmul_rr()
+ @see libis_rsinh_r(), libis_rcosh_r(), libis_rsin_r(), libis_rcos_r(), libis_rmul_rr()
  @else
  @brief スカラー関数の計算 `sinh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- csinh_c(y, x);
+ libis_csinh_c(y, x);
  @endcode
- @see rsinh_r(), rcosh_r(), rsin_r(), rcos_r(), rmul_rr()
+ @see libis_rsinh_r(), libis_rcosh_r(), libis_rsin_r(), libis_rcos_r(), libis_rmul_rr()
  @endif
  */
-void csinh_c(cmulti *y, cmulti *x)
+void libis_csinh_c(cmulti *y, cmulti *x)
 {
   rmulti *c=NULL,*ch=NULL,*s=NULL,*sh=NULL;
   RAc(c,y); RAc(ch,y); RAc(s,y); RAc(sh,y);
   // z.r=sinh(x.r)*cos(x.i)
   // z.i=cosh(x.r)*sin(x.i)
-  rsinh_r(sh,C_R(x));
-  rcosh_r(ch,C_R(x));
-  rsin_r(s,C_I(x));
-  rcos_r(c,C_I(x));
-  rmul_rr(C_R(y),sh,c);
-  rmul_rr(C_I(y),ch,s);
+  libis_rsinh_r(sh,C_R(x));
+  libis_rcosh_r(ch,C_R(x));
+  libis_rsin_r(s,C_I(x));
+  libis_rcos_r(c,C_I(x));
+  libis_rmul_rr(C_R(y),sh,c);
+  libis_rmul_rr(C_I(y),ch,s);
   RF(c); RF(ch); RF(s); RF(sh);
 }
 
@@ -2609,32 +2660,32 @@ void csinh_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ccosh_c(y, x);
+ libis_ccosh_c(y, x);
  @endcode
- @see rsinh_r(), rcosh_r(), rsin_r(), rcos_r(), rmul_rr()
+ @see libis_rsinh_r(), libis_rcosh_r(), libis_rsin_r(), libis_rcos_r(), libis_rmul_rr()
  @else
  @brief スカラー関数の計算 `cosh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ccosh_c(y, x);
+ libis_ccosh_c(y, x);
  @endcode
- @see rsinh_r(), rcosh_r(), rsin_r(), rcos_r(), rmul_rr()
+ @see libis_rsinh_r(), libis_rcosh_r(), libis_rsin_r(), libis_rcos_r(), libis_rmul_rr()
  @endif
  */
-void ccosh_c(cmulti *y, cmulti *x)
+void libis_ccosh_c(cmulti *y, cmulti *x)
 {
   rmulti *c=NULL,*ch=NULL,*s=NULL,*sh=NULL;
   RAc(c,y); RAc(ch,y); RAc(s,y); RAc(sh,y);
   // z.r=cosh(x.r)*cos(x.i)
   // z.i=sinh(x.r)*sin(x.i)
-  rsinh_r(sh,C_R(x));
-  rcosh_r(ch,C_R(x));
-  rsin_r(s,C_I(x));
-  rcos_r(c,C_I(x));
-  rmul_rr(C_R(y),ch,c);
-  rmul_rr(C_I(y),sh,s);
+  libis_rsinh_r(sh,C_R(x));
+  libis_rcosh_r(ch,C_R(x));
+  libis_rsin_r(s,C_I(x));
+  libis_rcos_r(c,C_I(x));
+  libis_rmul_rr(C_R(y),ch,c);
+  libis_rmul_rr(C_I(y),sh,s);
   RF(c); RF(ch); RF(s); RF(sh);
 }
 
@@ -2645,27 +2696,27 @@ void ccosh_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- ctanh_c(y, x);
+ libis_ctanh_c(y, x);
  @endcode
- @see csinh_c(), ccosh_c(), cdiv_cc()
+ @see libis_csinh_c(), libis_ccosh_c(), libis_cdiv_cc()
  @else
  @brief スカラー関数の計算 `tanh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- ctanh_c(y, x);
+ libis_ctanh_c(y, x);
  @endcode
- @see csinh_c(), ccosh_c(), cdiv_cc()
+ @see libis_csinh_c(), libis_ccosh_c(), libis_cdiv_cc()
  @endif
  */
-void ctanh_c(cmulti *y, cmulti *x)
+void libis_ctanh_c(cmulti *y, cmulti *x)
 {
   cmulti *ch=NULL,*sh=NULL;
   CAc(ch,y); CAc(sh,y);
-  csinh_c(sh,x);
-  ccosh_c(ch,x);
-  cdiv_cc(y,sh,ch); // y=sinh(x)/cosh(x)
+  libis_csinh_c(sh,x);
+  libis_ccosh_c(ch,x);
+  libis_cdiv_cc(y,sh,ch); // y=sinh(x)/cosh(x)
   CF(ch); CF(sh);
 }
 
@@ -2676,95 +2727,64 @@ void ctanh_c(cmulti *y, cmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- casinh_r(y, x);
+ libis_casinh_r(y, x);
  @endcode
- @see cset_r(), casinh_c()
+ @see libis_cset_r(), libis_casinh_c()
  @else
  @brief スカラー関数の計算 `asinh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- casinh_r(y, x);
+ libis_casinh_r(y, x);
  @endcode
- @see cset_r(), casinh_c()
+ @see libis_cset_r(), libis_casinh_c()
  @endif
  */
-void casinh_r(cmulti *y, rmulti *x)
+void libis_casinh_r(cmulti *y, rmulti *x)
 {
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x);
-  casinh_c(y,a);
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_casinh_c(y,a);
   CF(a);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `asinh(x)`.
+ @brief Principal inverse hyperbolic sine.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- casinh_c(y, x);
+ libis_casinh_c(y, x);
  @endcode
- @see cis_real(), rasinh_r(), rset_zero(), cmul_cc(), cadd_cd()
+ @see libis_casin_c()
  @else
- @brief スカラー関数の計算 `asinh(x)`。
+ @brief 複素逆双曲線正弦の主値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- casinh_c(y, x);
+ libis_casinh_c(y, x);
  @endcode
- @see cis_real(), rasinh_r(), rset_zero(), cmul_cc(), cadd_cd()
+ @see libis_casin_c()
  @endif
  */
-void casinh_c(cmulti *y, cmulti *x)
+void libis_casinh_c(cmulti *y, cmulti *x)
 {
-  cmulti *a=NULL;  
-  if(cis_real(x)){
-    rasinh_r(C_R(y),C_R(x));
-    rset_zero(C_I(y));
-  }else{
-    CAc(a,y);
-    cmul_cc(a,x,x);
-    cadd_cd(a,a,1);
-    csqrt_c(a,a);
-    cadd_cc(a,a,x);
-    clog_c(a,a);
-    cset_c(y,a);
-    CF(a);
+  if(libis_cis_real(x)){
+    libis_rasinh_r(C_R(y),C_R(x));
+    libis_rset_r(C_I(y),C_I(x));
+    return;
   }
-}
-
-/**
- @if en
- @brief Evaluate the scalar function `acosh(x)`.
- @param[out] y Result storage.
- @param[in] x Input value.
- @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
- @code{.c}
- cacosh_r(y, x);
- @endcode
- @see cset_r(), cacosh_c()
- @else
- @brief スカラー関数の計算 `acosh(x)`。
- @param[out] y 結果の格納先。
- @param[in] x 入力値。
- @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
- @code{.c}
- cacosh_r(y, x);
- @endcode
- @see cset_r(), cacosh_c()
- @endif
- */
-void cacosh_r(cmulti *y, rmulti *x)
-{
   cmulti *a=NULL;
   CAc(a,y);
-  cset_r(a,x);
-  cacosh_c(y,a);
+  libis_rneg_r(C_R(a),C_I(x));
+  libis_rset_r(C_I(a),C_R(x));
+  libis_casin_c(a,a);
+  libis_rset_r(C_R(y),C_I(a));
+  libis_rneg_r(C_I(y),C_R(a));
   CF(a);
 }
 
@@ -2775,65 +2795,63 @@ void cacosh_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cacosh_c(y, x);
+ libis_cacosh_r(y, x);
  @endcode
- @see cis_real(), ge_rd(), racosh_r(), rset_zero(), cmul_cc()
+ @see libis_cset_r(), libis_cacosh_c()
  @else
  @brief スカラー関数の計算 `acosh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cacosh_c(y, x);
+ libis_cacosh_r(y, x);
  @endcode
- @see cis_real(), ge_rd(), racosh_r(), rset_zero(), cmul_cc()
+ @see libis_cset_r(), libis_cacosh_c()
  @endif
  */
-void cacosh_c(cmulti *y, cmulti *x)
+void libis_cacosh_r(cmulti *y, rmulti *x)
 {
-  cmulti *a=NULL;  
-  if(cis_real(x) && ge_rd(C_R(x),1)){
-    racosh_r(C_R(y),C_R(x));
-    rset_zero(C_I(y));
-  }else{
-    CAc(a,y);
-    cmul_cc(a,x,x);
-    csub_cd(a,a,1);
-    csqrt_c(a,a);
-    cadd_cc(a,a,x);
-    clog_c(a,a);
-    cset_c(y,a);
-    CF(a);
-  }
+  cmulti *a=NULL;
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_cacosh_c(y,a);
+  CF(a);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `atanh(x)`.
+ @brief Principal inverse hyperbolic cosine with nonnegative real part.
  @param[out] y Result storage.
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- catanh_r(y, x);
+ libis_cacosh_c(y, x);
  @endcode
- @see cset_r(), catanh_c()
+ @see libis_cacos_c(), libis_racosh_r()
  @else
- @brief スカラー関数の計算 `atanh(x)`。
+ @brief 実部が非負の複素逆双曲線余弦の主値。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- catanh_r(y, x);
+ libis_cacosh_c(y, x);
  @endcode
- @see cset_r(), catanh_c()
+ @see libis_cacos_c(), libis_racosh_r()
  @endif
  */
-void catanh_r(cmulti *y, rmulti *x)
+void libis_cacosh_c(cmulti *y, cmulti *x)
 {
+  if(libis_cis_real(x) && libis_ge_rd(C_R(x),1)){
+    libis_racosh_r(C_R(y),C_R(x));
+    libis_rset_r(C_I(y),C_I(x));
+    return;
+  }
+  int below=mpfr_signbit(C_I(x));
   cmulti *a=NULL;
   CAc(a,y);
-  cset_r(a,x);
-  catanh_c(y,a);
+  libis_cacos_c(a,x);
+  libis_rabs_r(C_R(y),C_I(a));
+  mpfr_setsign(C_I(y),C_R(a),below,libis_get_round_mode());
   CF(a);
 }
 
@@ -2844,36 +2862,65 @@ void catanh_r(cmulti *y, rmulti *x)
  @param[in] x Input value.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- catanh_c(y, x);
+ libis_catanh_r(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), ratanh_r(), rset_zero()
+ @see libis_cset_r(), libis_catanh_c()
  @else
  @brief スカラー関数の計算 `atanh(x)`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- catanh_c(y, x);
+ libis_catanh_r(y, x);
  @endcode
- @see cis_real(), le_rd(), ge_rd(), ratanh_r(), rset_zero()
+ @see libis_cset_r(), libis_catanh_c()
  @endif
  */
-void catanh_c(cmulti *y, cmulti *x)
+void libis_catanh_r(cmulti *y, rmulti *x)
 {
-  cmulti *a=NULL,*b=NULL;
-  if(cis_real(x) && le_rd(C_R(x),1) && ge_rd(C_R(x),-1)){
-    ratanh_r(C_R(y),C_R(x));
-    rset_zero(C_I(y));
-  }else{
-    CAc(a,y); CAc(b,y);
-    cadd_cd(a,x,1);     // a=1+x
-    csub_dc(b,1,x);     // b=1-x
-    cdiv_cc(a,a,b);     // a=(1+x)/(1-x)
-    clog_c(a,a);       // a=log((1+x)/(1-x))
-    cdiv_cd(a,a,2);     // a=(1/2)*log((1+x)/(1-x))
-    cset_c(y,a);      // y=(1/2)*log((1+x)/(1-x))
-    CF(a); CF(b);
+  cmulti *a=NULL;
+  a=libis_callocate_prec(libis_rget_prec(x));
+  libis_cset_r(a,x);
+  libis_catanh_c(y,a);
+  CF(a);
+}
+
+/**
+ @if en
+ @brief Principal inverse hyperbolic tangent.
+ @param[out] y Result storage.
+ @param[in] x Input value.
+ @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
+ @code{.c}
+ libis_catanh_c(y, x);
+ @endcode
+ @see libis_catan_c()
+ @else
+ @brief 複素逆双曲線正接の主値。
+ @param[out] y 結果の格納先。
+ @param[in] x 入力値。
+ @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
+ @code{.c}
+ libis_catanh_c(y, x);
+ @endcode
+ @see libis_catan_c()
+ @endif
+ */
+void libis_catanh_c(cmulti *y, cmulti *x)
+{
+  if(libis_cis_real(x) && libis_le_rd(C_R(x),1) && libis_ge_rd(C_R(x),-1)){
+    libis_ratanh_r(C_R(y),C_R(x));
+    libis_rset_r(C_I(y),C_I(x));
+    return;
   }
+  cmulti *a=NULL;
+  CAc(a,y);
+  libis_rneg_r(C_R(a),C_I(x));
+  libis_rset_r(C_I(a),C_R(x));
+  libis_catan_c(a,a);
+  libis_rset_r(C_R(y),C_I(a));
+  libis_rneg_r(C_I(y),C_R(a));
+  CF(a);
 }
 
 /** @} */
@@ -2891,9 +2938,9 @@ void catanh_c(cmulti *y, cmulti *x)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_cc(z, x, y);
+ libis_cadd_cc(z, x, y);
  @endcode
- @see radd_rr()
+ @see libis_radd_rr()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -2901,16 +2948,16 @@ void catanh_c(cmulti *y, cmulti *x)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_cc(z, x, y);
+ libis_cadd_cc(z, x, y);
  @endcode
- @see radd_rr()
+ @see libis_radd_rr()
  @endif
  */
-void cadd_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cadd_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  radd_rr(C_R(z),C_R(x),C_R(y)); // z.r=x.r+y.r
-  radd_rr(C_I(z),C_I(x),C_I(y)); // z.i=x.i+y.i
+  libis_radd_rr(C_R(z),C_R(x),C_R(y)); // z.r=x.r+y.r
+  libis_radd_rr(C_I(z),C_I(x),C_I(y)); // z.i=x.i+y.i
 }
 
 /**
@@ -2921,9 +2968,9 @@ void cadd_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_cz(z, x, y);
+ libis_cadd_cz(z, x, y);
  @endcode
- @see radd_rd()
+ @see libis_radd_rd()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -2931,16 +2978,16 @@ void cadd_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_cz(z, x, y);
+ libis_cadd_cz(z, x, y);
  @endcode
- @see radd_rd()
+ @see libis_radd_rd()
  @endif
  */
-void cadd_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cadd_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  radd_rd(C_R(z),C_R(x),Z_R(y)); // z.r=x.r+y.r
-  radd_rd(C_I(z),C_I(x),Z_I(y)); // z.i=x.i+y.i
+  libis_radd_rd(C_R(z),C_R(x),Z_R(y)); // z.r=x.r+y.r
+  libis_radd_rd(C_I(z),C_I(x),Z_I(y)); // z.i=x.i+y.i
 }
 
 /**
@@ -2951,9 +2998,9 @@ void cadd_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_zc(z, x, y);
+ libis_cadd_zc(z, x, y);
  @endcode
- @see radd_dr()
+ @see libis_radd_dr()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -2961,16 +3008,16 @@ void cadd_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_zc(z, x, y);
+ libis_cadd_zc(z, x, y);
  @endcode
- @see radd_dr()
+ @see libis_radd_dr()
  @endif
  */
-void cadd_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_cadd_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  radd_dr(C_R(z),Z_R(x),C_R(y)); // z.r=x.r+y.r
-  radd_dr(C_I(z),Z_I(x),C_I(y)); // z.i=x.i+y.i
+  libis_radd_dr(C_R(z),Z_R(x),C_R(y)); // z.r=x.r+y.r
+  libis_radd_dr(C_I(z),Z_I(x),C_I(y)); // z.i=x.i+y.i
 }
 
 /**
@@ -2981,9 +3028,9 @@ void cadd_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_cr(z, x, y);
+ libis_cadd_cr(z, x, y);
  @endcode
- @see radd_rr(), rset_r()
+ @see libis_radd_rr(), libis_rset_r()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -2991,16 +3038,16 @@ void cadd_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_cr(z, x, y);
+ libis_cadd_cr(z, x, y);
  @endcode
- @see radd_rr(), rset_r()
+ @see libis_radd_rr(), libis_rset_r()
  @endif
  */
-void cadd_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_cadd_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   NULL_EXC3(x,y,z);
-  radd_rr(C_R(z),C_R(x),y); // z.r=x.r+y
-  rset_r(C_I(z),C_I(x)  ); // z.i=x.i
+  libis_radd_rr(C_R(z),C_R(x),y); // z.r=x.r+y
+  libis_rset_r(C_I(z),C_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3011,9 +3058,9 @@ void cadd_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_rc(z, x, y);
+ libis_cadd_rc(z, x, y);
  @endcode
- @see radd_rr(), rset_r()
+ @see libis_radd_rr(), libis_rset_r()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -3021,16 +3068,16 @@ void cadd_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_rc(z, x, y);
+ libis_cadd_rc(z, x, y);
  @endcode
- @see radd_rr(), rset_r()
+ @see libis_radd_rr(), libis_rset_r()
  @endif
  */
-void cadd_rc(cmulti *z, rmulti *x, cmulti *y)
+void libis_cadd_rc(cmulti *z, rmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  radd_rr(C_R(z),x,C_R(y)); // z.r=x+y.r
-  rset_r(C_I(z),  C_I(y)); // z.i=  y.i
+  libis_radd_rr(C_R(z),x,C_R(y)); // z.r=x+y.r
+  libis_rset_r(C_I(z),  C_I(y)); // z.i=  y.i
 }
 
 /**
@@ -3041,9 +3088,9 @@ void cadd_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_rz(z, x, y);
+ libis_cadd_rz(z, x, y);
  @endcode
- @see radd_rd(), rset_d()
+ @see libis_radd_rd(), libis_rset_d()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -3051,16 +3098,16 @@ void cadd_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_rz(z, x, y);
+ libis_cadd_rz(z, x, y);
  @endcode
- @see radd_rd(), rset_d()
+ @see libis_radd_rd(), libis_rset_d()
  @endif
  */
-void cadd_rz(cmulti *z, rmulti *x, dcomplex y)
+void libis_cadd_rz(cmulti *z, rmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  radd_rd(C_R(z),x,Z_R(y)); // z.r=x+y.r
-  rset_d(C_I(z),  Z_I(y)); // z.i=  y.i
+  libis_radd_rd(C_R(z),x,Z_R(y)); // z.r=x+y.r
+  libis_rset_d(C_I(z),  Z_I(y)); // z.i=  y.i
 }
 
 /**
@@ -3071,9 +3118,9 @@ void cadd_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_zr(z, x, y);
+ libis_cadd_zr(z, x, y);
  @endcode
- @see radd_dr(), rset_d()
+ @see libis_radd_dr(), libis_rset_d()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -3081,16 +3128,16 @@ void cadd_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_zr(z, x, y);
+ libis_cadd_zr(z, x, y);
  @endcode
- @see radd_dr(), rset_d()
+ @see libis_radd_dr(), libis_rset_d()
  @endif
  */
-void cadd_zr(cmulti *z, dcomplex x, rmulti *y)
+void libis_cadd_zr(cmulti *z, dcomplex x, rmulti *y)
 {
   NULL_EXC2(y,z);
-  radd_dr(C_R(z),Z_R(x),y); // z.r=x.r+y
-  rset_d(C_I(z),Z_I(x)  ); // z.i=x.i
+  libis_radd_dr(C_R(z),Z_R(x),y); // z.r=x.r+y
+  libis_rset_d(C_I(z),Z_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3101,9 +3148,9 @@ void cadd_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_cd(z, x, y);
+ libis_cadd_cd(z, x, y);
  @endcode
- @see radd_rd(), rset_r()
+ @see libis_radd_rd(), libis_rset_r()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -3111,16 +3158,16 @@ void cadd_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_cd(z, x, y);
+ libis_cadd_cd(z, x, y);
  @endcode
- @see radd_rd(), rset_r()
+ @see libis_radd_rd(), libis_rset_r()
  @endif
  */
-void cadd_cd(cmulti *z, cmulti *x, double y)
+void libis_cadd_cd(cmulti *z, cmulti *x, double y)
 {
   NULL_EXC2(x,z);
-  radd_rd(C_R(z),C_R(x),y); // z.r=x.r+y
-  rset_r(C_I(z),C_I(x)  ); // z.i=x.i
+  libis_radd_rd(C_R(z),C_R(x),y); // z.r=x.r+y
+  libis_rset_r(C_I(z),C_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3131,9 +3178,9 @@ void cadd_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_dc(z, x, y);
+ libis_cadd_dc(z, x, y);
  @endcode
- @see radd_dr(), rset_r()
+ @see libis_radd_dr(), libis_rset_r()
  @else
  @brief 和 `x + y`。
  @param[out] z 結果の格納先。
@@ -3141,16 +3188,16 @@ void cadd_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_dc(z, x, y);
+ libis_cadd_dc(z, x, y);
  @endcode
- @see radd_dr(), rset_r()
+ @see libis_radd_dr(), libis_rset_r()
  @endif
  */
-void cadd_dc(cmulti *z, double x, cmulti *y)
+void libis_cadd_dc(cmulti *z, double x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  radd_dr(C_R(z),x,C_R(y)); // z.r=x+y.r
-  rset_r(C_I(z),  C_I(y)); // z.i=  y.i
+  libis_radd_dr(C_R(z),x,C_R(y)); // z.r=x+y.r
+  libis_rset_r(C_I(z),  C_I(y)); // z.i=  y.i
 }
 
 /**
@@ -3161,9 +3208,9 @@ void cadd_dc(cmulti *z, double x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_cc(z, x, y);
+ libis_csub_cc(z, x, y);
  @endcode
- @see rsub_rr()
+ @see libis_rsub_rr()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3171,16 +3218,16 @@ void cadd_dc(cmulti *z, double x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_cc(z, x, y);
+ libis_csub_cc(z, x, y);
  @endcode
- @see rsub_rr()
+ @see libis_rsub_rr()
  @endif
  */
-void csub_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_csub_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rsub_rr(C_R(z),C_R(x),C_R(y)); // z.r=x.r-y.r
-  rsub_rr(C_I(z),C_I(x),C_I(y)); // z.i=x.i-y.i
+  libis_rsub_rr(C_R(z),C_R(x),C_R(y)); // z.r=x.r-y.r
+  libis_rsub_rr(C_I(z),C_I(x),C_I(y)); // z.i=x.i-y.i
 }
 
 /**
@@ -3191,9 +3238,9 @@ void csub_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_zc(z, x, y);
+ libis_csub_zc(z, x, y);
  @endcode
- @see rsub_dr()
+ @see libis_rsub_dr()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3201,16 +3248,16 @@ void csub_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_zc(z, x, y);
+ libis_csub_zc(z, x, y);
  @endcode
- @see rsub_dr()
+ @see libis_rsub_dr()
  @endif
  */
-void csub_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_csub_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  rsub_dr(C_R(z),Z_R(x),C_R(y)); // z.r=x.r-y.r
-  rsub_dr(C_I(z),Z_I(x),C_I(y)); // z.i=x.i-y.i
+  libis_rsub_dr(C_R(z),Z_R(x),C_R(y)); // z.r=x.r-y.r
+  libis_rsub_dr(C_I(z),Z_I(x),C_I(y)); // z.i=x.i-y.i
 }
 
 /**
@@ -3221,9 +3268,9 @@ void csub_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_cz(z, x, y);
+ libis_csub_cz(z, x, y);
  @endcode
- @see rsub_rd()
+ @see libis_rsub_rd()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3231,16 +3278,16 @@ void csub_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_cz(z, x, y);
+ libis_csub_cz(z, x, y);
  @endcode
- @see rsub_rd()
+ @see libis_rsub_rd()
  @endif
  */
-void csub_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_csub_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  rsub_rd(C_R(z),C_R(x),Z_R(y)); // z.r=x.r-y.r
-  rsub_rd(C_I(z),C_I(x),Z_I(y)); // z.i=x.i-y.i
+  libis_rsub_rd(C_R(z),C_R(x),Z_R(y)); // z.r=x.r-y.r
+  libis_rsub_rd(C_I(z),C_I(x),Z_I(y)); // z.i=x.i-y.i
 }
 
 /**
@@ -3251,9 +3298,9 @@ void csub_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_rc(z, x, y);
+ libis_csub_rc(z, x, y);
  @endcode
- @see rsub_rr(), rneg_r()
+ @see libis_rsub_rr(), libis_rneg_r()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3261,16 +3308,16 @@ void csub_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_rc(z, x, y);
+ libis_csub_rc(z, x, y);
  @endcode
- @see rsub_rr(), rneg_r()
+ @see libis_rsub_rr(), libis_rneg_r()
  @endif
  */
-void csub_rc(cmulti *z, rmulti *x, cmulti *y)
+void libis_csub_rc(cmulti *z, rmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rsub_rr(C_R(z),x,C_R(y)); // z.r=x-y.r
-  rneg_r(C_I(z),  C_I(y)); // z.i= -y.i
+  libis_rsub_rr(C_R(z),x,C_R(y)); // z.r=x-y.r
+  libis_rneg_r(C_I(z),  C_I(y)); // z.i= -y.i
 }
 
 /**
@@ -3281,9 +3328,9 @@ void csub_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_cr(z, x, y);
+ libis_csub_cr(z, x, y);
  @endcode
- @see rsub_rr(), rset_r()
+ @see libis_rsub_rr(), libis_rset_r()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3291,16 +3338,16 @@ void csub_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_cr(z, x, y);
+ libis_csub_cr(z, x, y);
  @endcode
- @see rsub_rr(), rset_r()
+ @see libis_rsub_rr(), libis_rset_r()
  @endif
  */
-void csub_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_csub_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rsub_rr(C_R(z),C_R(x),y); // z.r=x.r-y
-  rset_r(C_I(z),C_I(x)  ); // z.i=x.i
+  libis_rsub_rr(C_R(z),C_R(x),y); // z.r=x.r-y
+  libis_rset_r(C_I(z),C_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3311,9 +3358,9 @@ void csub_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_dc(z, x, y);
+ libis_csub_dc(z, x, y);
  @endcode
- @see rsub_dr(), rneg_r()
+ @see libis_rsub_dr(), libis_rneg_r()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3321,16 +3368,16 @@ void csub_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_dc(z, x, y);
+ libis_csub_dc(z, x, y);
  @endcode
- @see rsub_dr(), rneg_r()
+ @see libis_rsub_dr(), libis_rneg_r()
  @endif
  */
-void csub_dc(cmulti *z, double x, cmulti *y)
+void libis_csub_dc(cmulti *z, double x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  rsub_dr(C_R(z),x,C_R(y)); // z.r=x-y.r
-  rneg_r(C_I(z),  C_I(y)); // z.i= -y.i
+  libis_rsub_dr(C_R(z),x,C_R(y)); // z.r=x-y.r
+  libis_rneg_r(C_I(z),  C_I(y)); // z.i= -y.i
 }
 
 /**
@@ -3341,9 +3388,9 @@ void csub_dc(cmulti *z, double x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_cd(z, x, y);
+ libis_csub_cd(z, x, y);
  @endcode
- @see rsub_rd(), rset_r()
+ @see libis_rsub_rd(), libis_rset_r()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3351,16 +3398,16 @@ void csub_dc(cmulti *z, double x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_cd(z, x, y);
+ libis_csub_cd(z, x, y);
  @endcode
- @see rsub_rd(), rset_r()
+ @see libis_rsub_rd(), libis_rset_r()
  @endif
  */
-void csub_cd(cmulti *z, cmulti *x, double y)
+void libis_csub_cd(cmulti *z, cmulti *x, double y)
 {
   NULL_EXC2(x,z);
-  rsub_rd(C_R(z),C_R(x),y); // z.r=x.r-y
-  rset_r(C_I(z),C_I(x)  ); // z.i=x.i
+  libis_rsub_rd(C_R(z),C_R(x),y); // z.r=x.r-y
+  libis_rset_r(C_I(z),C_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3371,9 +3418,9 @@ void csub_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_zr(z, x, y);
+ libis_csub_zr(z, x, y);
  @endcode
- @see rsub_dr(), rset_d()
+ @see libis_rsub_dr(), libis_rset_d()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3381,16 +3428,16 @@ void csub_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_zr(z, x, y);
+ libis_csub_zr(z, x, y);
  @endcode
- @see rsub_dr(), rset_d()
+ @see libis_rsub_dr(), libis_rset_d()
  @endif
  */
-void csub_zr(cmulti *z, dcomplex x, rmulti *y)
+void libis_csub_zr(cmulti *z, dcomplex x, rmulti *y)
 {
   NULL_EXC2(y,z);
-  rsub_dr(C_R(z),Z_R(x),y); // z.r=x.r-y
-  rset_d(C_I(z),Z_I(x)  ); // z.i=x.i
+  libis_rsub_dr(C_R(z),Z_R(x),y); // z.r=x.r-y
+  libis_rset_d(C_I(z),Z_I(x)  ); // z.i=x.i
 }
 
 /**
@@ -3401,9 +3448,9 @@ void csub_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_rz(z, x, y);
+ libis_csub_rz(z, x, y);
  @endcode
- @see rsub_rd(), rneg_d()
+ @see libis_rsub_rd(), libis_rneg_d()
  @else
  @brief 差 `x - y`。
  @param[out] z 結果の格納先。
@@ -3411,16 +3458,16 @@ void csub_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_rz(z, x, y);
+ libis_csub_rz(z, x, y);
  @endcode
- @see rsub_rd(), rneg_d()
+ @see libis_rsub_rd(), libis_rneg_d()
  @endif
  */
-void csub_rz(cmulti *z, rmulti *x, dcomplex y)
+void libis_csub_rz(cmulti *z, rmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  rsub_rd(C_R(z),x,Z_R(y)); // z.r=x.r-y.r
-  rneg_d(C_I(z),  Z_I(y)); // z.i=   -y.i
+  libis_rsub_rd(C_R(z),x,Z_R(y)); // z.r=x.r-y.r
+  libis_rneg_d(C_I(z),  Z_I(y)); // z.i=   -y.i
 }
 
 /**
@@ -3435,9 +3482,9 @@ void csub_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in,out] cws Initialized scratch space, n_cws >= 1.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Failure path: LIBIS_FAIL.
  @code{.c}
- cmul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
+ libis_cmul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
  @endcode
- @see rmul_rr(), rsub_mul_rr_ws(), radd_mul_rr_ws(), cset_c()
+ @see libis_rmul_rr(), libis_rsub_mul_rr_ws(), libis_radd_mul_rr_ws(), libis_cset_c()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3449,21 +3496,21 @@ void csub_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in,out] cws 初期化済み作業領域。n_cws >= 1。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- cmul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
+ libis_cmul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
  @endcode
- @see rmul_rr(), rsub_mul_rr_ws(), radd_mul_rr_ws(), cset_c()
+ @see libis_rmul_rr(), libis_rsub_mul_rr_ws(), libis_radd_mul_rr_ws(), libis_cset_c()
  @endif
  */
-void cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
+void libis_cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
 {
   NULL_EXC3(x,y,z);
-  if(n_rws<1){ ERROR_EXIT("Error `n_rws=%d<1' in cmul_ws().\n",n_rws); }
-  if(n_cws<1){ ERROR_EXIT("Error `n_cws=%d<1' in cmul_ws().\n",n_cws); }
-  rmul_rr     (C_R(cws[0]),C_R(x),C_R(y));           // z.r =x.r*y.r
-  rsub_mul_rr_ws(C_R(cws[0]),C_I(x),C_I(y),n_rws,rws); // z.r-=x.i*y.i
-  rmul_rr     (C_I(cws[0]),C_I(x),C_R(y));           // z.i =x.i*y.r
-  radd_mul_rr_ws(C_I(cws[0]),C_R(x),C_I(y),n_rws,rws); // z.i+=x.r*y.i
-  cset_c(z,cws[0]);                                // z=cws[0]
+  if(n_rws<1){ ERROR_EXIT("Error `n_rws=%d<1' in libis_cmul_cc_ws().\n",n_rws); }
+  if(n_cws<1){ ERROR_EXIT("Error `n_cws=%d<1' in libis_cmul_cc_ws().\n",n_cws); }
+  libis_rmul_rr     (C_R(cws[0]),C_R(x),C_R(y));           // z.r =x.r*y.r
+  libis_rsub_mul_rr_ws(C_R(cws[0]),C_I(x),C_I(y),n_rws,rws); // z.r-=x.i*y.i
+  libis_rmul_rr     (C_I(cws[0]),C_I(x),C_R(y));           // z.i =x.i*y.r
+  libis_radd_mul_rr_ws(C_I(cws[0]),C_R(x),C_I(y),n_rws,rws); // z.i+=x.r*y.i
+  libis_cset_c(z,cws[0]);                                // z=cws[0]
 }
 
 /**
@@ -3474,9 +3521,9 @@ void cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_cc(z, x, y);
+ libis_cmul_cc(z, x, y);
  @endcode
- @see rmul_rr(), rsub_mul_rr(), radd_mul_rr(), cset_c()
+ @see libis_rmul_rr(), libis_rsub_mul_rr(), libis_radd_mul_rr(), libis_cset_c()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3484,21 +3531,21 @@ void cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_cc(z, x, y);
+ libis_cmul_cc(z, x, y);
  @endcode
- @see rmul_rr(), rsub_mul_rr(), radd_mul_rr(), cset_c()
+ @see libis_rmul_rr(), libis_rsub_mul_rr(), libis_radd_mul_rr(), libis_cset_c()
  @endif
  */
-void cmul_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cmul_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  rmul_rr  (C_R(a),C_R(x),C_R(y)); // z.r =x.r*y.r
-  rsub_mul_rr(C_R(a),C_I(x),C_I(y)); // z.r-=x.i*y.i
-  rmul_rr  (C_I(a),C_I(x),C_R(y)); // z.i =x.i*y.r
-  radd_mul_rr(C_I(a),C_R(x),C_I(y)); // z.i+=x.r*y.i
-  cset_c(z,a);                     // z=a
+  libis_rmul_rr  (C_R(a),C_R(x),C_R(y)); // z.r =x.r*y.r
+  libis_rsub_mul_rr(C_R(a),C_I(x),C_I(y)); // z.r-=x.i*y.i
+  libis_rmul_rr  (C_I(a),C_I(x),C_R(y)); // z.i =x.i*y.r
+  libis_radd_mul_rr(C_I(a),C_R(x),C_I(y)); // z.i+=x.r*y.i
+  libis_cset_c(z,a);                     // z=a
   CF(a);
 }
 
@@ -3510,9 +3557,9 @@ void cmul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_cz(z, x, y);
+ libis_cmul_cz(z, x, y);
  @endcode
- @see cset_z(), cmul_cc()
+ @see libis_cset_z(), libis_cmul_cc()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3520,18 +3567,18 @@ void cmul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_cz(z, x, y);
+ libis_cmul_cz(z, x, y);
  @endcode
- @see cset_z(), cmul_cc()
+ @see libis_cset_z(), libis_cmul_cc()
  @endif
  */
-void cmul_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cmul_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
-  CAc(a,z);
-  cset_z(a,y);   // a=y
-  cmul_cc(z,x,a); // z=x*y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,y);   // a=y
+  libis_cmul_cc(z,x,a); // z=x*y
   CF(a);
 }
 
@@ -3543,9 +3590,9 @@ void cmul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_zc(z, x, y);
+ libis_cmul_zc(z, x, y);
  @endcode
- @see cset_z(), cmul_cc()
+ @see libis_cset_z(), libis_cmul_cc()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3553,18 +3600,18 @@ void cmul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_zc(z, x, y);
+ libis_cmul_zc(z, x, y);
  @endcode
- @see cset_z(), cmul_cc()
+ @see libis_cset_z(), libis_cmul_cc()
  @endif
  */
-void cmul_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_cmul_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC2(y,z);
-  CAc(a,z);
-  cset_z(a,x);   // a=x
-  cmul_cc(z,a,y); // z=x*y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,x);   // a=x
+  libis_cmul_cc(z,a,y); // z=x*y
   CF(a);
 }
 
@@ -3576,9 +3623,9 @@ void cmul_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_cr(z, x, y);
+ libis_cmul_cr(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3586,16 +3633,16 @@ void cmul_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_cr(z, x, y);
+ libis_cmul_cr(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @endif
  */
-void cmul_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_cmul_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rmul_rr(C_R(z),C_R(x),y); // z.r=x.r*y
-  rmul_rr(C_I(z),C_I(x),y); // z.i=x.i*y
+  libis_rmul_rr(C_R(z),C_R(x),y); // z.r=x.r*y
+  libis_rmul_rr(C_I(z),C_I(x),y); // z.i=x.i*y
 }
 
 /**
@@ -3606,9 +3653,9 @@ void cmul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_rc(z, x, y);
+ libis_cmul_rc(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3616,16 +3663,16 @@ void cmul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_rc(z, x, y);
+ libis_cmul_rc(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @endif
  */
-void cmul_rc(cmulti *z, rmulti *x, cmulti *y)
+void libis_cmul_rc(cmulti *z, rmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rmul_rr(C_R(z),x,C_R(y)); // z.r=x*y.r
-  rmul_rr(C_I(z),x,C_I(y)); // z.i=x*y.i
+  libis_rmul_rr(C_R(z),x,C_R(y)); // z.r=x*y.r
+  libis_rmul_rr(C_I(z),x,C_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -3636,9 +3683,9 @@ void cmul_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_cd(z, x, y);
+ libis_cmul_cd(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3646,16 +3693,16 @@ void cmul_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_cd(z, x, y);
+ libis_cmul_cd(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @endif
  */
-void cmul_cd(cmulti *z, cmulti *x, double y)
+void libis_cmul_cd(cmulti *z, cmulti *x, double y)
 {
   NULL_EXC2(x,z);
-  rmul_rd(C_R(z),C_R(x),y); // z.r=x.r*y
-  rmul_rd(C_I(z),C_I(x),y); // z.i=x.i*y
+  libis_rmul_rd(C_R(z),C_R(x),y); // z.r=x.r*y
+  libis_rmul_rd(C_I(z),C_I(x),y); // z.i=x.i*y
 }
 
 /**
@@ -3666,9 +3713,9 @@ void cmul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_dc(z, x, y);
+ libis_cmul_dc(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3676,16 +3723,16 @@ void cmul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_dc(z, x, y);
+ libis_cmul_dc(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @endif
  */
-void cmul_dc(cmulti *z, double x, cmulti *y)
+void libis_cmul_dc(cmulti *z, double x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  rmul_dr(C_R(z),x,C_R(y)); // z.r=x*y.r
-  rmul_dr(C_I(z),x,C_I(y)); // z.i=x*y.i
+  libis_rmul_dr(C_R(z),x,C_R(y)); // z.r=x*y.r
+  libis_rmul_dr(C_I(z),x,C_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -3696,9 +3743,9 @@ void cmul_dc(cmulti *z, double x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_rz(z, x, y);
+ libis_cmul_rz(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3706,16 +3753,16 @@ void cmul_dc(cmulti *z, double x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_rz(z, x, y);
+ libis_cmul_rz(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @endif
  */
-void cmul_rz(cmulti *z, rmulti *x, dcomplex y)
+void libis_cmul_rz(cmulti *z, rmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  rmul_rd(C_R(z),x,Z_R(y)); // z.r=x*y.r
-  rmul_rd(C_I(z),x,Z_I(y)); // z.i=x*y.i
+  libis_rmul_rd(C_R(z),x,Z_R(y)); // z.r=x*y.r
+  libis_rmul_rd(C_I(z),x,Z_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -3726,9 +3773,9 @@ void cmul_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cmul_zr(z, x, y);
+ libis_cmul_zr(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @else
  @brief 積 `x * y`。
  @param[out] z 結果の格納先。
@@ -3736,16 +3783,16 @@ void cmul_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cmul_zr(z, x, y);
+ libis_cmul_zr(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @endif
  */
-void cmul_zr(cmulti *z, dcomplex x, rmulti *y)
+void libis_cmul_zr(cmulti *z, dcomplex x, rmulti *y)
 {
   NULL_EXC2(y,z);
-  rmul_dr(C_R(z),Z_R(x),y); // z.r=x.r*y
-  rmul_dr(C_I(z),Z_I(x),y); // z.i=x.i*y
+  libis_rmul_dr(C_R(z),Z_R(x),y); // z.r=x.r*y
+  libis_rmul_dr(C_I(z),Z_I(x),y); // z.i=x.i*y
 }
 
 /**
@@ -3756,9 +3803,9 @@ void cmul_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_cc(z, x, y);
+ libis_cdot_cc(z, x, y);
  @endcode
- @see rmul_rr(), radd_mul_rr(), rsub_mul_rr(), cset_c()
+ @see libis_rmul_rr(), libis_radd_mul_rr(), libis_rsub_mul_rr(), libis_cset_c()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3766,21 +3813,21 @@ void cmul_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_cc(z, x, y);
+ libis_cdot_cc(z, x, y);
  @endcode
- @see rmul_rr(), radd_mul_rr(), rsub_mul_rr(), cset_c()
+ @see libis_rmul_rr(), libis_radd_mul_rr(), libis_rsub_mul_rr(), libis_cset_c()
  @endif
  */
-void cdot_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cdot_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  rmul_rr  (C_R(a),C_R(x),C_R(y)); // z.r =x.r*y.r
-  radd_mul_rr(C_R(a),C_I(x),C_I(y)); // z.r+=x.i*y.i
-  rmul_rr  (C_I(a),C_R(x),C_I(y)); // z.i =x.r*y.i
-  rsub_mul_rr(C_I(a),C_I(x),C_R(y)); // z.i-=x.i*y.r
-  cset_c(z,a);                     // z=a
+  libis_rmul_rr  (C_R(a),C_R(x),C_R(y)); // z.r =x.r*y.r
+  libis_radd_mul_rr(C_R(a),C_I(x),C_I(y)); // z.r+=x.i*y.i
+  libis_rmul_rr  (C_I(a),C_R(x),C_I(y)); // z.i =x.r*y.i
+  libis_rsub_mul_rr(C_I(a),C_I(x),C_R(y)); // z.i-=x.i*y.r
+  libis_cset_c(z,a);                     // z=a
   CF(a);
 }
 
@@ -3792,9 +3839,9 @@ void cdot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_cz(z, x, y);
+ libis_cdot_cz(z, x, y);
  @endcode
- @see cset_z(), cdot_cc()
+ @see libis_cset_z(), libis_cdot_cc()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3802,18 +3849,18 @@ void cdot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_cz(z, x, y);
+ libis_cdot_cz(z, x, y);
  @endcode
- @see cset_z(), cdot_cc()
+ @see libis_cset_z(), libis_cdot_cc()
  @endif
  */
-void cdot_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cdot_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
-  CAc(a,z);
-  cset_z(a,y); // a=y
-  cdot_cc(z,x,a); // z=conj(x)*y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,y); // a=y
+  libis_cdot_cc(z,x,a); // z=conj(x)*y
   CF(a);
 }
 
@@ -3825,9 +3872,9 @@ void cdot_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_zc(z, x, y);
+ libis_cdot_zc(z, x, y);
  @endcode
- @see cset_z(), cdot_cc()
+ @see libis_cset_z(), libis_cdot_cc()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3835,18 +3882,18 @@ void cdot_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_zc(z, x, y);
+ libis_cdot_zc(z, x, y);
  @endcode
- @see cset_z(), cdot_cc()
+ @see libis_cset_z(), libis_cdot_cc()
  @endif
  */
-void cdot_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_cdot_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC2(y,z);
-  CAc(a,z);
-  cset_z(a,x); // a=x
-  cdot_cc(z,a,y); // z=conj(x)*y  
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,x); // a=x
+  libis_cdot_cc(z,a,y); // z=conj(x)*y
   CF(a);
 }
 
@@ -3858,9 +3905,9 @@ void cdot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_cr(z, x, y);
+ libis_cdot_cr(z, x, y);
  @endcode
- @see rmul_rr(), rneg_r()
+ @see libis_rmul_rr(), libis_rneg_r()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3868,16 +3915,16 @@ void cdot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_cr(z, x, y);
+ libis_cdot_cr(z, x, y);
  @endcode
- @see rmul_rr(), rneg_r()
+ @see libis_rmul_rr(), libis_rneg_r()
  @endif
  */
-void cdot_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_cdot_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rmul_rr(C_R(z),C_R(x),y);                        // z.r= x.r*y
-  rmul_rr(C_I(z),C_I(x),y); rneg_r(C_I(z),C_I(z)); // z.i=-x.i*y
+  libis_rmul_rr(C_R(z),C_R(x),y);                        // z.r= x.r*y
+  libis_rmul_rr(C_I(z),C_I(x),y); libis_rneg_r(C_I(z),C_I(z)); // z.i=-x.i*y
 }
 
 /**
@@ -3888,9 +3935,9 @@ void cdot_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_rc(z, x, y);
+ libis_cdot_rc(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3898,16 +3945,16 @@ void cdot_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_rc(z, x, y);
+ libis_cdot_rc(z, x, y);
  @endcode
- @see rmul_rr()
+ @see libis_rmul_rr()
  @endif
  */
-void cdot_rc(cmulti *z, rmulti *x, cmulti *y)
+void libis_cdot_rc(cmulti *z, rmulti *x, cmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rmul_rr(C_R(z),x,C_R(y)); // z.r=x*y.r
-  rmul_rr(C_I(z),x,C_I(y)); // z.i=x*y.i
+  libis_rmul_rr(C_R(z),x,C_R(y)); // z.r=x*y.r
+  libis_rmul_rr(C_I(z),x,C_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -3918,9 +3965,9 @@ void cdot_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_cd(z, x, y);
+ libis_cdot_cd(z, x, y);
  @endcode
- @see rmul_rd(), rneg_r()
+ @see libis_rmul_rd(), libis_rneg_r()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3928,16 +3975,16 @@ void cdot_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_cd(z, x, y);
+ libis_cdot_cd(z, x, y);
  @endcode
- @see rmul_rd(), rneg_r()
+ @see libis_rmul_rd(), libis_rneg_r()
  @endif
  */
-void cdot_cd(cmulti *z, cmulti *x, double y)
+void libis_cdot_cd(cmulti *z, cmulti *x, double y)
 {
   NULL_EXC2(x,z);
-  rmul_rd(C_R(z),C_R(x),y);                        // z.r= x.r*y
-  rmul_rd(C_I(z),C_I(x),y); rneg_r(C_I(z),C_I(z)); // z.i=-x.i*y
+  libis_rmul_rd(C_R(z),C_R(x),y);                        // z.r= x.r*y
+  libis_rmul_rd(C_I(z),C_I(x),y); libis_rneg_r(C_I(z),C_I(z)); // z.i=-x.i*y
 }
 
 /**
@@ -3948,9 +3995,9 @@ void cdot_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_dc(z, x, y);
+ libis_cdot_dc(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3958,16 +4005,16 @@ void cdot_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_dc(z, x, y);
+ libis_cdot_dc(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @endif
  */
-void cdot_dc(cmulti *z, double x, cmulti *y)
+void libis_cdot_dc(cmulti *z, double x, cmulti *y)
 {
   NULL_EXC2(y,z);
-  rmul_dr(C_R(z),x,C_R(y)); // z.r=x*y.r
-  rmul_dr(C_I(z),x,C_I(y)); // z.i=x*y.i
+  libis_rmul_dr(C_R(z),x,C_R(y)); // z.r=x*y.r
+  libis_rmul_dr(C_I(z),x,C_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -3978,9 +4025,9 @@ void cdot_dc(cmulti *z, double x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_rz(z, x, y);
+ libis_cdot_rz(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -3988,16 +4035,16 @@ void cdot_dc(cmulti *z, double x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_rz(z, x, y);
+ libis_cdot_rz(z, x, y);
  @endcode
- @see rmul_rd()
+ @see libis_rmul_rd()
  @endif
  */
-void cdot_rz(cmulti *z, rmulti *x, dcomplex y)
+void libis_cdot_rz(cmulti *z, rmulti *x, dcomplex y)
 {
   NULL_EXC2(x,z);
-  rmul_rd(C_R(z),x,Z_R(y)); // z.r=x*y.r
-  rmul_rd(C_I(z),x,Z_I(y)); // z.i=x*y.i
+  libis_rmul_rd(C_R(z),x,Z_R(y)); // z.r=x*y.r
+  libis_rmul_rd(C_I(z),x,Z_I(y)); // z.i=x*y.i
 }
 
 /**
@@ -4008,9 +4055,9 @@ void cdot_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdot_zr(z, x, y);
+ libis_cdot_zr(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @else
  @brief 第1因子を共役にした積 `conj(x) * y`。
  @param[out] z 結果の格納先。
@@ -4018,16 +4065,16 @@ void cdot_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdot_zr(z, x, y);
+ libis_cdot_zr(z, x, y);
  @endcode
- @see rmul_dr()
+ @see libis_rmul_dr()
  @endif
  */
-void cdot_zr(cmulti *z, dcomplex x, rmulti *y)
+void libis_cdot_zr(cmulti *z, dcomplex x, rmulti *y)
 {
   NULL_EXC2(y,z);
-  rmul_dr(C_R(z), Z_R(x),y); // z.r= x.r*y
-  rmul_dr(C_I(z),-Z_I(x),y); // z.i=-x.i*y
+  libis_rmul_dr(C_R(z), Z_R(x),y); // z.r= x.r*y
+  libis_rmul_dr(C_I(z),-Z_I(x),y); // z.i=-x.i*y
 }
 
 /**
@@ -4038,9 +4085,9 @@ void cdot_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_cc(z, x, y);
+ libis_cdiv_cc(z, x, y);
  @endcode
- @see rabs2_c(), cdot_cc(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cdot_cc(), libis_cdiv_cr(), libis_cset_c()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4048,21 +4095,21 @@ void cdot_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_cc(z, x, y);
+ libis_cdiv_cc(z, x, y);
  @endcode
- @see rabs2_c(), cdot_cc(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cdot_cc(), libis_cdiv_cr(), libis_cset_c()
  @endif
  */
-void cdiv_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cdiv_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   rmulti *den=NULL;
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   RAc(den,z); CAc(a,z);
-  rabs2_c(den,y);    // den=|y|^2
-  cdot_cc(a,y,x);   // z=conj(y)*x
-  cdiv_cr(a,a,den); // z/=den
-  cset_c(z,a);    // z=a
+  libis_rabs2_c(den,y);    // den=|y|^2
+  libis_cdot_cc(a,y,x);   // z=conj(y)*x
+  libis_cdiv_cr(a,a,den); // z/=den
+  libis_cset_c(z,a);    // z=a
   RF(den); CF(a);
 }
 
@@ -4074,9 +4121,9 @@ void cdiv_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_zc(z, x, y);
+ libis_cdiv_zc(z, x, y);
  @endcode
- @see cset_z(), cdiv_cc()
+ @see libis_cset_z(), libis_cdiv_cc()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4084,18 +4131,18 @@ void cdiv_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_zc(z, x, y);
+ libis_cdiv_zc(z, x, y);
  @endcode
- @see cset_z(), cdiv_cc()
+ @see libis_cset_z(), libis_cdiv_cc()
  @endif
  */
-void cdiv_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_cdiv_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC2(y,z);
-  CAc(a,z);
-  cset_z(a,x);   // a=x
-  cdiv_cc(z,a,y); // z=x/y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,x);   // a=x
+  libis_cdiv_cc(z,a,y); // z=x/y
   CF(a);
 }
 
@@ -4107,9 +4154,9 @@ void cdiv_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_cz(z, x, y);
+ libis_cdiv_cz(z, x, y);
  @endcode
- @see cset_z(), cdiv_cc()
+ @see libis_cset_z(), libis_cdiv_cc()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4117,18 +4164,18 @@ void cdiv_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_cz(z, x, y);
+ libis_cdiv_cz(z, x, y);
  @endcode
- @see cset_z(), cdiv_cc()
+ @see libis_cset_z(), libis_cdiv_cc()
  @endif
  */
-void cdiv_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cdiv_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
-  CAc(a,z);
-  cset_z(a,y);   // a=y
-  cdiv_cc(z,x,a); // z=x/y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,y);   // a=y
+  libis_cdiv_cc(z,x,a); // z=x/y
   CF(a);
 }
 
@@ -4140,9 +4187,9 @@ void cdiv_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_rc(z, x, y);
+ libis_cdiv_rc(z, x, y);
  @endcode
- @see rabs2_c(), cconj_c(), cmul_cr(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cconj_c(), libis_cmul_cr(), libis_cdiv_cr(), libis_cset_c()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4150,22 +4197,22 @@ void cdiv_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_rc(z, x, y);
+ libis_cdiv_rc(z, x, y);
  @endcode
- @see rabs2_c(), cconj_c(), cmul_cr(), cdiv_cr(), cset_c()
+ @see libis_rabs2_c(), libis_cconj_c(), libis_cmul_cr(), libis_cdiv_cr(), libis_cset_c()
  @endif
  */
-void cdiv_rc(cmulti *z, rmulti *x, cmulti *y)
+void libis_cdiv_rc(cmulti *z, rmulti *x, cmulti *y)
 {
   rmulti *den=NULL;
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   RAc(den,z); CAc(a,z);
-  rabs2_c(den,y);      // den=|y|^2
-  cconj_c(a,y);        // z=conj(y)
-  cmul_cr(a,a,x);     // z*=x
-  cdiv_cr(a,a,den);   // z/=den
-  cset_c(z,a);      // z=a
+  libis_rabs2_c(den,y);      // den=|y|^2
+  libis_cconj_c(a,y);        // z=conj(y)
+  libis_cmul_cr(a,a,x);     // z*=x
+  libis_cdiv_cr(a,a,den);   // z/=den
+  libis_cset_c(z,a);      // z=a
   RF(den); CF(a);
 }
 
@@ -4177,9 +4224,9 @@ void cdiv_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_cr(z, x, y);
+ libis_cdiv_cr(z, x, y);
  @endcode
- @see rdiv_rr()
+ @see libis_rdiv_rr()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4187,16 +4234,16 @@ void cdiv_rc(cmulti *z, rmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_cr(z, x, y);
+ libis_cdiv_cr(z, x, y);
  @endcode
- @see rdiv_rr()
+ @see libis_rdiv_rr()
  @endif
  */
-void cdiv_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_cdiv_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   NULL_EXC3(x,y,z);
-  rdiv_rr(C_R(z),C_R(x),y); // z.r=x.r/y
-  rdiv_rr(C_I(z),C_I(x),y); // z.i=x.i/y
+  libis_rdiv_rr(C_R(z),C_R(x),y); // z.r=x.r/y
+  libis_rdiv_rr(C_I(z),C_I(x),y); // z.i=x.i/y
 }
 
 /**
@@ -4207,9 +4254,9 @@ void cdiv_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_dc(z, x, y);
+ libis_cdiv_dc(z, x, y);
  @endcode
- @see rset_d(), cdiv_rc()
+ @see libis_rset_d(), libis_cdiv_rc()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4217,18 +4264,18 @@ void cdiv_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_dc(z, x, y);
+ libis_cdiv_dc(z, x, y);
  @endcode
- @see rset_d(), cdiv_rc()
+ @see libis_rset_d(), libis_cdiv_rc()
  @endif
  */
-void cdiv_dc(cmulti *z, double x, cmulti *y)
+void libis_cdiv_dc(cmulti *z, double x, cmulti *y)
 {
   rmulti *a=NULL;
   NULL_EXC2(y,z);
-  RAc(a,z);
-  rset_d(a,x);   // a=x
-  cdiv_rc(z,a,y); // z=x/y
+  a=libis_rallocate_prec(DBL_MANT_DIG);
+  libis_rset_d(a,x);   // a=x
+  libis_cdiv_rc(z,a,y); // z=x/y
   RF(a);
 }
 
@@ -4240,9 +4287,9 @@ void cdiv_dc(cmulti *z, double x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_cd(z, x, y);
+ libis_cdiv_cd(z, x, y);
  @endcode
- @see rdiv_rd()
+ @see libis_rdiv_rd()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4250,16 +4297,16 @@ void cdiv_dc(cmulti *z, double x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_cd(z, x, y);
+ libis_cdiv_cd(z, x, y);
  @endcode
- @see rdiv_rd()
+ @see libis_rdiv_rd()
  @endif
  */
-void cdiv_cd(cmulti *z, cmulti *x, double y)
+void libis_cdiv_cd(cmulti *z, cmulti *x, double y)
 {
   NULL_EXC2(x,z);
-  rdiv_rd(C_R(z),C_R(x),y); // z.r=x.r/y
-  rdiv_rd(C_I(z),C_I(x),y); // z.i=x.i/y
+  libis_rdiv_rd(C_R(z),C_R(x),y); // z.r=x.r/y
+  libis_rdiv_rd(C_I(z),C_I(x),y); // z.i=x.i/y
 }
 
 
@@ -4271,9 +4318,9 @@ void cdiv_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_zr(z, x, y);
+ libis_cdiv_zr(z, x, y);
  @endcode
- @see rdiv_dr()
+ @see libis_rdiv_dr()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4281,16 +4328,16 @@ void cdiv_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_zr(z, x, y);
+ libis_cdiv_zr(z, x, y);
  @endcode
- @see rdiv_dr()
+ @see libis_rdiv_dr()
  @endif
  */
-void cdiv_zr(cmulti *z, dcomplex x, rmulti *y)
+void libis_cdiv_zr(cmulti *z, dcomplex x, rmulti *y)
 {
   NULL_EXC2(z,y);
-  rdiv_dr(C_R(z),Z_R(x),y); // z.r=x.r/y
-  rdiv_dr(C_I(z),Z_I(x),y); // z.i=x.i/y
+  libis_rdiv_dr(C_R(z),Z_R(x),y); // z.r=x.r/y
+  libis_rdiv_dr(C_I(z),Z_I(x),y); // z.i=x.i/y
 }
 
 /**
@@ -4301,9 +4348,9 @@ void cdiv_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cdiv_rz(z, x, y);
+ libis_cdiv_rz(z, x, y);
  @endcode
- @see cset_z(), cdiv_rc()
+ @see libis_cset_z(), libis_cdiv_rc()
  @else
  @brief 商 `x / y`。
  @param[out] z 結果の格納先。
@@ -4311,18 +4358,18 @@ void cdiv_zr(cmulti *z, dcomplex x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cdiv_rz(z, x, y);
+ libis_cdiv_rz(z, x, y);
  @endcode
- @see cset_z(), cdiv_rc()
+ @see libis_cset_z(), libis_cdiv_rc()
  @endif
  */
-void cdiv_rz(cmulti *z, rmulti *x, dcomplex y)
+void libis_cdiv_rz(cmulti *z, rmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
-  CAc(a,z);
-  cset_z(a,y);   // a=y
-  cdiv_rc(z,x,a); // z=x/y
+  a=libis_callocate_prec(DBL_MANT_DIG);
+  libis_cset_z(a,y);   // a=y
+  libis_cdiv_rc(z,x,a); // z=x/y
   CF(a);
 }
 
@@ -4334,9 +4381,9 @@ void cdiv_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- rabs_sub_cc(z, x, y);
+ libis_rabs_sub_cc(z, x, y);
  @endcode
- @see csub_cc(), rabs_c()
+ @see libis_csub_cc(), libis_rabs_c()
  @else
  @brief 差の絶対値 `|x-y|`。
  @param[out] z 結果の格納先。
@@ -4344,18 +4391,18 @@ void cdiv_rz(cmulti *z, rmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- rabs_sub_cc(z, x, y);
+ libis_rabs_sub_cc(z, x, y);
  @endcode
- @see csub_cc(), rabs_c()
+ @see libis_csub_cc(), libis_rabs_c()
  @endif
  */
-void rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y)
+void libis_rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a;
   NULL_EXC3(x,y,z);
   CAr(a,z);
-  csub_cc(a,x,y); // a=x-y
-  rabs_c(z,a);    // z=abs(x-y)
+  libis_csub_cc(a,x,y); // a=x-y
+  libis_rabs_c(z,a);    // z=abs(x-y)
   CF(a);
 }
 
@@ -4367,9 +4414,9 @@ void rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- rabs_sub_cr(z, x, y);
+ libis_rabs_sub_cr(z, x, y);
  @endcode
- @see csub_cr(), rabs_c()
+ @see libis_csub_cr(), libis_rabs_c()
  @else
  @brief 差の絶対値 `|x-y|`。
  @param[out] z 結果の格納先。
@@ -4377,52 +4424,62 @@ void rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- rabs_sub_cr(z, x, y);
+ libis_rabs_sub_cr(z, x, y);
  @endcode
- @see csub_cr(), rabs_c()
+ @see libis_csub_cr(), libis_rabs_c()
  @endif
  */
-void rabs_sub_cr(rmulti *z, cmulti *x, rmulti *y)
+void libis_rabs_sub_cr(rmulti *z, cmulti *x, rmulti *y)
 {
   cmulti *a;
   NULL_EXC3(x,y,z);
   CAr(a,z);
-  csub_cr(a,x,y); // a=x-y
-  rabs_c(z,a);     // z=abs(x-y)
+  libis_csub_cr(a,x,y); // a=x-y
+  libis_rabs_c(z,a);     // z=abs(x-y)
   CF(a);
 }
 
 
 /**
  @if en
- @brief Power `x^y`.
+ @brief Power `x^y`. Integer exponents in int range use libis_cpow_ci(). A zero exponent gives one.
  @param[out] z Result storage.
  @param[in] x Input value.
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cpow_cc(z, x, y);
+ libis_cpow_cc(z, x, y);
  @endcode
- @see clog_c(), cmul_cc(), cexp_c()
+ @see libis_clog_c(), libis_cmul_cc(), libis_cexp_c()
  @else
- @brief べき乗 `x^y`。
+ @brief べき乗 `x^y`。int 範囲の整数指数は libis_cpow_ci() で計算。指数零では 1。
  @param[out] z 結果の格納先。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cpow_cc(z, x, y);
+ libis_cpow_cc(z, x, y);
  @endcode
- @see clog_c(), cmul_cc(), cexp_c()
+ @see libis_clog_c(), libis_cmul_cc(), libis_cexp_c()
  @endif
  */
-void cpow_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cpow_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
+  if(libis_cis_real(y)){
+    if(mpfr_integer_p(C_R(y)) && mpfr_fits_sint_p(C_R(y),MPFR_RNDZ)){
+      libis_cpow_ci(z,x,(int)mpfr_get_si(C_R(y),MPFR_RNDZ));
+      return;
+    }
+    if(libis_cis_zero(x) && libis_ris_positive(C_R(y))){
+      libis_cset_zero(z);
+      return;
+    }
+  }
   CAc(a,z);
-  clog_c(a,x);    // a=log(x)
-  cmul_cc(a,y,a); // a=y*log(x)
-  cexp_c(z,a);    // z=exp(y*log(x))
+  libis_clog_c(a,x);    // a=log(x)
+  libis_cmul_cc(a,y,a); // a=y*log(x)
+  libis_cexp_c(z,a);    // z=exp(y*log(x))
   CF(a);
 }
 
@@ -4434,9 +4491,9 @@ void cpow_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_cz(z, x, y);
+ libis_cpow_cz(z, x, y);
  @endcode
- @see cset_z(), cpow_cc()
+ @see libis_cset_z(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4444,12 +4501,12 @@ void cpow_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_cz(z, x, y);
+ libis_cpow_cz(z, x, y);
  @endcode
- @see cset_z(), cpow_cc()
+ @see libis_cset_z(), libis_cpow_cc()
  @endif
  */
-void cpow_cz(cmulti *z, cmulti  *x, dcomplex y){ cmulti         *b=NULL;           CAc(b,z);              cset_z(b,y); cpow_cc(z,x,b);        CF(b); }
+void libis_cpow_cz(cmulti *z, cmulti  *x, dcomplex y){ cmulti         *b=NULL;           b=libis_callocate_prec(DBL_MANT_DIG);              libis_cset_z(b,y); libis_cpow_cc(z,x,b);        CF(b); }
 /**
  @if en
  @brief Power `x^y`.
@@ -4458,9 +4515,9 @@ void cpow_cz(cmulti *z, cmulti  *x, dcomplex y){ cmulti         *b=NULL;        
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_zc(z, x, y);
+ libis_cpow_zc(z, x, y);
  @endcode
- @see cset_z(), cpow_cc()
+ @see libis_cset_z(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4468,12 +4525,12 @@ void cpow_cz(cmulti *z, cmulti  *x, dcomplex y){ cmulti         *b=NULL;        
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_zc(z, x, y);
+ libis_cpow_zc(z, x, y);
  @endcode
- @see cset_z(), cpow_cc()
+ @see libis_cset_z(), libis_cpow_cc()
  @endif
  */
-void cpow_zc(cmulti *z, dcomplex x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z);           cset_z(a,x);              cpow_cc(z,a,y); CF(a);        }
+void libis_cpow_zc(cmulti *z, dcomplex x, cmulti  *y){ cmulti *a=NULL;         a=libis_callocate_prec(DBL_MANT_DIG);           libis_cset_z(a,x);              libis_cpow_cc(z,a,y); CF(a);        }
 /**
  @if en
  @brief Power `x^y`.
@@ -4482,9 +4539,9 @@ void cpow_zc(cmulti *z, dcomplex x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cpow_cr(z, x, y);
+ libis_cpow_cr(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4492,12 +4549,12 @@ void cpow_zc(cmulti *z, dcomplex x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cpow_cr(z, x, y);
+ libis_cpow_cr(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @endif
  */
-void cpow_cr(cmulti *z, cmulti  *x, rmulti  *y){ cmulti         *b=NULL;           CAc(b,z);              cset_r(b,y); cpow_cc(z,x,b);        CF(b); }
+void libis_cpow_cr(cmulti *z, cmulti  *x, rmulti  *y){ cmulti         *b=NULL;           b=libis_callocate_prec(libis_rget_prec(y));              libis_cset_r(b,y); libis_cpow_cc(z,x,b);        CF(b); }
 /**
  @if en
  @brief Power `x^y`.
@@ -4506,9 +4563,9 @@ void cpow_cr(cmulti *z, cmulti  *x, rmulti  *y){ cmulti         *b=NULL;        
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cpow_rc(z, x, y);
+ libis_cpow_rc(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4516,12 +4573,12 @@ void cpow_cr(cmulti *z, cmulti  *x, rmulti  *y){ cmulti         *b=NULL;        
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cpow_rc(z, x, y);
+ libis_cpow_rc(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @endif
  */
-void cpow_rc(cmulti *z, rmulti  *x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z);           cset_r(a,x);              cpow_cc(z,a,y); CF(a);        }
+void libis_cpow_rc(cmulti *z, rmulti  *x, cmulti  *y){ cmulti *a=NULL;         a=libis_callocate_prec(libis_rget_prec(x));           libis_cset_r(a,x);              libis_cpow_cc(z,a,y); CF(a);        }
 /**
  @if en
  @brief Power `x^y`.
@@ -4530,9 +4587,9 @@ void cpow_rc(cmulti *z, rmulti  *x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cpow_rr(z, x, y);
+ libis_cpow_rr(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4540,12 +4597,12 @@ void cpow_rc(cmulti *z, rmulti  *x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cpow_rr(z, x, y);
+ libis_cpow_rr(z, x, y);
  @endcode
- @see cset_r(), cpow_cc()
+ @see libis_cset_r(), libis_cpow_cc()
  @endif
  */
-void cpow_rr(cmulti *z, rmulti  *x, rmulti  *y){ cmulti *a=NULL,*b=NULL; CAc(a,z); CAc(b,z); cset_r(a,x); cset_r(b,y); cpow_cc(z,a,b); CF(a); CF(b); }
+void libis_cpow_rr(cmulti *z, rmulti  *x, rmulti  *y){ cmulti *a=NULL,*b=NULL; a=libis_callocate_prec(libis_rget_prec(x)); b=libis_callocate_prec(libis_rget_prec(y)); libis_cset_r(a,x); libis_cset_r(b,y); libis_cpow_cc(z,a,b); CF(a); CF(b); }
 /**
  @if en
  @brief Power `x^y`.
@@ -4554,9 +4611,9 @@ void cpow_rr(cmulti *z, rmulti  *x, rmulti  *y){ cmulti *a=NULL,*b=NULL; CAc(a,z
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_cd(z, x, y);
+ libis_cpow_cd(z, x, y);
  @endcode
- @see cset_d(), cpow_cc()
+ @see libis_cset_d(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4564,12 +4621,12 @@ void cpow_rr(cmulti *z, rmulti  *x, rmulti  *y){ cmulti *a=NULL,*b=NULL; CAc(a,z
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_cd(z, x, y);
+ libis_cpow_cd(z, x, y);
  @endcode
- @see cset_d(), cpow_cc()
+ @see libis_cset_d(), libis_cpow_cc()
  @endif
  */
-void cpow_cd(cmulti *z, cmulti  *x, double   y){ cmulti         *b=NULL;           CAc(b,z);              cset_d(b,y); cpow_cc(z,x,b);        CF(b); }
+void libis_cpow_cd(cmulti *z, cmulti  *x, double   y){ cmulti         *b=NULL;           b=libis_callocate_prec(DBL_MANT_DIG);              libis_cset_d(b,y); libis_cpow_cc(z,x,b);        CF(b); }
 /**
  @if en
  @brief Power `x^y`.
@@ -4578,9 +4635,9 @@ void cpow_cd(cmulti *z, cmulti  *x, double   y){ cmulti         *b=NULL;        
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_dc(z, x, y);
+ libis_cpow_dc(z, x, y);
  @endcode
- @see cset_d(), cpow_cc()
+ @see libis_cset_d(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4588,12 +4645,12 @@ void cpow_cd(cmulti *z, cmulti  *x, double   y){ cmulti         *b=NULL;        
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_dc(z, x, y);
+ libis_cpow_dc(z, x, y);
  @endcode
- @see cset_d(), cpow_cc()
+ @see libis_cset_d(), libis_cpow_cc()
  @endif
  */
-void cpow_dc(cmulti *z, double   x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z);           cset_d(a,x);              cpow_cc(z,a,y); CF(a);        }
+void libis_cpow_dc(cmulti *z, double   x, cmulti  *y){ cmulti *a=NULL;         a=libis_callocate_prec(DBL_MANT_DIG);           libis_cset_d(a,x);              libis_cpow_cc(z,a,y); CF(a);        }
 /**
  @if en
  @brief Power `x^y`.
@@ -4602,9 +4659,9 @@ void cpow_dc(cmulti *z, double   x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_rz(z, x, y);
+ libis_cpow_rz(z, x, y);
  @endcode
- @see cset_r(), cset_z(), cpow_cc()
+ @see libis_cset_r(), libis_cset_z(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4612,12 +4669,12 @@ void cpow_dc(cmulti *z, double   x, cmulti  *y){ cmulti *a=NULL;         CAc(a,z
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_rz(z, x, y);
+ libis_cpow_rz(z, x, y);
  @endcode
- @see cset_r(), cset_z(), cpow_cc()
+ @see libis_cset_r(), libis_cset_z(), libis_cpow_cc()
  @endif
  */
-void cpow_rz(cmulti *z, rmulti  *x, dcomplex y){ cmulti *a=NULL,*b=NULL; CAc(a,z); CAc(b,z); cset_r(a,x); cset_z(b,y); cpow_cc(z,a,b); CF(a); CF(b); }
+void libis_cpow_rz(cmulti *z, rmulti  *x, dcomplex y){ cmulti *a=NULL,*b=NULL; a=libis_callocate_prec(libis_rget_prec(x)); b=libis_callocate_prec(DBL_MANT_DIG); libis_cset_r(a,x); libis_cset_z(b,y); libis_cpow_cc(z,a,b); CF(a); CF(b); }
 /**
  @if en
  @brief Power `x^y`.
@@ -4626,9 +4683,9 @@ void cpow_rz(cmulti *z, rmulti  *x, dcomplex y){ cmulti *a=NULL,*b=NULL; CAc(a,z
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cpow_zr(z, x, y);
+ libis_cpow_zr(z, x, y);
  @endcode
- @see cset_z(), cset_r(), cpow_cc()
+ @see libis_cset_z(), libis_cset_r(), libis_cpow_cc()
  @else
  @brief べき乗 `x^y`。
  @param[out] z 結果の格納先。
@@ -4636,200 +4693,198 @@ void cpow_rz(cmulti *z, rmulti  *x, dcomplex y){ cmulti *a=NULL,*b=NULL; CAc(a,z
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cpow_zr(z, x, y);
+ libis_cpow_zr(z, x, y);
  @endcode
- @see cset_z(), cset_r(), cpow_cc()
+ @see libis_cset_z(), libis_cset_r(), libis_cpow_cc()
  @endif
  */
-void cpow_zr(cmulti *z, dcomplex x, rmulti  *y){ cmulti *a=NULL,*b=NULL; CAc(a,z); CAc(b,z); cset_z(a,x); cset_r(b,y); cpow_cc(z,a,b); CF(a); CF(b); }
+void libis_cpow_zr(cmulti *z, dcomplex x, rmulti  *y){ cmulti *a=NULL,*b=NULL; a=libis_callocate_prec(DBL_MANT_DIG); b=libis_callocate_prec(libis_rget_prec(y)); libis_cset_z(a,x); libis_cset_r(b,y); libis_cpow_cc(z,a,b); CF(a); CF(b); }
 
 /**
  @if en
  @brief Power `x^n`.
  @param[out] y Result storage.
  @param[in] x Input value.
- @param[in] n Integer exponent or shift count.
+ @param[in] n Signed integer exponent, including INT_MIN.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cpow_ci(y, x, n);
+ libis_cpow_ci(y, x, n);
  @endcode
- @see cset_one(), cis_real(), rpow_ri(), rset_zero(), cset_c()
+ @see libis_cset_one(), libis_cis_real(), libis_rpow_ri(), libis_rset_zero(), libis_cset_c()
  @else
  @brief べき乗 `x^n`。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
- @param[in] n 整数指数またはシフト数。
+ @param[in] n INT_MIN を含む整数指数。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cpow_ci(y, x, n);
+ libis_cpow_ci(y, x, n);
  @endcode
- @see cset_one(), cis_real(), rpow_ri(), rset_zero(), cset_c()
+ @see libis_cset_one(), libis_cis_real(), libis_rpow_ri(), libis_rset_zero(), libis_cset_c()
  @endif
  */
-void cpow_ci(cmulti *y, cmulti *x, int n)
+void libis_cpow_ci(cmulti *y, cmulti *x, int n)
 {
   cmulti *a=NULL;
-  long i;
   if(n==0){
-    cset_one(y);
-  }else if(cis_real(x)){
-    rpow_ri(C_R(y),C_R(x),n);
-    rset_zero(C_I(y));
-  }else if(n>0){
+    libis_cset_one(y);
+  }else if(libis_cis_real(x)){
+    libis_rpow_ri(C_R(y),C_R(x),n);
+    libis_rset_zero(C_I(y));
+  }else{
+    unsigned int remaining=n<0 ? 0u-(unsigned int)n : (unsigned int)n;
     CAc(a,y);
-    cset_c(a,x);                        // a=x
-    for(i=1; i<n; i++){ cmul_cc(a,a,x); } // a*=x
-    cset_c(y,a);                        // y=a
+    libis_cset_c(a,x);
+    libis_cset_one(y);
+    while(remaining){
+      if(remaining & 1u) libis_cmul_cc(y,y,a);
+      remaining>>=1;
+      if(remaining) libis_cmul_cc(a,a,a);
+    }
+    if(n<0) libis_cinv_c(y,y);
     CF(a);
-  }else if(n<0){
-    CAc(a,y);
-    cset_c(a,x);                           // a=x
-    for(i=1; i<(-n); i++){ cmul_cc(a,a,x); } // a*=x
-    cinv_c(a,a);                            // a=1/a
-    cset_c(y,a);                           // y=a
-    CF(a);
-  }else{ ERROR_AT; }
+  }
 }
 
 /**
  @if en
- @brief Product `x * 2^n (nr, ni)`.
+ @brief Scale the components independently as `Re(y) = Re(x) * 2^nr` and `Im(y) = Im(x) * 2^ni`.
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] nr Real-component exponent.
  @param[in] ni Imaginary-component exponent.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cmul_2exp(y, x, nr, ni);
+ libis_cmul_2exp(y, x, nr, ni);
  @endcode
- @see rmul_2exp()
+ @see libis_rmul_2exp()
  @else
- @brief 積 `x * 2^n (nr, ni)`。
+ @brief 実部を `Re(y) = Re(x) * 2^nr`、虚部を `Im(y) = Im(x) * 2^ni` として個別に計算する。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] nr 実部の指数。
  @param[in] ni 虚部の指数。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cmul_2exp(y, x, nr, ni);
+ libis_cmul_2exp(y, x, nr, ni);
  @endcode
- @see rmul_2exp()
+ @see libis_rmul_2exp()
  @endif
  */
-void cmul_2exp(cmulti *y, cmulti *x, int nr, int ni)
+void libis_cmul_2exp(cmulti *y, cmulti *x, int nr, int ni)
 {
-  rmul_2exp(C_R(y),C_R(x),nr);
-  rmul_2exp(C_I(y),C_I(x),ni);
+  libis_rmul_2exp(C_R(y),C_R(x),nr);
+  libis_rmul_2exp(C_I(y),C_I(x),ni);
 }
 
 /**
  @if en
- @brief Quotient `x / 2^n (nr, ni)`.
+ @brief Scale the components independently as `Re(y) = Re(x) / 2^nr` and `Im(y) = Im(x) / 2^ni`.
  @param[out] y Result storage.
  @param[in] x Input value.
  @param[in] nr Real-component exponent.
  @param[in] ni Imaginary-component exponent.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cdiv_2exp(y, x, nr, ni);
+ libis_cdiv_2exp(y, x, nr, ni);
  @endcode
- @see rdiv_2exp()
+ @see libis_rdiv_2exp()
  @else
- @brief 商 `x / 2^n (nr, ni)`。
+ @brief 実部を `Re(y) = Re(x) / 2^nr`、虚部を `Im(y) = Im(x) / 2^ni` として個別に計算する。
  @param[out] y 結果の格納先。
  @param[in] x 入力値。
  @param[in] nr 実部の指数。
  @param[in] ni 虚部の指数。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cdiv_2exp(y, x, nr, ni);
+ libis_cdiv_2exp(y, x, nr, ni);
  @endcode
- @see rdiv_2exp()
+ @see libis_rdiv_2exp()
  @endif
  */
-void cdiv_2exp(cmulti *y, cmulti *x, int nr, int ni)
+void libis_cdiv_2exp(cmulti *y, cmulti *x, int nr, int ni)
 {
-  rdiv_2exp(C_R(y),C_R(x),nr);
-  rdiv_2exp(C_I(y),C_I(x),ni);
+  libis_rdiv_2exp(C_R(y),C_R(x),nr);
+  libis_rdiv_2exp(C_I(y),C_I(x),ni);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `exp10(floor(log10(|x-y|)))`.
+ @brief For each component t of x, store `10^floor(log10(|t|)-y)` in z and update x.
  @param[out] z Result storage.
- @param[in] x Input value.
+ @param[in,out] x Replace each component t by log10(|t|)−y and return 10 raised to the floor of that value in the corresponding output component.
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cexp10_floor_log10_abs_sub(z, x, y);
+ libis_cexp10_floor_log10_abs_sub_cd(z, x, y);
  @endcode
- @see rabs_r(), rlog10_r(), rsub_rd(), rfloor_r(), rexp10_r()
+ @see libis_rabs_r(), libis_rlog10_r(), libis_rsub_rd(), libis_rfloor_r(), libis_rexp10_r()
  @else
- @brief スカラー関数の計算 `exp10(floor(log10(|x-y|)))`。
+ @brief x の各成分 t について `10^floor(log10(|t|)-y)` を z に格納し、x も更新する。
  @param[out] z 結果の格納先。
- @param[in] x 入力値。
+ @param[in,out] x 実部・虚部の各 t を log10(|t|)−y に更新し、結果成分に 10^floor(log10(|t|)−y) を格納。
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cexp10_floor_log10_abs_sub(z, x, y);
+ libis_cexp10_floor_log10_abs_sub_cd(z, x, y);
  @endcode
- @see rabs_r(), rlog10_r(), rsub_rd(), rfloor_r(), rexp10_r()
+ @see libis_rabs_r(), libis_rlog10_r(), libis_rsub_rd(), libis_rfloor_r(), libis_rexp10_r()
  @endif
  */
-void cexp10_floor_log10_abs_sub(cmulti *z, cmulti *x, double y)
+void libis_cexp10_floor_log10_abs_sub_cd(cmulti *z, cmulti *x, double y)
 {
   rmulti *exp1=NULL,*exp2=NULL;
   RAc(exp1,x); RAc(exp2,x);
-  rabs_r(C_R(x),C_R(x));
-  rabs_r(C_I(x),C_I(x));
-  rlog10_r(C_R(x),C_R(x));
-  rlog10_r(C_I(x),C_I(x));
-  rsub_rd(C_R(x),C_R(x),y);
-  rsub_rd(C_I(x),C_I(x),y);
-  rfloor_r(exp1,C_R(x));
-  rfloor_r(exp2,C_I(x));
-  rexp10_r(C_R(z),exp1);
-  rexp10_r(C_I(z),exp2);
+  libis_rabs_r(C_R(x),C_R(x));
+  libis_rabs_r(C_I(x),C_I(x));
+  libis_rlog10_r(C_R(x),C_R(x));
+  libis_rlog10_r(C_I(x),C_I(x));
+  libis_rsub_rd(C_R(x),C_R(x),y);
+  libis_rsub_rd(C_I(x),C_I(x),y);
+  libis_rfloor_r(exp1,C_R(x));
+  libis_rfloor_r(exp2,C_I(x));
+  libis_rexp10_r(C_R(z),exp1);
+  libis_rexp10_r(C_I(z),exp2);
   RF(exp1);RF(exp2);
 }
 
 /**
  @if en
- @brief Evaluate the scalar function `exp2(floor(log2(|x-y|)))`.
+ @brief For each component t of x, store `2^floor(log2(|t|)-y)` in z and update x.
  @param[out] z Result storage.
- @param[in] x Input value.
+ @param[in,out] x Replace each component t by log2(|t|)−y and return 2 raised to the floor of that value in the corresponding output component.
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double.
  @code{.c}
- cexp2_floor_log2_abs_sub(z, x, y);
+ libis_cexp2_floor_log2_abs_sub_cd(z, x, y);
  @endcode
- @see rabs_r(), rlog2_r(), rsub_rd(), rfloor_r(), rexp2_r()
+ @see libis_rabs_r(), libis_rlog2_r(), libis_rsub_rd(), libis_rfloor_r(), libis_rexp2_r()
  @else
- @brief スカラー関数の計算 `exp2(floor(log2(|x-y|)))`。
+ @brief x の各成分 t について `2^floor(log2(|t|)-y)` を z に格納し、x も更新する。
  @param[out] z 結果の格納先。
- @param[in] x 入力値。
+ @param[in,out] x 実部・虚部の各 t を log2(|t|)−y に更新し、結果成分に 2^floor(log2(|t|)−y) を格納。
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。
  @code{.c}
- cexp2_floor_log2_abs_sub(z, x, y);
+ libis_cexp2_floor_log2_abs_sub_cd(z, x, y);
  @endcode
- @see rabs_r(), rlog2_r(), rsub_rd(), rfloor_r(), rexp2_r()
+ @see libis_rabs_r(), libis_rlog2_r(), libis_rsub_rd(), libis_rfloor_r(), libis_rexp2_r()
  @endif
  */
-void cexp2_floor_log2_abs_sub(cmulti *z, cmulti *x, double y)
+void libis_cexp2_floor_log2_abs_sub_cd(cmulti *z, cmulti *x, double y)
 {
   rmulti *exp1=NULL,*exp2=NULL;
   RAc(exp1,x); RAc(exp2,x);
-  rabs_r(C_R(x),C_R(x));
-  rabs_r(C_I(x),C_I(x));
-  rlog2_r(C_R(x),C_R(x));
-  rlog2_r(C_I(x),C_I(x));
-  rsub_rd(C_R(x),C_R(x),y);
-  rsub_rd(C_I(x),C_I(x),y);
-  rfloor_r(exp1,C_R(x));
-  rfloor_r(exp2,C_I(x));
-  rexp2_r(C_R(z),exp1);
-  rexp2_r(C_I(z),exp2);
+  libis_rabs_r(C_R(x),C_R(x));
+  libis_rabs_r(C_I(x),C_I(x));
+  libis_rlog2_r(C_R(x),C_R(x));
+  libis_rlog2_r(C_I(x),C_I(x));
+  libis_rsub_rd(C_R(x),C_R(x),y);
+  libis_rsub_rd(C_I(x),C_I(x),y);
+  libis_rfloor_r(exp1,C_R(x));
+  libis_rfloor_r(exp2,C_I(x));
+  libis_rexp2_r(C_R(z),exp1);
+  libis_rexp2_r(C_I(z),exp2);
   RF(exp1);RF(exp2);
 }
 
@@ -4841,9 +4896,9 @@ void cexp2_floor_log2_abs_sub(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cmax2_cc(z, x, y);
+ libis_cmax2_cc(z, x, y);
  @endcode
- @see ge_cc(), cset_c()
+ @see libis_ge_cc(), libis_cset_c()
  @else
  @brief 大きい方の選択。
  @param[out] z 結果の格納先。
@@ -4851,15 +4906,15 @@ void cexp2_floor_log2_abs_sub(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cmax2_cc(z, x, y);
+ libis_cmax2_cc(z, x, y);
  @endcode
- @see ge_cc(), cset_c()
+ @see libis_ge_cc(), libis_cset_c()
  @endif
  */
-void cmax2_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cmax2_cc(cmulti *z, cmulti *x, cmulti *y)
 {
-  if(ge_cc(x,y)){ cset_c(z,x); }
-  else          { cset_c(z,y); }
+  if(libis_ge_cc(x,y)){ libis_cset_c(z,x); }
+  else          { libis_cset_c(z,y); }
 }
 
 /**
@@ -4870,9 +4925,9 @@ void cmax2_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round.
  @code{.c}
- cmin2_cc(z, x, y);
+ libis_cmin2_cc(z, x, y);
  @endcode
- @see le_cc(), cset_c()
+ @see libis_le_cc(), libis_cset_c()
  @else
  @brief 小さい方の選択。
  @param[out] z 結果の格納先。
@@ -4880,15 +4935,15 @@ void cmax2_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。
  @code{.c}
- cmin2_cc(z, x, y);
+ libis_cmin2_cc(z, x, y);
  @endcode
- @see le_cc(), cset_c()
+ @see libis_le_cc(), libis_cset_c()
  @endif
  */
-void cmin2_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cmin2_cc(cmulti *z, cmulti *x, cmulti *y)
 {
-  if(le_cc(x,y)){ cset_c(z,x); }
-  else          { cset_c(z,y); }
+  if(libis_le_cc(x,y)){ libis_cset_c(z,x); }
+  else          { libis_cset_c(z,y); }
 }
 
 /** @} */
@@ -4906,9 +4961,9 @@ void cmin2_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_mul_cc(z, x, y);
+ libis_cadd_mul_cc(z, x, y);
  @endcode
- @see cmul_cc(), cadd_cc()
+ @see libis_cmul_cc(), libis_cadd_cc()
  @else
  @brief 積の加算 `z + x * y`。
  @param[in,out] z 更新対象。
@@ -4916,18 +4971,18 @@ void cmin2_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_mul_cc(z, x, y);
+ libis_cadd_mul_cc(z, x, y);
  @endcode
- @see cmul_cc(), cadd_cc()
+ @see libis_cmul_cc(), libis_cadd_cc()
  @endif
  */
-void cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cmul_cc(a,x,y);   // a=x*y
-  cadd_cc(z,z,a);   // z=z+a
+  libis_cmul_cc(a,x,y);   // a=x*y
+  libis_cadd_cc(z,z,a);   // z=z+a
   CF(a);
 }
 
@@ -4939,9 +4994,9 @@ void cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_mul_cr(z, x, y);
+ libis_cadd_mul_cr(z, x, y);
  @endcode
- @see cmul_cr(), cadd_cc()
+ @see libis_cmul_cr(), libis_cadd_cc()
  @else
  @brief 積の加算 `z + x * y`。
  @param[in,out] z 更新対象。
@@ -4949,18 +5004,18 @@ void cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_mul_cr(z, x, y);
+ libis_cadd_mul_cr(z, x, y);
  @endcode
- @see cmul_cr(), cadd_cc()
+ @see libis_cmul_cr(), libis_cadd_cc()
  @endif
  */
-void cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cmul_cr(a,x,y); // a=x*y
-  cadd_cc(z,z,a); // z=z+a
+  libis_cmul_cr(a,x,y); // a=x*y
+  libis_cadd_cc(z,z,a); // z=z+a
   CF(a);
 }
 
@@ -4972,9 +5027,9 @@ void cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_mul_cz(z, x, y);
+ libis_cadd_mul_cz(z, x, y);
  @endcode
- @see cmul_cz(), cadd_cc()
+ @see libis_cmul_cz(), libis_cadd_cc()
  @else
  @brief 積の加算 `z + x * y`。
  @param[in,out] z 更新対象。
@@ -4982,18 +5037,18 @@ void cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_mul_cz(z, x, y);
+ libis_cadd_mul_cz(z, x, y);
  @endcode
- @see cmul_cz(), cadd_cc()
+ @see libis_cmul_cz(), libis_cadd_cc()
  @endif
  */
-void cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cmul_cz(a,x,y); // a=x*y
-  cadd_cc(z,z,a); // z=z+a
+  libis_cmul_cz(a,x,y); // a=x*y
+  libis_cadd_cc(z,z,a); // z=z+a
   CF(a);
 }
 
@@ -5005,9 +5060,9 @@ void cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_mul_cd(z, x, y);
+ libis_cadd_mul_cd(z, x, y);
  @endcode
- @see cmul_cd(), cadd_cc()
+ @see libis_cmul_cd(), libis_cadd_cc()
  @else
  @brief 積の加算 `z + x * y`。
  @param[in,out] z 更新対象。
@@ -5015,18 +5070,18 @@ void cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_mul_cd(z, x, y);
+ libis_cadd_mul_cd(z, x, y);
  @endcode
- @see cmul_cd(), cadd_cc()
+ @see libis_cmul_cd(), libis_cadd_cc()
  @endif
  */
-void cadd_mul_cd(cmulti *z, cmulti *x, double y)
+void libis_cadd_mul_cd(cmulti *z, cmulti *x, double y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cmul_cd(a,x,y); // a=x*y
-  cadd_cc(z,z,a); // z=z+a
+  libis_cmul_cd(a,x,y); // a=x*y
+  libis_cadd_cc(z,z,a); // z=z+a
   CF(a);
 }
 
@@ -5038,9 +5093,9 @@ void cadd_mul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_mul_cc(z, x, y);
+ libis_csub_mul_cc(z, x, y);
  @endcode
- @see cmul_cc(), csub_cc()
+ @see libis_cmul_cc(), libis_csub_cc()
  @else
  @brief 積の減算 `z - x * y`。
  @param[in,out] z 更新対象。
@@ -5048,18 +5103,18 @@ void cadd_mul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_mul_cc(z, x, y);
+ libis_csub_mul_cc(z, x, y);
  @endcode
- @see cmul_cc(), csub_cc()
+ @see libis_cmul_cc(), libis_csub_cc()
  @endif
  */
-void csub_mul_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_csub_mul_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cmul_cc(a,x,y);   // a=x*y
-  csub_cc(z,z,a);   // z=z-a
+  libis_cmul_cc(a,x,y);   // a=x*y
+  libis_csub_cc(z,z,a);   // z=z-a
   CF(a);
 }
 
@@ -5075,9 +5130,9 @@ void csub_mul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in,out] cws Initialized scratch space, n_cws >= 2.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Failure path: LIBIS_FAIL.
  @code{.c}
- csub_mul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
+ libis_csub_mul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
  @endcode
- @see cmul_cc_ws(), csub_cc()
+ @see libis_cmul_cc_ws(), libis_csub_cc()
  @else
  @brief 積の減算 `z - x * y`。
  @param[in,out] z 更新対象。
@@ -5089,18 +5144,18 @@ void csub_mul_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in,out] cws 初期化済み作業領域。n_cws >= 2。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- csub_mul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
+ libis_csub_mul_cc_ws(z, x, y, n_rws, rws, n_cws, cws);
  @endcode
- @see cmul_cc_ws(), csub_cc()
+ @see libis_cmul_cc_ws(), libis_csub_cc()
  @endif
  */
-void csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
+void libis_csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws)
 {
   NULL_EXC3(x,y,z);
-  if(n_rws<1){ ERROR_EXIT("Error `n_rws=%d<1' in csub_mul_ws().\n",n_rws); }
-  if(n_cws<2){ ERROR_EXIT("Error `n_cws=%d<2' in csub_mul_ws().\n",n_cws); }
-  cmul_cc_ws(cws[0],x,y,n_rws,rws,n_cws-1,cws+1); // cws[0]=x*y
-  csub_cc(z,z,cws[0]);                            // z=z-cws[0]
+  if(n_rws<1){ ERROR_EXIT("Error `n_rws=%d<1' in libis_csub_mul_cc_ws().\n",n_rws); }
+  if(n_cws<2){ ERROR_EXIT("Error `n_cws=%d<2' in libis_csub_mul_cc_ws().\n",n_cws); }
+  libis_cmul_cc_ws(cws[0],x,y,n_rws,rws,n_cws-1,cws+1); // cws[0]=x*y
+  libis_csub_cc(z,z,cws[0]);                            // z=z-cws[0]
 }
 
 /**
@@ -5111,9 +5166,9 @@ void csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, in
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_mul_cr(z, x, y);
+ libis_csub_mul_cr(z, x, y);
  @endcode
- @see cmul_cr(), csub_cc()
+ @see libis_cmul_cr(), libis_csub_cc()
  @else
  @brief 積の減算 `z - x * y`。
  @param[in,out] z 更新対象。
@@ -5121,18 +5176,18 @@ void csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, in
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_mul_cr(z, x, y);
+ libis_csub_mul_cr(z, x, y);
  @endcode
- @see cmul_cr(), csub_cc()
+ @see libis_cmul_cr(), libis_csub_cc()
  @endif
  */
-void csub_mul_cr(cmulti *z, cmulti *x, rmulti *y)
+void libis_csub_mul_cr(cmulti *z, cmulti *x, rmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cmul_cr(a,x,y); // a=x*y
-  csub_cc(z,z,a); // z=z-a
+  libis_cmul_cr(a,x,y); // a=x*y
+  libis_csub_cc(z,z,a); // z=z-a
   CF(a);
 }
 
@@ -5144,9 +5199,9 @@ void csub_mul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_mul_cz(z, x, y);
+ libis_csub_mul_cz(z, x, y);
  @endcode
- @see cmul_cz(), csub_cc()
+ @see libis_cmul_cz(), libis_csub_cc()
  @else
  @brief 積の減算 `z - x * y`。
  @param[in,out] z 更新対象。
@@ -5154,18 +5209,18 @@ void csub_mul_cr(cmulti *z, cmulti *x, rmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_mul_cz(z, x, y);
+ libis_csub_mul_cz(z, x, y);
  @endcode
- @see cmul_cz(), csub_cc()
+ @see libis_cmul_cz(), libis_csub_cc()
  @endif
  */
-void csub_mul_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_csub_mul_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cmul_cz(a,x,y); // a=x*y
-  csub_cc(z,z,a); // z=z-a
+  libis_cmul_cz(a,x,y); // a=x*y
+  libis_csub_cc(z,z,a); // z=z-a
   CF(a);
 }
 
@@ -5177,9 +5232,9 @@ void csub_mul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_mul_cd(z, x, y);
+ libis_csub_mul_cd(z, x, y);
  @endcode
- @see cmul_cd(), csub_cc()
+ @see libis_cmul_cd(), libis_csub_cc()
  @else
  @brief 積の減算 `z - x * y`。
  @param[in,out] z 更新対象。
@@ -5187,18 +5242,18 @@ void csub_mul_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_mul_cd(z, x, y);
+ libis_csub_mul_cd(z, x, y);
  @endcode
- @see cmul_cd(), csub_cc()
+ @see libis_cmul_cd(), libis_csub_cc()
  @endif
  */
-void csub_mul_cd(cmulti *z, cmulti *x, double y)
+void libis_csub_mul_cd(cmulti *z, cmulti *x, double y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cmul_cd(a,x,y); // a=x*y
-  csub_cc(z,z,a); // z=z-a
+  libis_cmul_cd(a,x,y); // a=x*y
+  libis_csub_cc(z,z,a); // z=z-a
   CF(a);
 }
 
@@ -5210,9 +5265,9 @@ void csub_mul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_dot_cc(z, x, y);
+ libis_cadd_dot_cc(z, x, y);
  @endcode
- @see cdot_cc(), cadd_cc()
+ @see libis_cdot_cc(), libis_cadd_cc()
  @else
  @brief 共役積の加算 `z + conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5220,18 +5275,18 @@ void csub_mul_cd(cmulti *z, cmulti *x, double y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_dot_cc(z, x, y);
+ libis_cadd_dot_cc(z, x, y);
  @endcode
- @see cdot_cc(), cadd_cc()
+ @see libis_cdot_cc(), libis_cadd_cc()
  @endif
  */
-void cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cdot_cc(a,x,y);   // a=conj(x)*y
-  cadd_cc(z,z,a);   // z=z+a
+  libis_cdot_cc(a,x,y);   // a=conj(x)*y
+  libis_cadd_cc(z,z,a);   // z=z+a
   CF(a);
 }
 
@@ -5243,9 +5298,9 @@ void cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_dot_zc(z, x, y);
+ libis_cadd_dot_zc(z, x, y);
  @endcode
- @see cdot_zc(), cadd_cc()
+ @see libis_cdot_zc(), libis_cadd_cc()
  @else
  @brief 共役積の加算 `z + conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5253,18 +5308,18 @@ void cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_dot_zc(z, x, y);
+ libis_cadd_dot_zc(z, x, y);
  @endcode
- @see cdot_zc(), cadd_cc()
+ @see libis_cdot_zc(), libis_cadd_cc()
  @endif
  */
-void cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC2(y,z);
   CAc(a,z);
-  cdot_zc(a,x,y); // a=conj(x)*y
-  cadd_cc(z,z,a); // z=z+a
+  libis_cdot_zc(a,x,y); // a=conj(x)*y
+  libis_cadd_cc(z,z,a); // z=z+a
   CF(a);
 }
 
@@ -5276,9 +5331,9 @@ void cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- cadd_dot_cz(z, x, y);
+ libis_cadd_dot_cz(z, x, y);
  @endcode
- @see cdot_cz(), cadd_cc()
+ @see libis_cdot_cz(), libis_cadd_cc()
  @else
  @brief 共役積の加算 `z + conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5286,18 +5341,18 @@ void cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- cadd_dot_cz(z, x, y);
+ libis_cadd_dot_cz(z, x, y);
  @endcode
- @see cdot_cz(), cadd_cc()
+ @see libis_cdot_cz(), libis_cadd_cc()
  @endif
  */
-void cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cdot_cz(a,x,y); // a=conj(x)*y
-  cadd_cc(z,z,a); // z=z+a
+  libis_cdot_cz(a,x,y); // a=conj(x)*y
+  libis_cadd_cc(z,z,a); // z=z+a
   CF(a);
 }
 
@@ -5310,9 +5365,9 @@ void cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_dot_cc(z, x, y);
+ libis_csub_dot_cc(z, x, y);
  @endcode
- @see cdot_cc(), csub_cc()
+ @see libis_cdot_cc(), libis_csub_cc()
  @else
  @brief 共役積の減算 `z - conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5320,18 +5375,18 @@ void cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_dot_cc(z, x, y);
+ libis_csub_dot_cc(z, x, y);
  @endcode
- @see cdot_cc(), csub_cc()
+ @see libis_cdot_cc(), libis_csub_cc()
  @endif
  */
-void csub_dot_cc(cmulti *z, cmulti *x, cmulti *y)
+void libis_csub_dot_cc(cmulti *z, cmulti *x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC3(x,y,z);
   CAc(a,z);
-  cdot_cc(a,x,y);   // a=conj(x)*y
-  csub_cc(z,z,a);   // z=z-a
+  libis_cdot_cc(a,x,y);   // a=conj(x)*y
+  libis_csub_cc(z,z,a);   // z=z-a
   CF(a);
 }
 
@@ -5343,9 +5398,9 @@ void csub_dot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_dot_zc(z, x, y);
+ libis_csub_dot_zc(z, x, y);
  @endcode
- @see cdot_zc(), csub_cc()
+ @see libis_cdot_zc(), libis_csub_cc()
  @else
  @brief 共役積の減算 `z - conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5353,18 +5408,18 @@ void csub_dot_cc(cmulti *z, cmulti *x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_dot_zc(z, x, y);
+ libis_csub_dot_zc(z, x, y);
  @endcode
- @see cdot_zc(), csub_cc()
+ @see libis_cdot_zc(), libis_csub_cc()
  @endif
  */
-void csub_dot_zc(cmulti *z, dcomplex x, cmulti *y)
+void libis_csub_dot_zc(cmulti *z, dcomplex x, cmulti *y)
 {
   cmulti *a=NULL;
   NULL_EXC2(y,z);
   CAc(a,z);
-  cdot_zc(a,x,y);   // a=conj(x)*y
-  csub_cc(z,z,a);   // z=z-a
+  libis_cdot_zc(a,x,y);   // a=conj(x)*y
+  libis_csub_cc(z,z,a);   // z=z-a
   CF(a);
 }
 
@@ -5376,9 +5431,9 @@ void csub_dot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y Operand y.
  @details Use caller-owned initialized objects. Keep writable storage distinct. No return value. The destination sets the storage precision. Intermediate steps may round. Native floating-point values use double. NULL_EXC checks the designated pointers.
  @code{.c}
- csub_dot_cz(z, x, y);
+ libis_csub_dot_cz(z, x, y);
  @endcode
- @see cdot_cz(), csub_cc()
+ @see libis_cdot_cz(), libis_csub_cc()
  @else
  @brief 共役積の減算 `z - conj(x) * y`。
  @param[in,out] z 更新対象。
@@ -5386,18 +5441,18 @@ void csub_dot_zc(cmulti *z, dcomplex x, cmulti *y)
  @param[in] y 被演算数 y。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 戻り値なし。 格納精度は出力先に従う。途中の演算で丸めが生じ得る。 通常の浮動小数点値は double 精度。 指定のポインタを NULL_EXC で検査する。
  @code{.c}
- csub_dot_cz(z, x, y);
+ libis_csub_dot_cz(z, x, y);
  @endcode
- @see cdot_cz(), csub_cc()
+ @see libis_cdot_cz(), libis_csub_cc()
  @endif
  */
-void csub_dot_cz(cmulti *z, cmulti *x, dcomplex y)
+void libis_csub_dot_cz(cmulti *z, cmulti *x, dcomplex y)
 {
   cmulti *a=NULL;
   NULL_EXC2(x,z);
   CAc(a,z);
-  cdot_cz(a,x,y);   // a=conj(x)*y
-  csub_cc(z,z,a);   // z=z-a
+  libis_cdot_cz(a,x,y);   // a=conj(x)*y
+  libis_csub_cc(z,z,a);   // z=z-a
   CF(a);
 }
 
@@ -5415,19 +5470,19 @@ static int __cmulti_cmp_order=0;
  @brief Order by real then imaginary part.
  @details No arguments. No return value.
  @code{.c}
- ccmp_set_real_imag();
+ libis_ccmp_set_real_imag();
  @endcode
  @see cmulti.c
  @else
  @brief 実部、虚部の順で比較する設定。
  @details 引数なし。 戻り値なし。
  @code{.c}
- ccmp_set_real_imag();
+ libis_ccmp_set_real_imag();
  @endcode
  @see cmulti.c
  @endif
  */
-void ccmp_set_real_imag()
+void libis_ccmp_set_real_imag(void)
 {
   __cmulti_cmp_order=0;
 }
@@ -5437,19 +5492,19 @@ void ccmp_set_real_imag()
  @brief Order by magnitude then angle.
  @details No arguments. No return value.
  @code{.c}
- ccmp_set_abs_arg();
+ libis_ccmp_set_abs_arg();
  @endcode
  @see cmulti.c
  @else
  @brief 絶対値、偏角の順で比較する設定。
  @details 引数なし。 戻り値なし。
  @code{.c}
- ccmp_set_abs_arg();
+ libis_ccmp_set_abs_arg();
  @endcode
  @see cmulti.c
  @endif
  */
-void ccmp_set_abs_arg()
+void libis_ccmp_set_abs_arg(void)
 {
   __cmulti_cmp_order=1;
 }
@@ -5460,7 +5515,7 @@ void ccmp_set_abs_arg()
  @return Comparison mode, zero for Cartesian order (int).
  @details No arguments.
  @code{.c}
- int result = ccmp_get_type();
+ int result = libis_ccmp_get_type();
  @endcode
  @see cmulti.c
  @else
@@ -5468,12 +5523,12 @@ void ccmp_set_abs_arg()
  @return 比較モード（ゼロは直交座標順）（int）。
  @details 引数なし。
  @code{.c}
- int result = ccmp_get_type();
+ int result = libis_ccmp_get_type();
  @endcode
  @see cmulti.c
  @endif
  */
-int ccmp_get_type()
+int libis_ccmp_get_type(void)
 {
   return __cmulti_cmp_order;
 }
@@ -5486,9 +5541,9 @@ int ccmp_get_type()
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cmp_cc(x, y);
+ int result = libis_cmp_cc(x, y);
  @endcode
- @see ccmp_get_type(), cget_polar(), cmp_rr()
+ @see libis_ccmp_get_type(), libis_cget_polar(), libis_cmp_rr()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5496,27 +5551,28 @@ int ccmp_get_type()
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cmp_cc(x, y);
+ int result = libis_cmp_cc(x, y);
  @endcode
- @see ccmp_get_type(), cget_polar(), cmp_rr()
+ @see libis_ccmp_get_type(), libis_cget_polar(), libis_cmp_rr()
  @endif
  */
-int cmp_cc(cmulti *x, cmulti *y)
+int libis_cmp_cc(cmulti *x, cmulti *y)
 {
   rmulti *xr=NULL,*yr=NULL,*xt=NULL,*yt=NULL;
   int value;
-  if(ccmp_get_type()){
-    RAc(xr,x); RAc(yr,y); RAc(xt,x); RAc(yt,y);
-    cget_polar(xr,xt,x);
-    cget_polar(yr,yt,y);
-    value=cmp_rr(xr,yr);
-    if(value==0){ value=cmp_rr(xt,yt); }
+  int p=MAX2(libis_cget_prec(x),libis_cget_prec(y));
+  if(libis_ccmp_get_type()){
+    xr=libis_rallocate_prec(p); yr=libis_rallocate_prec(p); xt=libis_rallocate_prec(p); yt=libis_rallocate_prec(p);
+    libis_cget_polar(xr,xt,x);
+    libis_cget_polar(yr,yt,y);
+    value=libis_cmp_rr(xr,yr);
+    if(value==0){ value=libis_cmp_rr(xt,yt); }
     RF(xr); RF(yr); RF(xt); RF(yt);
     return value;
   }else{
-    value=cmp_rr(C_R(x),C_R(y));
+    value=libis_cmp_rr(C_R(x),C_R(y));
     if(value!=0){ return value; }
-    return cmp_rr(C_I(x),C_I(y));
+    return libis_cmp_rr(C_I(x),C_I(y));
   }
 }
 
@@ -5528,9 +5584,9 @@ int cmp_cc(cmulti *x, cmulti *y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_cz(x, y);
+ int result = libis_cmp_cz(x, y);
  @endcode
- @see cset_z(), cmp_cc()
+ @see libis_cset_z(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5538,18 +5594,18 @@ int cmp_cc(cmulti *x, cmulti *y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_cz(x, y);
+ int result = libis_cmp_cz(x, y);
  @endcode
- @see cset_z(), cmp_cc()
+ @see libis_cset_z(), libis_cmp_cc()
  @endif
  */
-int cmp_cz(cmulti *x, dcomplex y)
+int libis_cmp_cz(cmulti *x, dcomplex y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,x);
-  cset_z(a,y); // a=y
-  value=cmp_cc(x,a);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(x),DBL_MANT_DIG));
+  libis_cset_z(a,y); // a=y
+  value=libis_cmp_cc(x,a);
   CF(a);
   return value;
 }
@@ -5562,9 +5618,9 @@ int cmp_cz(cmulti *x, dcomplex y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_zc(x, y);
+ int result = libis_cmp_zc(x, y);
  @endcode
- @see cset_z(), cmp_cc()
+ @see libis_cset_z(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5572,18 +5628,18 @@ int cmp_cz(cmulti *x, dcomplex y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_zc(x, y);
+ int result = libis_cmp_zc(x, y);
  @endcode
- @see cset_z(), cmp_cc()
+ @see libis_cset_z(), libis_cmp_cc()
  @endif
  */
-int cmp_zc(dcomplex x, cmulti *y)
+int libis_cmp_zc(dcomplex x, cmulti *y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_z(a,x); // a=x
-  value=cmp_cc(a,y);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(y),DBL_MANT_DIG));
+  libis_cset_z(a,x); // a=x
+  value=libis_cmp_cc(a,y);
   CF(a);
   return value;
 }
@@ -5596,9 +5652,9 @@ int cmp_zc(dcomplex x, cmulti *y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cmp_cr(x, y);
+ int result = libis_cmp_cr(x, y);
  @endcode
- @see cset_r(), cmp_cc()
+ @see libis_cset_r(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5606,18 +5662,18 @@ int cmp_zc(dcomplex x, cmulti *y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cmp_cr(x, y);
+ int result = libis_cmp_cr(x, y);
  @endcode
- @see cset_r(), cmp_cc()
+ @see libis_cset_r(), libis_cmp_cc()
  @endif
  */
-int cmp_cr(cmulti *x, rmulti *y)
+int libis_cmp_cr(cmulti *x, rmulti *y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,x);
-  cset_r(a,y); // a=y
-  value=cmp_cc(x,a);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(x),libis_rget_prec(y)));
+  libis_cset_r(a,y); // a=y
+  value=libis_cmp_cc(x,a);
   CF(a);
   return value;
 }
@@ -5630,9 +5686,9 @@ int cmp_cr(cmulti *x, rmulti *y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cmp_rc(x, y);
+ int result = libis_cmp_rc(x, y);
  @endcode
- @see cset_r(), cmp_cc()
+ @see libis_cset_r(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5640,18 +5696,18 @@ int cmp_cr(cmulti *x, rmulti *y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cmp_rc(x, y);
+ int result = libis_cmp_rc(x, y);
  @endcode
- @see cset_r(), cmp_cc()
+ @see libis_cset_r(), libis_cmp_cc()
  @endif
  */
-int cmp_rc(rmulti *x, cmulti *y)
+int libis_cmp_rc(rmulti *x, cmulti *y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_r(a,x); // a=x
-  value=cmp_cc(a,y);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(y),libis_rget_prec(x)));
+  libis_cset_r(a,x); // a=x
+  value=libis_cmp_cc(a,y);
   CF(a);
   return value;
 }
@@ -5664,9 +5720,9 @@ int cmp_rc(rmulti *x, cmulti *y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_cd(x, y);
+ int result = libis_cmp_cd(x, y);
  @endcode
- @see cset_d(), cmp_cc()
+ @see libis_cset_d(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5674,18 +5730,18 @@ int cmp_rc(rmulti *x, cmulti *y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_cd(x, y);
+ int result = libis_cmp_cd(x, y);
  @endcode
- @see cset_d(), cmp_cc()
+ @see libis_cset_d(), libis_cmp_cc()
  @endif
  */
-int cmp_cd(cmulti *x, double y)
+int libis_cmp_cd(cmulti *x, double y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,x);
-  cset_d(a,y); // a=y
-  value=cmp_cc(x,a);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(x),DBL_MANT_DIG));
+  libis_cset_d(a,y); // a=y
+  value=libis_cmp_cc(x,a);
   CF(a);
   return value;
 }
@@ -5698,9 +5754,9 @@ int cmp_cd(cmulti *x, double y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_dc(x, y);
+ int result = libis_cmp_dc(x, y);
  @endcode
- @see cset_d(), cmp_cc()
+ @see libis_cset_d(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5708,18 +5764,18 @@ int cmp_cd(cmulti *x, double y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_dc(x, y);
+ int result = libis_cmp_dc(x, y);
  @endcode
- @see cset_d(), cmp_cc()
+ @see libis_cset_d(), libis_cmp_cc()
  @endif
  */
-int cmp_dc(double x, cmulti *y)
+int libis_cmp_dc(double x, cmulti *y)
 {
   int value;
   cmulti *a=NULL;
-  CAc(a,y);
-  cset_d(a,x); // a=x
-  value=cmp_cc(a,y);
+  a=libis_callocate_prec(MAX2(libis_cget_prec(y),DBL_MANT_DIG));
+  libis_cset_d(a,x); // a=x
+  value=libis_cmp_cc(a,y);
   CF(a);
   return value;
 }
@@ -5732,9 +5788,9 @@ int cmp_dc(double x, cmulti *y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_rz(x, y);
+ int result = libis_cmp_rz(x, y);
  @endcode
- @see cset_r(), cset_z(), cmp_cc()
+ @see libis_cset_r(), libis_cset_z(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5742,20 +5798,21 @@ int cmp_dc(double x, cmulti *y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_rz(x, y);
+ int result = libis_cmp_rz(x, y);
  @endcode
- @see cset_r(), cset_z(), cmp_cc()
+ @see libis_cset_r(), libis_cset_z(), libis_cmp_cc()
  @endif
  */
-int cmp_rz(rmulti *x, dcomplex y)
+int libis_cmp_rz(rmulti *x, dcomplex y)
 {
   int value;
   cmulti *a=NULL,*b=NULL;
-  CAr(a,x); CAr(b,x);
-  cset_r(a,x); // a=x
-  cset_z(b,y); // b=y
-  value=cmp_cc(a,b);
-  CF(a);
+  int prec=MAX2(libis_rget_prec(x),DBL_MANT_DIG);
+  a=libis_callocate_prec(prec); b=libis_callocate_prec(prec);
+  libis_cset_r(a,x); // a=x
+  libis_cset_z(b,y); // b=y
+  value=libis_cmp_cc(a,b);
+  CF(a); CF(b);
   return value;
 }
 
@@ -5767,9 +5824,9 @@ int cmp_rz(rmulti *x, dcomplex y)
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct. Native floating-point values use double.
  @code{.c}
- int result = cmp_zr(x, y);
+ int result = libis_cmp_zr(x, y);
  @endcode
- @see cset_z(), cset_r(), cmp_cc()
+ @see libis_cset_z(), libis_cset_r(), libis_cmp_cc()
  @else
  @brief 直交座標順なら実部と虚部、極座標順なら絶対値と偏角を順に比較。
  @param[in] x 入力値。
@@ -5777,1319 +5834,1320 @@ int cmp_rz(rmulti *x, dcomplex y)
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。 通常の浮動小数点値は double 精度。
  @code{.c}
- int result = cmp_zr(x, y);
+ int result = libis_cmp_zr(x, y);
  @endcode
- @see cset_z(), cset_r(), cmp_cc()
+ @see libis_cset_z(), libis_cset_r(), libis_cmp_cc()
  @endif
  */
-int cmp_zr(dcomplex x, rmulti *y)
+int libis_cmp_zr(dcomplex x, rmulti *y)
 {
   int value;
   cmulti *a=NULL,*b=NULL;
-  CAr(a,y); CAr(b,y);
-  cset_z(a,x); // a=x
-  cset_r(b,y); // b=y
-  value=cmp_cc(a,b);
-  CF(a);
+  int prec=MAX2(libis_rget_prec(y),DBL_MANT_DIG);
+  a=libis_callocate_prec(prec); b=libis_callocate_prec(prec);
+  libis_cset_z(a,x); // a=x
+  libis_cset_r(b,y); // b=y
+  value=libis_cmp_cc(a,b);
+  CF(a); CF(b);
   return value;
 }
 
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_cc(x, y);
+ libis_eq_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)==0)`。
+ @brief libis_cmp_cc() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_cc(x, y);
+ libis_eq_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int eq_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)==0); }
+int libis_eq_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)==0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_cz(x, y);
+ libis_eq_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)==0)`。
+ @brief libis_cmp_cz() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_cz(x, y);
+ libis_eq_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int eq_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)==0); }
+int libis_eq_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)==0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_zc(x, y);
+ libis_eq_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)==0)`。
+ @brief libis_cmp_zc() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_zc(x, y);
+ libis_eq_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int eq_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)==0); }
+int libis_eq_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)==0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_cr(x, y);
+ libis_eq_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)==0)`。
+ @brief libis_cmp_cr() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_cr(x, y);
+ libis_eq_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int eq_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)==0); }
+int libis_eq_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)==0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_rc(x, y);
+ libis_eq_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)==0)`。
+ @brief libis_cmp_rc() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_rc(x, y);
+ libis_eq_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int eq_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)==0); }
+int libis_eq_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)==0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_cd(x, y);
+ libis_eq_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)==0)`。
+ @brief libis_cmp_cd() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_cd(x, y);
+ libis_eq_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int eq_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)==0); }
+int libis_eq_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)==0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_dc(x, y);
+ libis_eq_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)==0)`。
+ @brief libis_cmp_dc() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_dc(x, y);
+ libis_eq_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int eq_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)==0); }
+int libis_eq_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)==0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_rz(x, y);
+ libis_eq_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)==0)`。
+ @brief libis_cmp_rz() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_rz(x, y);
+ libis_eq_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int eq_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)==0); }
+int libis_eq_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)==0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)==0)`.
+ @brief Test `x == y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_zr(x, y);
+ libis_eq_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)==0)`。
+ @brief libis_cmp_zr() により `x == y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_zr(x, y);
+ libis_eq_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int eq_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)==0); }
+int libis_eq_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)==0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_cc(x, y);
+ libis_ne_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)!=0)`。
+ @brief libis_cmp_cc() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_cc(x, y);
+ libis_ne_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int ne_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)!=0); }
+int libis_ne_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)!=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_cz(x, y);
+ libis_ne_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)!=0)`。
+ @brief libis_cmp_cz() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_cz(x, y);
+ libis_ne_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int ne_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)!=0); }
+int libis_ne_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)!=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_zc(x, y);
+ libis_ne_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)!=0)`。
+ @brief libis_cmp_zc() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_zc(x, y);
+ libis_ne_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int ne_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)!=0); }
+int libis_ne_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)!=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_cr(x, y);
+ libis_ne_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)!=0)`。
+ @brief libis_cmp_cr() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_cr(x, y);
+ libis_ne_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int ne_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)!=0); }
+int libis_ne_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)!=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_rc(x, y);
+ libis_ne_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)!=0)`。
+ @brief libis_cmp_rc() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_rc(x, y);
+ libis_ne_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int ne_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)!=0); }
+int libis_ne_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)!=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_cd(x, y);
+ libis_ne_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)!=0)`。
+ @brief libis_cmp_cd() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_cd(x, y);
+ libis_ne_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int ne_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)!=0); }
+int libis_ne_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)!=0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_dc(x, y);
+ libis_ne_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)!=0)`。
+ @brief libis_cmp_dc() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_dc(x, y);
+ libis_ne_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int ne_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)!=0); }
+int libis_ne_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)!=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_rz(x, y);
+ libis_ne_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)!=0)`。
+ @brief libis_cmp_rz() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_rz(x, y);
+ libis_ne_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int ne_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)!=0); }
+int libis_ne_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)!=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)!=0)`.
+ @brief Test `x != y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ne_zr(x, y);
+ libis_ne_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)!=0)`。
+ @brief libis_cmp_zr() により `x != y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ne_zr(x, y);
+ libis_ne_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int ne_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)!=0); }
+int libis_ne_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)!=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_cc(x, y);
+ libis_gt_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)>0)`。
+ @brief libis_cmp_cc() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_cc(x, y);
+ libis_gt_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int gt_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)>0); }
+int libis_gt_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)>0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_cz(x, y);
+ libis_gt_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)>0)`。
+ @brief libis_cmp_cz() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_cz(x, y);
+ libis_gt_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int gt_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)>0); }
+int libis_gt_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)>0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_zc(x, y);
+ libis_gt_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)>0)`。
+ @brief libis_cmp_zc() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_zc(x, y);
+ libis_gt_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int gt_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)>0); }
+int libis_gt_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)>0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_cr(x, y);
+ libis_gt_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)>0)`。
+ @brief libis_cmp_cr() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_cr(x, y);
+ libis_gt_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int gt_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)>0); }
+int libis_gt_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)>0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_rc(x, y);
+ libis_gt_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)>0)`。
+ @brief libis_cmp_rc() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_rc(x, y);
+ libis_gt_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int gt_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)>0); }
+int libis_gt_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)>0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_cd(x, y);
+ libis_gt_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)>0)`。
+ @brief libis_cmp_cd() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_cd(x, y);
+ libis_gt_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int gt_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)>0); }
+int libis_gt_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)>0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_dc(x, y);
+ libis_gt_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)>0)`。
+ @brief libis_cmp_dc() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_dc(x, y);
+ libis_gt_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int gt_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)>0); }
+int libis_gt_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)>0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_rz(x, y);
+ libis_gt_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)>0)`。
+ @brief libis_cmp_rz() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_rz(x, y);
+ libis_gt_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int gt_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)>0); }
+int libis_gt_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)>0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)>0)`.
+ @brief Test `x > y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_zr(x, y);
+ libis_gt_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)>0)`。
+ @brief libis_cmp_zr() により `x > y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_zr(x, y);
+ libis_gt_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int gt_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)>0); }
+int libis_gt_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)>0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_cc(x, y);
+ libis_ge_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)>=0)`。
+ @brief libis_cmp_cc() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_cc(x, y);
+ libis_ge_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int ge_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)>=0); }
+int libis_ge_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)>=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_cz(x, y);
+ libis_ge_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)>=0)`。
+ @brief libis_cmp_cz() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_cz(x, y);
+ libis_ge_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int ge_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)>=0); }
+int libis_ge_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)>=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_zc(x, y);
+ libis_ge_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)>=0)`。
+ @brief libis_cmp_zc() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_zc(x, y);
+ libis_ge_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int ge_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)>=0); }
+int libis_ge_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)>=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_cr(x, y);
+ libis_ge_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)>=0)`。
+ @brief libis_cmp_cr() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_cr(x, y);
+ libis_ge_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int ge_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)>=0); }
+int libis_ge_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)>=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_rc(x, y);
+ libis_ge_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)>=0)`。
+ @brief libis_cmp_rc() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_rc(x, y);
+ libis_ge_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int ge_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)>=0); }
+int libis_ge_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)>=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_cd(x, y);
+ libis_ge_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)>=0)`。
+ @brief libis_cmp_cd() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_cd(x, y);
+ libis_ge_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int ge_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)>=0); }
+int libis_ge_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)>=0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_dc(x, y);
+ libis_ge_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)>=0)`。
+ @brief libis_cmp_dc() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_dc(x, y);
+ libis_ge_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int ge_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)>=0); }
+int libis_ge_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)>=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_rz(x, y);
+ libis_ge_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)>=0)`。
+ @brief libis_cmp_rz() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_rz(x, y);
+ libis_ge_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int ge_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)>=0); }
+int libis_ge_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)>=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)>=0)`.
+ @brief Test `x >= y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_zr(x, y);
+ libis_ge_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)>=0)`。
+ @brief libis_cmp_zr() により `x >= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_zr(x, y);
+ libis_ge_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int ge_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)>=0); }
+int libis_ge_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)>=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_cc(x, y);
+ libis_lt_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)<0)`。
+ @brief libis_cmp_cc() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_cc(x, y);
+ libis_lt_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int lt_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)<0); }
+int libis_lt_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)<0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_cz(x, y);
+ libis_lt_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)<0)`。
+ @brief libis_cmp_cz() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_cz(x, y);
+ libis_lt_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int lt_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)<0); }
+int libis_lt_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)<0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_zc(x, y);
+ libis_lt_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)<0)`。
+ @brief libis_cmp_zc() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_zc(x, y);
+ libis_lt_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int lt_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)<0); }
+int libis_lt_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)<0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_cr(x, y);
+ libis_lt_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)<0)`。
+ @brief libis_cmp_cr() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_cr(x, y);
+ libis_lt_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int lt_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)<0); }
+int libis_lt_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)<0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_rc(x, y);
+ libis_lt_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)<0)`。
+ @brief libis_cmp_rc() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_rc(x, y);
+ libis_lt_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int lt_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)<0); }
+int libis_lt_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)<0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_cd(x, y);
+ libis_lt_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)<0)`。
+ @brief libis_cmp_cd() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_cd(x, y);
+ libis_lt_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int lt_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)<0); }
+int libis_lt_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)<0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_dc(x, y);
+ libis_lt_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)<0)`。
+ @brief libis_cmp_dc() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_dc(x, y);
+ libis_lt_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int lt_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)<0); }
+int libis_lt_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)<0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_rz(x, y);
+ libis_lt_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)<0)`。
+ @brief libis_cmp_rz() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_rz(x, y);
+ libis_lt_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int lt_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)<0); }
+int libis_lt_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)<0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)<0)`.
+ @brief Test `x < y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_zr(x, y);
+ libis_lt_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)<0)`。
+ @brief libis_cmp_zr() により `x < y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_zr(x, y);
+ libis_lt_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int lt_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)<0); }
+int libis_lt_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)<0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_cc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_cc(x, y);
+ libis_le_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @else
- @brief 判定式は `(!cis_nan(x)&&!cis_nan(y)&&cmp_cc(x,y)<=0)`。
+ @brief libis_cmp_cc() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_cc(x, y);
+ libis_le_cc(x, y);
  @endcode
- @see cmp_cc()
+ @see libis_cmp_cc()
  @endif
  */
-int le_cc(cmulti *x, cmulti *y)    { return (!cis_nan(x) && !cis_nan(y) && cmp_cc(x,y)<=0); }
+int libis_le_cc(cmulti *x, cmulti *y)    { return (!libis_cis_nan(x) && !libis_cis_nan(y) && libis_cmp_cc(x,y)<=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_cz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_cz(x, y);
+ libis_le_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @else
- @brief 判定式は `(!cis_nan(x)&&!zis_nan(y)&&cmp_cz(x,y)<=0)`。
+ @brief libis_cmp_cz() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_cz(x, y);
+ libis_le_cz(x, y);
  @endcode
- @see cmp_cz()
+ @see libis_cmp_cz()
  @endif
  */
-int le_cz(cmulti *x, dcomplex y)   { return (!cis_nan(x) && !zis_nan(y) && cmp_cz(x,y)<=0); }
+int libis_le_cz(cmulti *x, dcomplex y)   { return (!libis_cis_nan(x) && !libis_zis_nan(y) && libis_cmp_cz(x,y)<=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_zc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_zc(x, y);
+ libis_le_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @else
- @brief 判定式は `(!zis_nan(x)&&!cis_nan(y)&&cmp_zc(x,y)<=0)`。
+ @brief libis_cmp_zc() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_zc(x, y);
+ libis_le_zc(x, y);
  @endcode
- @see cmp_zc()
+ @see libis_cmp_zc()
  @endif
  */
-int le_zc(dcomplex x, cmulti *y)   { return (!zis_nan(x) && !cis_nan(y) && cmp_zc(x,y)<=0); }
+int libis_le_zc(dcomplex x, cmulti *y)   { return (!libis_zis_nan(x) && !libis_cis_nan(y) && libis_cmp_zc(x,y)<=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_cr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_cr(x, y);
+ libis_le_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @else
- @brief 判定式は `(!cis_nan(x)&&!ris_nan(y)&&cmp_cr(x,y)<=0)`。
+ @brief libis_cmp_cr() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_cr(x, y);
+ libis_le_cr(x, y);
  @endcode
- @see cmp_cr()
+ @see libis_cmp_cr()
  @endif
  */
-int le_cr(cmulti *x, rmulti *y)    { return (!cis_nan(x) && !ris_nan(y) && cmp_cr(x,y)<=0); }
+int libis_le_cr(cmulti *x, rmulti *y)    { return (!libis_cis_nan(x) && !libis_ris_nan(y) && libis_cmp_cr(x,y)<=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_rc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_rc(x, y);
+ libis_le_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @else
- @brief 判定式は `(!ris_nan(x)&&!cis_nan(y)&&cmp_rc(x,y)<=0)`。
+ @brief libis_cmp_rc() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_rc(x, y);
+ libis_le_rc(x, y);
  @endcode
- @see cmp_rc()
+ @see libis_cmp_rc()
  @endif
  */
-int le_rc(rmulti *x, cmulti *y)    { return (!ris_nan(x) && !cis_nan(y) && cmp_rc(x,y)<=0); }
+int libis_le_rc(rmulti *x, cmulti *y)    { return (!libis_ris_nan(x) && !libis_cis_nan(y) && libis_cmp_rc(x,y)<=0); }
 /**
  @if en
- @brief Test `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_cd().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_cd(x, y);
+ libis_le_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @else
- @brief 判定式は `(!cis_nan(x)&&!dis_nan(y)&&cmp_cd(x,y)<=0)`。
+ @brief libis_cmp_cd() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_cd(x, y);
+ libis_le_cd(x, y);
  @endcode
- @see cmp_cd()
+ @see libis_cmp_cd()
  @endif
  */
-int le_cd(cmulti *x, double y)     { return (!cis_nan(x) && !dis_nan(y) && cmp_cd(x,y)<=0); }
+int libis_le_cd(cmulti *x, double y)     { return (!libis_cis_nan(x) && !libis_dis_nan(y) && libis_cmp_cd(x,y)<=0); }
 /**
  @if en
- @brief Test `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_dc().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_dc(x, y);
+ libis_le_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @else
- @brief 判定式は `(!dis_nan(x)&&!cis_nan(y)&&cmp_dc(x,y)<=0)`。
+ @brief libis_cmp_dc() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_dc(x, y);
+ libis_le_dc(x, y);
  @endcode
- @see cmp_dc()
+ @see libis_cmp_dc()
  @endif
  */
-int le_dc(double x, cmulti *y)     { return (!dis_nan(x) && !cis_nan(y) && cmp_dc(x,y)<=0); }
+int libis_le_dc(double x, cmulti *y)     { return (!libis_dis_nan(x) && !libis_cis_nan(y) && libis_cmp_dc(x,y)<=0); }
 /**
  @if en
- @brief Test `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_rz().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_rz(x, y);
+ libis_le_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @else
- @brief 判定式は `(!ris_nan(x)&&!zis_nan(y)&&cmp_rz(x,y)<=0)`。
+ @brief libis_cmp_rz() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_rz(x, y);
+ libis_le_rz(x, y);
  @endcode
- @see cmp_rz()
+ @see libis_cmp_rz()
  @endif
  */
-int le_rz(rmulti *x, dcomplex y)   { return (!ris_nan(x) && !zis_nan(y) && cmp_rz(x,y)<=0); }
+int libis_le_rz(rmulti *x, dcomplex y)   { return (!libis_ris_nan(x) && !libis_zis_nan(y) && libis_cmp_rz(x,y)<=0); }
 /**
  @if en
- @brief Test `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)<=0)`.
+ @brief Test `x <= y` using libis_cmp_zr().
  @param[in] x Left operand.
  @param[in] y Right operand.
- @return 1 when true, 0 otherwise.
- @details ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @return 1 if the comparison holds, 0 otherwise. Any NaN input gives 0.
+ @details libis_ccmp_get_type() selects real then imaginary (zero) or magnitude then angle (nonzero). Conversion and polar coordinates may round. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_zr(x, y);
+ libis_le_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @else
- @brief 判定式は `(!zis_nan(x)&&!ris_nan(y)&&cmp_zr(x,y)<=0)`。
+ @brief libis_cmp_zr() により `x <= y` を判定する。
  @param[in] x 左辺。
  @param[in] y 右辺。
- @return 真なら 1、偽なら 0。
- @details ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @return 条件を満たせば 1、それ以外は 0。入力に NaN が含まれる場合は 0。
+ @details libis_ccmp_get_type() がゼロなら実部、虚部の順、非ゼロなら絶対値、偏角の順で比較する。型変換や極座標計算には丸めが生じ得る。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_zr(x, y);
+ libis_le_zr(x, y);
  @endcode
- @see cmp_zr()
+ @see libis_cmp_zr()
  @endif
  */
-int le_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_zr(x,y)<=0); }
+int libis_le_zr(dcomplex x, rmulti *y)   { return (!libis_zis_nan(x) && !libis_ris_nan(y) && libis_cmp_zr(x,y)<=0); }
 
 /**
  @if en
@@ -7099,9 +7157,9 @@ int le_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_z
  @return Sign of the comparison for ordered inputs.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cmp_abs_cc(x, y);
+ int result = libis_cmp_abs_cc(x, y);
  @endcode
- @see rabs2_c(), cmp_rr()
+ @see libis_rabs2_c(), libis_cmp_rr()
  @else
  @brief 三方向比較 `|x| vs |y|`。
  @param[in] x 入力値。
@@ -7109,263 +7167,264 @@ int le_zr(dcomplex x, rmulti *y)   { return (!zis_nan(x) && !ris_nan(y) && cmp_z
  @return 順序が定まるとき、比較の結果を符号で返す。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cmp_abs_cc(x, y);
+ int result = libis_cmp_abs_cc(x, y);
  @endcode
- @see rabs2_c(), cmp_rr()
+ @see libis_rabs2_c(), libis_cmp_rr()
  @endif
  */
-int cmp_abs_cc(cmulti *x, cmulti *y)
+int libis_cmp_abs_cc(cmulti *x, cmulti *y)
 {
-  int value;  
+  int value;
+  int p=MAX2(libis_cget_prec(x),libis_cget_prec(y));
   rmulti *ax=NULL,*ay=NULL;
-  RAc(ax,x); RAc(ay,y);
-  rabs2_c(ax,x); // ax=abs(x)
-  rabs2_c(ay,y); // ay=abs(y)
-  value=cmp_rr(ax,ay);
+  ax=libis_rallocate_prec(p); ay=libis_rallocate_prec(p);
+  libis_rabs2_c(ax,x); // ax=abs(x)^2
+  libis_rabs2_c(ay,y); // ay=abs(y)^2
+  value=libis_cmp_rr(ax,ay);
   RF(ax); RF(ay);  
   return value;
 }
 
 /**
  @if en
- @brief Test `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)==0`.
+ @brief Test `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)==0`.
  @param[in] x Left operand.
  @param[in] y Right operand.
  @return 1 when true, 0 otherwise.
- @details Compare squared magnitudes at the respective operand precisions. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @details Compare squared magnitudes at the maximum precision of all four components. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- eq_abs_cc(x, y);
+ libis_eq_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @else
- @brief 判定式は `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)==0`。
+ @brief 判定式は `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)==0`。
  @param[in] x 左辺。
  @param[in] y 右辺。
  @return 真なら 1、偽なら 0。
- @details 各入力の精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @details 入力の全4成分の最大精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- eq_abs_cc(x, y);
+ libis_eq_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @endif
  */
-int eq_abs_cc(cmulti *x, cmulti *y) { return cis_number(x) && cis_number(y) && cmp_abs_cc(x,y)==0; }
+int libis_eq_abs_cc(cmulti *x, cmulti *y) { return libis_cis_number(x) && libis_cis_number(y) && libis_cmp_abs_cc(x,y)==0; }
 /**
  @if en
- @brief Test `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)>0`.
+ @brief Test `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)>0`.
  @param[in] x Left operand.
  @param[in] y Right operand.
  @return 1 when true, 0 otherwise.
- @details Compare squared magnitudes at the respective operand precisions. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @details Compare squared magnitudes at the maximum precision of all four components. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- gt_abs_cc(x, y);
+ libis_gt_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @else
- @brief 判定式は `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)>0`。
+ @brief 判定式は `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)>0`。
  @param[in] x 左辺。
  @param[in] y 右辺。
  @return 真なら 1、偽なら 0。
- @details 各入力の精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @details 入力の全4成分の最大精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- gt_abs_cc(x, y);
+ libis_gt_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @endif
  */
-int gt_abs_cc(cmulti *x, cmulti *y) { return cis_number(x) && cis_number(y) && cmp_abs_cc(x,y)>0;  }
+int libis_gt_abs_cc(cmulti *x, cmulti *y) { return libis_cis_number(x) && libis_cis_number(y) && libis_cmp_abs_cc(x,y)>0;  }
 /**
  @if en
- @brief Test `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)>=0`.
+ @brief Test `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)>=0`.
  @param[in] x Left operand.
  @param[in] y Right operand.
  @return 1 when true, 0 otherwise.
- @details Compare squared magnitudes at the respective operand precisions. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @details Compare squared magnitudes at the maximum precision of all four components. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- ge_abs_cc(x, y);
+ libis_ge_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @else
- @brief 判定式は `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)>=0`。
+ @brief 判定式は `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)>=0`。
  @param[in] x 左辺。
  @param[in] y 右辺。
  @return 真なら 1、偽なら 0。
- @details 各入力の精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @details 入力の全4成分の最大精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- ge_abs_cc(x, y);
+ libis_ge_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @endif
  */
-int ge_abs_cc(cmulti *x, cmulti *y) { return cis_number(x) && cis_number(y) && cmp_abs_cc(x,y)>=0; }
+int libis_ge_abs_cc(cmulti *x, cmulti *y) { return libis_cis_number(x) && libis_cis_number(y) && libis_cmp_abs_cc(x,y)>=0; }
 /**
  @if en
- @brief Test `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)<0`.
+ @brief Test `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)<0`.
  @param[in] x Left operand.
  @param[in] y Right operand.
  @return 1 when true, 0 otherwise.
- @details Compare squared magnitudes at the respective operand precisions. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @details Compare squared magnitudes at the maximum precision of all four components. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- lt_abs_cc(x, y);
+ libis_lt_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @else
- @brief 判定式は `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)<0`。
+ @brief 判定式は `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)<0`。
  @param[in] x 左辺。
  @param[in] y 右辺。
  @return 真なら 1、偽なら 0。
- @details 各入力の精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @details 入力の全4成分の最大精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- lt_abs_cc(x, y);
+ libis_lt_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @endif
  */
-int lt_abs_cc(cmulti *x, cmulti *y) { return cis_number(x) && cis_number(y) && cmp_abs_cc(x,y)<0;  }
+int libis_lt_abs_cc(cmulti *x, cmulti *y) { return libis_cis_number(x) && libis_cis_number(y) && libis_cmp_abs_cc(x,y)<0;  }
 /**
  @if en
- @brief Test `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)<=0`.
+ @brief Test `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)<=0`.
  @param[in] x Left operand.
  @param[in] y Right operand.
  @return 1 when true, 0 otherwise.
- @details Compare squared magnitudes at the respective operand precisions. Inputs are borrowed and may coincide. Supply valid initialized objects.
+ @details Compare squared magnitudes at the maximum precision of all four components. Inputs are borrowed and may coincide. Supply valid initialized objects.
  @code{.c}
- le_abs_cc(x, y);
+ libis_le_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @else
- @brief 判定式は `cis_number(x)&&cis_number(y)&&cmp_abs_cc(x,y)<=0`。
+ @brief 判定式は `libis_cis_number(x)&&libis_cis_number(y)&&libis_cmp_abs_cc(x,y)<=0`。
  @param[in] x 左辺。
  @param[in] y 右辺。
  @return 真なら 1、偽なら 0。
- @details 各入力の精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
+ @details 入力の全4成分の最大精度で絶対値の二乗を求めて比較する。 入力は呼出側所有で同一の値を参照可。初期化済みの有効な値を渡す。
  @code{.c}
- le_abs_cc(x, y);
+ libis_le_abs_cc(x, y);
  @endcode
- @see cmp_abs_cc()
+ @see libis_cmp_abs_cc()
  @endif
  */
-int le_abs_cc(cmulti *x, cmulti *y) { return cis_number(x) && cis_number(y) && cmp_abs_cc(x,y)<=0; }
+int libis_le_abs_cc(cmulti *x, cmulti *y) { return libis_cis_number(x) && libis_cis_number(y) && libis_cmp_abs_cc(x,y)<=0; }
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&cis_number(y)&&eq_rr(C_R(x),C_R(y))&&eq_rr(C_I(x),C_I(y))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_cis_number(y)&&libis_eq_rr(C_R(x),C_R(y))&&libis_eq_rr(C_I(x),C_I(y))`.
  @param[in] x Input value.
  @param[in] y Operand y.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = ceq_cc(x, y);
+ int result = libis_ceq_cc(x, y);
  @endcode
- @see cis_number(), eq_rr()
+ @see libis_cis_number(), libis_eq_rr()
  @else
- @brief 条件判定 `cis_number(x)&&cis_number(y)&&eq_rr(C_R(x),C_R(y))&&eq_rr(C_I(x),C_I(y))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_cis_number(y)&&libis_eq_rr(C_R(x),C_R(y))&&libis_eq_rr(C_I(x),C_I(y))`。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = ceq_cc(x, y);
+ int result = libis_ceq_cc(x, y);
  @endcode
- @see cis_number(), eq_rr()
+ @see libis_cis_number(), libis_eq_rr()
  @endif
  */
-int ceq_cc(cmulti *x, cmulti *y){ return cis_number(x) && cis_number(y) && eq_rr(C_R(x),C_R(y)) && eq_rr(C_I(x),C_I(y)); }
+int libis_ceq_cc(cmulti *x, cmulti *y){ return libis_cis_number(x) && libis_cis_number(y) && libis_eq_rr(C_R(x),C_R(y)) && libis_eq_rr(C_I(x),C_I(y)); }
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&cis_number(y)&&gt_rr(C_R(x),C_R(y))&&gt_rr(C_I(x),C_I(y))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_cis_number(y)&&libis_gt_rr(C_R(x),C_R(y))&&libis_gt_rr(C_I(x),C_I(y))`.
  @param[in] x Input value.
  @param[in] y Operand y.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cgt_cc(x, y);
+ int result = libis_cgt_cc(x, y);
  @endcode
- @see cis_number(), gt_rr()
+ @see libis_cis_number(), libis_gt_rr()
  @else
- @brief 条件判定 `cis_number(x)&&cis_number(y)&&gt_rr(C_R(x),C_R(y))&&gt_rr(C_I(x),C_I(y))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_cis_number(y)&&libis_gt_rr(C_R(x),C_R(y))&&libis_gt_rr(C_I(x),C_I(y))`。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cgt_cc(x, y);
+ int result = libis_cgt_cc(x, y);
  @endcode
- @see cis_number(), gt_rr()
+ @see libis_cis_number(), libis_gt_rr()
  @endif
  */
-int cgt_cc(cmulti *x, cmulti *y){ return cis_number(x) && cis_number(y) && gt_rr(C_R(x),C_R(y)) && gt_rr(C_I(x),C_I(y)); }
+int libis_cgt_cc(cmulti *x, cmulti *y){ return libis_cis_number(x) && libis_cis_number(y) && libis_gt_rr(C_R(x),C_R(y)) && libis_gt_rr(C_I(x),C_I(y)); }
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&cis_number(y)&&ge_rr(C_R(x),C_R(y))&&ge_rr(C_I(x),C_I(y))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_cis_number(y)&&libis_ge_rr(C_R(x),C_R(y))&&libis_ge_rr(C_I(x),C_I(y))`.
  @param[in] x Input value.
  @param[in] y Operand y.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cge_cc(x, y);
+ int result = libis_cge_cc(x, y);
  @endcode
- @see cis_number(), ge_rr()
+ @see libis_cis_number(), libis_ge_rr()
  @else
- @brief 条件判定 `cis_number(x)&&cis_number(y)&&ge_rr(C_R(x),C_R(y))&&ge_rr(C_I(x),C_I(y))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_cis_number(y)&&libis_ge_rr(C_R(x),C_R(y))&&libis_ge_rr(C_I(x),C_I(y))`。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cge_cc(x, y);
+ int result = libis_cge_cc(x, y);
  @endcode
- @see cis_number(), ge_rr()
+ @see libis_cis_number(), libis_ge_rr()
  @endif
  */
-int cge_cc(cmulti *x, cmulti *y){ return cis_number(x) && cis_number(y) && ge_rr(C_R(x),C_R(y)) && ge_rr(C_I(x),C_I(y)); }
+int libis_cge_cc(cmulti *x, cmulti *y){ return libis_cis_number(x) && libis_cis_number(y) && libis_ge_rr(C_R(x),C_R(y)) && libis_ge_rr(C_I(x),C_I(y)); }
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&cis_number(y)&&lt_rr(C_R(x),C_R(y))&&lt_rr(C_I(x),C_I(y))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_cis_number(y)&&libis_lt_rr(C_R(x),C_R(y))&&libis_lt_rr(C_I(x),C_I(y))`.
  @param[in] x Input value.
  @param[in] y Operand y.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = clt_cc(x, y);
+ int result = libis_clt_cc(x, y);
  @endcode
- @see cis_number(), lt_rr()
+ @see libis_cis_number(), libis_lt_rr()
  @else
- @brief 条件判定 `cis_number(x)&&cis_number(y)&&lt_rr(C_R(x),C_R(y))&&lt_rr(C_I(x),C_I(y))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_cis_number(y)&&libis_lt_rr(C_R(x),C_R(y))&&libis_lt_rr(C_I(x),C_I(y))`。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = clt_cc(x, y);
+ int result = libis_clt_cc(x, y);
  @endcode
- @see cis_number(), lt_rr()
+ @see libis_cis_number(), libis_lt_rr()
  @endif
  */
-int clt_cc(cmulti *x, cmulti *y){ return cis_number(x) && cis_number(y) && lt_rr(C_R(x),C_R(y)) && lt_rr(C_I(x),C_I(y)); }
+int libis_clt_cc(cmulti *x, cmulti *y){ return libis_cis_number(x) && libis_cis_number(y) && libis_lt_rr(C_R(x),C_R(y)) && libis_lt_rr(C_I(x),C_I(y)); }
 /**
  @if en
- @brief Evaluate the predicate `cis_number(x)&&cis_number(y)&&le_rr(C_R(x),C_R(y))&&le_rr(C_I(x),C_I(y))`.
+ @brief Evaluate the predicate `libis_cis_number(x)&&libis_cis_number(y)&&libis_le_rr(C_R(x),C_R(y))&&libis_le_rr(C_I(x),C_I(y))`.
  @param[in] x Input value.
  @param[in] y Operand y.
  @return Nonzero if true, zero if false.
  @details Use caller-owned initialized objects. Keep writable storage distinct.
  @code{.c}
- int result = cle_cc(x, y);
+ int result = libis_cle_cc(x, y);
  @endcode
- @see cis_number(), le_rr()
+ @see libis_cis_number(), libis_le_rr()
  @else
- @brief 条件判定 `cis_number(x)&&cis_number(y)&&le_rr(C_R(x),C_R(y))&&le_rr(C_I(x),C_I(y))`。
+ @brief 条件判定 `libis_cis_number(x)&&libis_cis_number(y)&&libis_le_rr(C_R(x),C_R(y))&&libis_le_rr(C_I(x),C_I(y))`。
  @param[in] x 入力値。
  @param[in] y 被演算数 y。
  @return 真なら非ゼロ、偽なら 0。
  @details 呼出側所有の初期化済み領域を使い、書き込み先は他の領域と分ける。
  @code{.c}
- int result = cle_cc(x, y);
+ int result = libis_cle_cc(x, y);
  @endcode
- @see cis_number(), le_rr()
+ @see libis_cis_number(), libis_le_rr()
  @endif
  */
-int cle_cc(cmulti *x, cmulti *y){ return cis_number(x) && cis_number(y) && le_rr(C_R(x),C_R(y)) && le_rr(C_I(x),C_I(y)); }
+int libis_cle_cc(cmulti *x, cmulti *y){ return libis_cis_number(x) && libis_cis_number(y) && libis_le_rr(C_R(x),C_R(y)) && libis_le_rr(C_I(x),C_I(y)); }
 
 /** @} */
 

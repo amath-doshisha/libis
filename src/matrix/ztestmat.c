@@ -12,39 +12,40 @@
 /**
  @if en
  @brief Construct a Toeplitz matrix.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Number of rows.
+ @param[in] n Number of columns.
  @param[out] A Result storage for A.
  @param[in] LDA Leading dimension in elements.
- @param[in] k Input k.
- @param[in] a Input a.
- @param[in] offset Input offset.
+ @param[in] k Number of diagonal values.
+ @param[in] a Array of k diagonal values.
+ @param[in] offset For 0 ≤ t < k, put a[t] on diagonal j−i = t−offset. Ignore diagonals outside A and leave all unspecified entries zero.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- zmat_toeplitz(m, n, A, LDA, k, a, offset);
+ libis_zmat_toeplitz(m, n, A, LDA, k, a, offset);
  @endcode
- @see zmat_set_zeros(), zmat_diag_set_scalar_d()
+ @see libis_zmat_set_zeros(), libis_zmat_set_diag_d()
  @else
  @brief テプリッツ行列の生成。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m 行数。
+ @param[in] n 列数。
  @param[out] A 結果 A の格納先。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] k 入力 k。
- @param[in] a 入力 a。
- @param[in] offset 入力 offset。
+ @param[in] k 指定する対角の本数。
+ @param[in] a 各対角の値を並べた長さ k の配列。
+ @param[in] offset 0 ≤ t < k のとき、j−i = t−offset の対角に a[t] を入れる。行列の外の対角は無視し、指定のない要素は 0 とする。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- zmat_toeplitz(m, n, A, LDA, k, a, offset);
+ libis_zmat_toeplitz(m, n, A, LDA, k, a, offset);
  @endcode
- @see zmat_set_zeros(), zmat_diag_set_scalar_d()
+ @see libis_zmat_set_zeros(), libis_zmat_set_diag_d()
  @endif
  */
-void zmat_toeplitz(int m, int n, dcomplex *A, int LDA, int k, double *a, int offset)
+void libis_zmat_toeplitz(int m, int n, dcomplex *A, int LDA, int k, double *a, int offset)
 {
   int i;
-  zmat_set_zeros(m,n,A,LDA);
+  libis_zmat_set_zeros(m,n,A,LDA);
   for(i=0; i<k; i++){
-    zmat_diag_set_scalar_d(m,n,A,LDA,a[i],i-offset);
+    long long d=(long long)i-offset;
+    if(d>-(long long)m && d<n) libis_zmat_set_diag_d(m,n,A,LDA,a[i],(int)d);
   }
 }

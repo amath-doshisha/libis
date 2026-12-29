@@ -57,8 +57,8 @@ static int check_single_open(void)
   const char *path="one-open-%s%%.bin";
   double d=5;
   dcomplex z={5,7};
-  rmulti *r=rallocate_prec(65);
-  rset_d(r,5);
+  rmulti *r=libis_rallocate_prec(65);
+  libis_rset_d(r,5);
   const void *values[]={&d,&z,&r};
   int routes=0;
   single_open=1;
@@ -74,15 +74,15 @@ static int check_single_open(void)
         opens=0;
         if(injected_load(path,*targets,matrix,&m,&n,&out) ||
            opens!=1 || !out || m!=1 || n!=1) return 2;
-        if(*targets=='c') cvec_free(1,out);
-        else if(*targets=='r') rvec_free(1,out);
+        if(*targets=='c') libis_cvec_free(1,out);
+        else if(*targets=='r') libis_rvec_free(1,out);
         else free(out);
         routes++;
       }
     }
   }
   single_open=0;
-  rmfree(r);
+  libis_rmfree(r);
   return remove(path)!=0 || routes!=11;
 }
 
@@ -98,10 +98,10 @@ int main(void)
     remaining=i;
     if(injected_load(path,'c',0,&m,&n,&out)!=2 || out || m || n) return 2;
   }
-  rmulti *r=rallocate_prec(128);
-  cmulti *z=callocate_prec(128);
-  rset_d(r,2);
-  cset_dd(z,1,-2);
+  rmulti *r=libis_rallocate_prec(128);
+  cmulti *z=libis_callocate_prec(128);
+  libis_rset_d(r,2);
+  libis_cset_dd(z,1,-2);
   mpfr_set_zero(C_I(z),-1);
   dcomplex d[]={{1,2},{3,4}};
   rmulti *rv[]={r,r};
@@ -141,7 +141,7 @@ int main(void)
   stream_error=1;
   FILE *f=tmpfile();
   if(!f || !injected_write(f,r) || fclose(f)) return 8;
-  rmfree(r);
-  cmfree(z);
+  libis_rmfree(r);
+  libis_cmfree(z);
   return remove(path)!=0;
 }

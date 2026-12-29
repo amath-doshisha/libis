@@ -1,5 +1,6 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include<limits.h>
 #include<stdio.h>
 #include<stdlib.h>
 #include<math.h>
@@ -20,75 +21,75 @@
 /**
  @if en
  @brief Compute the two eigenvalues in a two-by-two dqds step.
- @param[out] lambda1 Upper result bounds.
- @param[out] lambda2 Result storage for lambda2.
- @param[in] x1 Input x1.
- @param[in] x2 Input x2.
- @param[in] x3 Input x3.
+ @param[out] lambda1 Larger eigenvalue.
+ @param[out] lambda2 Smaller eigenvalue.
+ @param[in] x1 Nonnegative qd entry q[0].
+ @param[in] x2 Nonnegative qd entry q[1].
+ @param[in] x3 Nonnegative qd entry e[0].
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- reig_sym2x2(lambda1, lambda2, x1, x2, x3);
+ libis_reig_sym2x2(lambda1, lambda2, x1, x2, x3);
  @endcode
- @see rget_prec(), rmepsilon(), rallocate_prec(), lt_rr(), rswap()
+ @see libis_rget_prec(), libis_rmepsilon(), libis_rallocate_prec(), libis_lt_rr()
  @else
  @brief dqds 法の 2 次部分問題で二つの固有値を計算。
- @param[out] lambda1 結果の上端。
- @param[out] lambda2 結果 lambda2 の格納先。
- @param[in] x1 入力 x1。
- @param[in] x2 入力 x2。
- @param[in] x3 入力 x3。
+ @param[out] lambda1 大きい方の固有値。
+ @param[out] lambda2 小さい方の固有値。
+ @param[in] x1 非負の qd 要素 q[0]。
+ @param[in] x2 非負の qd 要素 q[1]。
+ @param[in] x3 非負の qd 要素 e[0]。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- reig_sym2x2(lambda1, lambda2, x1, x2, x3);
+ libis_reig_sym2x2(lambda1, lambda2, x1, x2, x3);
  @endcode
- @see rget_prec(), rmepsilon(), rallocate_prec(), lt_rr(), rswap()
+ @see libis_rget_prec(), libis_rmepsilon(), libis_rallocate_prec(), libis_lt_rr()
  @endif
  */
-void reig_sym2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmulti *x3)
+void libis_reig_sym2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmulti *x3)
 {
   int prec;
   rmulti *eps2=NULL,*a=NULL,*s=NULL,*t=NULL;
-  prec=MAX2(rget_prec(lambda1),rget_prec(lambda2));
-  eps2=rmepsilon(2*prec); // eps2=(2^{-prec})^2
-  a=rallocate_prec(prec);
-  s=rallocate_prec(prec);
-  t=rallocate_prec(prec);
+  prec=MAX2(libis_rget_prec(lambda1),libis_rget_prec(lambda2));
+  eps2=libis_rmepsilon(2*prec); // eps2=(2^{-prec})^2
+  a=libis_rallocate_prec(prec);
+  s=libis_rallocate_prec(prec);
+  t=libis_rallocate_prec(prec);
   // swap (x1,x2) as x1>x2
-  if(lt_rr(x1,x2)){ rswap(x1,x2); }
+  if(libis_lt_rr(x1,x2)){ rmulti *tmp=x1; x1=x2; x2=tmp; }
   // x3<=eps2
-  if(le_rr(x3,eps2)){
+  if(libis_le_rr(x3,eps2)){
     // x3が十分に小さいときは対角成分を固有値とする
-    rset_r(lambda2,x2); // lambda2=x2;
-    rset_r(lambda1,x1); // lambda1=x1;
+    libis_rset_r(lambda2,x2); // lambda2=x2;
+    libis_rset_r(lambda1,x1); // lambda1=x1;
   }else{
     // t=((x1-x2)+x3)/2
-    rsub_rr(t,x1,x2); radd_rr(t,t,x3); rdiv_2exp(t,t,1);
+    libis_rsub_rr(t,x1,x2); libis_radd_rr(t,t,x3); libis_rdiv_2exp(t,t,1);
     // s=x2*(x3/t);
-    rdiv_rr(s,x3,t); rmul_rr(s,x2,s);
+    libis_rdiv_rr(s,x3,t); libis_rmul_rr(s,x2,s);
     // s<=t
-    if(le_rr(s,t)){
+    if(libis_le_rr(s,t)){
       // a=t*(1+sqrt(1+s/t))
-      rdiv_rr(a,s,t); radd_rd(a,a,1.0); rsqrt_r(a,a); radd_rd(a,a,1.0); rmul_rr(a,t,a);
+      libis_rdiv_rr(a,s,t); libis_radd_rd(a,a,1.0); libis_rsqrt_r(a,a); libis_radd_rd(a,a,1.0); libis_rmul_rr(a,t,a);
       // s=x2*x3/a=x2*x3/(t*(1+sqrt(1+s/t))
-      rmul_rr(s,x2,x3); rdiv_rr(s,s,a);
+      libis_rmul_rr(s,x2,x3); libis_rdiv_rr(s,s,a);
     }else{
       // a=t+sqrt(t*(t+s))
-      radd_rr(a,t,s); rmul_rr(a,a,t); rsqrt_r(a,a);
+      libis_radd_rr(a,t,s); libis_rmul_rr(a,a,t); libis_rsqrt_r(a,a); libis_radd_rr(a,a,t);
       // s=x2*x3/a=x2*x3/(t+sqrt(t*(t+s)))
-      rmul_rr(s,x2,x3); rdiv_rr(s,s,a);
+      libis_rmul_rr(s,x2,x3); libis_rdiv_rr(s,s,a);
     }
     // t=x1+(s+x3);
-    radd_rr(t,s,x3); radd_rr(t,t,x1);
+    libis_radd_rr(t,s,x3); libis_radd_rr(t,t,x1);
     // lambda1=t
-    rset_r(lambda1,t);
+    libis_rset_r(lambda1,t);
     // lambda2=x2*(x1/t);
-    rdiv_rr(a,x1,t); rmul_rr(a,a,x2); rset_r(lambda2,a);
+    libis_rdiv_rr(a,x1,t); libis_rmul_rr(a,a,x2); libis_rset_r(lambda2,a);
   }
   // done
-  eps2=rmfree(eps2);
-  a=rmfree(a);
-  s=rmfree(s);
-  t=rmfree(t);
+  eps2=libis_rmfree(eps2);
+  a=libis_rmfree(a);
+  s=libis_rmfree(s);
+  t=libis_rmfree(t);
 }
 
 //シフト量Δμの算出
@@ -98,63 +99,64 @@ void reig_sym2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmult
  @if en
  @brief Compute the Johnson shift for the active dqds block.
  @param[out] dmu Result storage for dmu.
- @param[in] m0 Input m0.
- @param[in] k Input k.
- @param[in] m Dimension m.
+ @param[in] m0 Original order, with 0 ≤ k < m ≤ m0.
+ @param[in] k First active index.
+ @param[in] m Exclusive upper index.
  @param[in] q Input q.
  @param[in] e Input e.
- @param[out] W Result storage for W.
+ @param[out] W Workspace of length m0. Only positions k through m−1 are written.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- reig_Johnson_shift(dmu, m0, k, m, q, e, W);
+ libis_reig_johnson_shift(dmu, m0, k, m, q, e, W);
  @endcode
- @see rget_prec(), rallocate_prec(), rsqrt_r(), rdiv_rd(), radd_rr()
+ @see libis_rget_prec(), libis_rallocate_prec(), libis_rsqrt_r(), libis_rdiv_rd(), libis_radd_rr()
  @else
  @brief dqds 法の対象ブロックで Johnson シフトを計算。
  @param[out] dmu 結果 dmu の格納先。
- @param[in] m0 入力 m0。
- @param[in] k 入力 k。
- @param[in] m 寸法 m。
+ @param[in] m0 元の次数。0 ≤ k < m ≤ m0 とする。
+ @param[in] k 対象区間の先頭添字。
+ @param[in] m 対象区間の末尾添字の次の値。
  @param[in] q 入力 q。
  @param[in] e 入力 e。
- @param[out] W 結果 W の格納先。
+ @param[out] W 長さ m0 の作業領域。添字 k から m−1 に書き込む。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- reig_Johnson_shift(dmu, m0, k, m, q, e, W);
+ libis_reig_johnson_shift(dmu, m0, k, m, q, e, W);
  @endcode
- @see rget_prec(), rallocate_prec(), rsqrt_r(), rdiv_rd(), radd_rr()
+ @see libis_rget_prec(), libis_rallocate_prec(), libis_rsqrt_r(), libis_rdiv_rd(), libis_radd_rr()
  @endif
  */
-void reig_Johnson_shift(rmulti *dmu, int m0, int k, int m, rmulti **q, rmulti **e, rmulti **W)
+void libis_reig_johnson_shift(rmulti *dmu, int m0, int k, int m, rmulti **q, rmulti **e, rmulti **W)
 {
   int prec,i;
   rmulti *a=NULL,*b=NULL;
-  prec=rget_prec(dmu);
-  a=rallocate_prec(prec);
-  b=rallocate_prec(prec);
+  prec=libis_rget_prec(dmu);
+  a=libis_rallocate_prec(prec);
+  b=libis_rallocate_prec(prec);
   // compute
   for(i=k ; i<=m-1; i++){
-    if(i==0){
+    if(m0==1){ libis_rset_zero(a); }
+    else if(i==0){
       // a=(0+sqrt(e[i]))/2
-      rsqrt_r(a,e[i]); rdiv_rd(a,a,2);
+      libis_rsqrt_r(a,e[i]); libis_rdiv_rd(a,a,2);
     }else if(i==m0-1){
       // a=(sqrt(e[i-1])+0)/2
-      rsqrt_r(a,e[i-1]); rdiv_rd(a,a,2);
+      libis_rsqrt_r(a,e[i-1]); libis_rdiv_rd(a,a,2);
     }else{
       // a=(sqrt(e[i-1])+sqrt(e[i]))/2
-      rsqrt_r(a,e[i-1]); rsqrt_r(b,e[i]); radd_rr(a,a,b); rdiv_rd(a,a,2);
+      libis_rsqrt_r(a,e[i-1]); libis_rsqrt_r(b,e[i]); libis_radd_rr(a,a,b); libis_rdiv_rd(a,a,2);
     }
     // b=sqrt(q[i])
-    rsqrt_r(b,q[i]);
+    libis_rsqrt_r(b,q[i]);
     // W[i]=b-a=sqrt(q[i])-(sqrt(e[i-1])+sqrt(e[i]))/2;
-    rsub_rr(W[i],b,a);
+    libis_rsub_rr(W[i],b,a);
   }
-  rmin_rvec(dmu,m-k,&W[k]);          // dmu=min(W(k:m))
-  if(le_rd(dmu,0)){ rset_d(dmu,0);}  // dmu=max(dmu,0)
-  rmul_rr(dmu,dmu,dmu);              // dmu=dmu^2
+  libis_rmin_rvec(dmu,m-k,&W[k]);          // dmu=min(W(k:m))
+  if(libis_le_rd(dmu,0)){ libis_rset_d(dmu,0);}  // dmu=max(dmu,0)
+  libis_rmul_rr(dmu,dmu,dmu);              // dmu=dmu^2
   // done
-  a=rmfree(a);
-  b=rmfree(b);
+  a=libis_rmfree(a);
+  b=libis_rmfree(b);
 }
 
 
@@ -168,32 +170,32 @@ void reig_Johnson_shift(rmulti *dmu, int m0, int k, int m, rmulti **q, rmulti **
  */
 /**
  @if en
- @brief Apply shifted differential qd iteration to the supplied factors.
+ @brief Compute eigenvalues of a symmetric positive definite tridiagonal matrix by shifted dqds iteration.
  @param[in] m Dimension m.
- @param[out] lambda Result storage for lambda.
- @param[in] b Input b.
- @param[in] a Input a.
+ @param[out] lambda m eigenvalues in deflation-dependent order. Unresolved entries remain NaN at the iteration limit.
+ @param[in,out] b Diagonal (m entries), scaled in place.
+ @param[in,out] a Off-diagonal (m−1 entries), scaled and squared in place. Pass copies to preserve inputs.
  @param[in] debug Diagnostic verbosity.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- reig_dqds(m, lambda, b, a, debug);
+ libis_reig_dqds(m, lambda, b, a, debug);
  @endcode
- @see rvec_get_prec_max(), rallocate_prec(), rmepsilon(), rmax_abs_rvec(), rmax2_rr()
+ @see libis_rvec_get_prec_max(), libis_rallocate_prec(), libis_rmepsilon(), libis_rmax_abs_rvec(), libis_rmax2_rr()
  @else
- @brief 入力因子にシフト付き差分 qd 反復を適用。
+ @brief シフト付き dqds 反復で正定値対称三重対角行列の固有値を求める。
  @param[in] m 寸法 m。
- @param[out] lambda 結果 lambda の格納先。
- @param[in] b 入力 b。
- @param[in] a 入力 a。
+ @param[out] lambda 減次順に依存する固有値 m 個。反復上限に達したとき未確定の要素は NaN。
+ @param[in,out] b 対角 m 個。
+ @param[in,out] a 副対角 m−1 個。反復の前処理で b をスケールし、a はスケールして二乗する。原値が必要なら複製を渡す。
  @param[in] debug 診断出力の詳細度。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- reig_dqds(m, lambda, b, a, debug);
+ libis_reig_dqds(m, lambda, b, a, debug);
  @endcode
- @see rvec_get_prec_max(), rallocate_prec(), rmepsilon(), rmax_abs_rvec(), rmax2_rr()
+ @see libis_rvec_get_prec_max(), libis_rallocate_prec(), libis_rmepsilon(), libis_rmax_abs_rvec(), libis_rmax2_rr()
  @endif
  */
-void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
+void libis_reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
 {
   int prec;           // 多倍長計算ビット数
   int k;              // ループ用
@@ -213,72 +215,75 @@ void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
   rmulti *eps=NULL;          // 収束判定の微少量ε
   rmulti *tmp1=NULL,*tmp2=NULL,*tmp3=NULL; // 計算用
   // 行列のサイズの保存
+  if(m<=0) return;
+  if(m==1){ libis_rset_r(lambda[0],b[0]); return; }
   m0=m;
   // 多倍長計算ビット数
-  prec=rvec_get_prec_max(m0, lambda);
+  prec=libis_rvec_get_prec_max(m0, lambda);
   // 計算用
-  tmp1=rallocate_prec(prec);
-  tmp2=rallocate_prec(prec);
-  tmp3=rallocate_prec(prec);
+  tmp1=libis_rallocate_prec(prec);
+  tmp2=libis_rallocate_prec(prec);
+  tmp3=libis_rallocate_prec(prec);
   // 最大反復回数
-  nmax=m*1000;
-  // 束判定の微少量 ε
-  eps=rmepsilon(prec);
+  nmax=m>(INT_MAX-1)/1000 ? INT_MAX-1 : m*1000;
+  // 収束判定の微少量 ε
+  eps=libis_rmepsilon(prec);
   // スケール係数
-  scale=rallocate_prec(prec);
-  rmax_abs_rvec(tmp1,m,b); rmax_abs_rvec(tmp2,m-1,a); rmax2_rr(tmp3,tmp1,tmp2); // tmp3=max(abs(b),abs(a))
-  if(ris_zero(tmp3)){ rset_one(scale); }else { rtrunc2_r(scale,tmp3,1); } // scale=2^(floor(log2(tmp3))
+  scale=libis_rallocate_prec(prec);
+  libis_rmax_abs_rvec(tmp1,m,b); libis_rmax_abs_rvec(tmp2,m-1,a); libis_rmax2_rr(tmp3,tmp1,tmp2); // tmp3=max(abs(b),abs(a))
+  if(libis_ris_zero(tmp3)){ libis_rset_one(scale); }else { libis_rtrunc2_r(scale,tmp3,1); } // scale=2^(floor(log2(tmp3))
   if(debug>0){
     mpfr_printf("max(b,a)=%.6Re\n",tmp3);
     mpfr_printf("scale=%.6Re\n",scale);
   }
   // 原点シフトの移動量Δμ
-  dmu=rallocate_prec(prec);
-  rset_d(dmu,0);
+  dmu=libis_rallocate_prec(prec);
+  libis_rset_d(dmu,0);
   // dqdsのq変数
-  q=rvec_allocate_prec(m,prec);
-  q1=rvec_allocate_prec(m,prec);
-  rvec_set_zeros(m,q);
-  rvec_set_zeros(m,q1);
+  q=libis_rvec_allocate_prec(m,prec);
+  q1=libis_rvec_allocate_prec(m,prec);
+  libis_rvec_set_zeros(m,q);
+  libis_rvec_set_zeros(m,q1);
   // dqdsのd変数
-  d=rvec_allocate_prec(m,prec);
-  rvec_set_zeros(m,d);
+  d=libis_rvec_allocate_prec(m,prec);
+  libis_rvec_set_zeros(m,d);
   // ブロックごとのシフトの総量
-  mu=rvec_allocate_prec(m,prec);
-  rvec_set_zeros(m,mu);
+  mu=libis_rvec_allocate_prec(m,prec);
+  libis_rvec_set_zeros(m,mu);
   // dqdsのe変数
-  e=rvec_allocate_prec(m-1,prec);
-  e1=rvec_allocate_prec(m-1,prec);
-  rvec_set_zeros(m-1,e);
-  rvec_set_zeros(m-1,e1);
+  e=libis_rvec_allocate_prec(m-1,prec);
+  e1=libis_rvec_allocate_prec(m-1,prec);
+  libis_rvec_set_zeros(m-1,e);
+  libis_rvec_set_zeros(m-1,e1);
   // ブロックの最初の添え字
-  start=ivec_allocate(m);
-  ivec_set_zeros(m,start);
+  start=libis_ivec_allocate(m);
+  libis_ivec_set_zeros(m,start);
   // ブロックの幅
-  width=ivec_allocate(m);
-  ivec_set_zeros(m,width);
+  width=libis_ivec_allocate(m);
+  libis_ivec_set_zeros(m,width);
   // 固有値の出力用配列の初期化
-  rvec_set_nan(m,lambda);
+  libis_rvec_set_nan(m,lambda);
   // シフト推定の計算用
-  W=rvec_allocate_prec(m,prec);
-  rvec_set_zeros(m,W);
+  W=libis_rvec_allocate_prec(m,prec);
+  libis_rvec_set_zeros(m,W);
   // 要素のスケーリング
-  rvec_div_rvec_rscalar(m,b,b,scale);   // b=b/scale
-  rvec_div_rvec_rscalar(m-1,a,a,scale); // a=a/scale
+  libis_rvec_div_rvec_rscalar(m,b,b,scale);   // b=b/scale
+  libis_rvec_div_rvec_rscalar(m-1,a,a,scale); // a=a/scale
   // 対称行列を非対称行列へ変換
-  rvec_mul_rvec_rvec(m-1,a,a,a);        // a=a*a
+  libis_rvec_mul_rvec_rvec(m-1,a,a,a);        // a=a*a
   // LR分解 {b,a}→{q,e}
-  rset_r(q[0],b[0]); // q[0]=b[0]
+  libis_rset_r(q[0],b[0]); // q[0]=b[0]
   for(k=1; k<m; k++){
-    rdiv_rr(e[k-1],a[k-1],q[k-1]); // e[k-1]=a[k-1]/q[k-1];
-    rsub_rr(q[k],b[k],e[k-1]);     // q[k]=b[k]-e[k-1];
+    if(libis_ris_zero(a[k-1])) libis_rset_zero(e[k-1]);
+    else libis_rdiv_rr(e[k-1],a[k-1],q[k-1]); // e[k-1]=a[k-1]/q[k-1];
+    libis_rsub_rr(q[k],b[k],e[k-1]);     // q[k]=b[k]-e[k-1];
   }
   // 最初は行列全体が１つのブロック
   now=0;
   start[now]=0;
   width[now]=m;
   // 最大反復回数まで無限ループ．終了時はbreakで抜け出す．
-  rset_d(mu[0],0);
+  libis_rset_d(mu[0],0);
   n=0;
   while(n<=nmax){
     if(debug>=1){
@@ -287,13 +292,13 @@ void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
     k=m-1;
     while(k>=start[now]+1){
       // tmp1=abs(e[k-1])<tmp2=abs(q[k])*eps
-      rabs_r(tmp1,e[k-1]);                       // tmp1=abs(e[k-1])
-      rabs_r(tmp2,q[k]); rmul_rr(tmp2,tmp2,eps); // tmp2=abs(q[k])*eps
-      if(ris_zero(e[k-1]) || lt_rr(tmp1,tmp2)){
+      libis_rabs_r(tmp1,e[k-1]);                       // tmp1=abs(e[k-1])
+      libis_rabs_r(tmp2,q[k]); libis_rmul_rr(tmp2,tmp2,eps); // tmp2=abs(q[k])*eps
+      if(libis_ris_zero(e[k-1]) || libis_lt_rr(tmp1,tmp2)){
         // 分割するので強制的に０にする
-        rset_zero(e[k-1]); // e[k-1]=0
+        libis_rset_zero(e[k-1]); // e[k-1]=0
         // 新しいブロックの原点シフト量を今のブロックからコピー
-        rset_r(mu[now+1],mu[now]); // mu[now+1]=mu[now];
+        libis_rset_r(mu[now+1],mu[now]); // mu[now+1]=mu[now];
         // 新しいブロックの左隅の添字番号
         start[now+1]=k;
         // 今のブロックのサイズを縮小
@@ -317,7 +322,7 @@ void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
     // 1x1ならば，固有値を１個計算，サイズを１だけ減次，最初に戻る．
     if(width[now]==1){
       // 固有値を1つ計算
-      radd_rr(lambda[m-1],mu[now],q[m-1]); // lambda[m-1]=mu[now]+q[m-1];
+      libis_radd_rr(lambda[m-1],mu[now],q[m-1]); // lambda[m-1]=mu[now]+q[m-1];
       if(debug>=1){
         mpfr_printf("    <1x1>     mu=%.18Re\n",mu[now]);
         mpfr_printf("    <1x1> lambda=%.18Re\n",lambda[m-1]);
@@ -334,9 +339,9 @@ void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
     // 2x2ならば，固有値を２個計算，サイズを２だけ減次，最初に戻る．
     if(width[now]==2){
       // 固有値を２個のみ計算
-      reig_sym2x2(lambda[m-1],lambda[m-2],q[m-2],q[m-1],e[m-2]);
-      radd_rr(lambda[m-1],lambda[m-1],mu[now]); // lambda[m-1]+=mu[now];
-      radd_rr(lambda[m-2],lambda[m-2],mu[now]); // lambda[m-2]+=mu[now];
+      libis_reig_sym2x2(lambda[m-1],lambda[m-2],q[m-2],q[m-1],e[m-2]);
+      libis_radd_rr(lambda[m-1],lambda[m-1],mu[now]); // lambda[m-1]+=mu[now];
+      libis_radd_rr(lambda[m-2],lambda[m-2],mu[now]); // lambda[m-2]+=mu[now];
       if(debug>=1){
         mpfr_printf("    <2x2>     mu=%.18Re\n",mu[now]);
         mpfr_printf("    <2x2> lambda=%.18Re\n",lambda[m-1]);
@@ -350,93 +355,93 @@ void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug)
     // サイズが0ならば主ループを終了
     if(m==0){ break; }
     // ジョンソンシフトで原点シフトの移動量Δμの推定
-    reig_Johnson_shift(dmu,m0,start[now],m,q,e,W);
+    libis_reig_johnson_shift(dmu,m0,start[now],m,q,e,W);
     if(debug>=1){
-      rdiv_rr(tmp1,dmu,mu[now]);
+      libis_rdiv_rr(tmp1,dmu,mu[now]);
       mpfr_printf("    <shift> mu=%.18Re, dmu=%.18Re dmu/mu=%.1Re\n",mu[now],dmu,tmp1);
     }
     // 次のステップの計算
     k=start[now];
     // d[k]=q[k]-dmu;
-    rsub_rr(d[k],q[k],dmu);
+    libis_rsub_rr(d[k],q[k],dmu);
     while(k<=m-1){
       if(k==m-1){
         // q1[k]=d[k];
-        rset_r(q1[k], d[k]);
+        libis_rset_r(q1[k], d[k]);
       }else{
         // q1[k]=d[k]+e[k];
-        radd_rr(q1[k], d[k], e[k]);
+        libis_radd_rr(q1[k], d[k], e[k]);
       }
       if(k<=m-2){
         // e1[k]=(q[k+1]/q1[k])*e[k];
-        rdiv_rr(tmp1,q[k+1],q1[k]);
-        rmul_rr(e1[k],tmp1,e[k]);
+        libis_rdiv_rr(tmp1,q[k+1],q1[k]);
+        libis_rmul_rr(e1[k],tmp1,e[k]);
         // d[k+1]=(q[k+1]/q1[k])*d[k]-dmu;
-        rdiv_rr(tmp1,q[k+1],q1[k]);
-        rmul_rr(tmp1,tmp1,d[k]);
-        rsub_rr(d[k+1],tmp1,dmu);
+        libis_rdiv_rr(tmp1,q[k+1],q1[k]);
+        libis_rmul_rr(tmp1,tmp1,d[k]);
+        libis_rsub_rr(d[k+1],tmp1,dmu);
       }
       k=k+1;
     }
     // 計算結果が負ならばシフトはなしで再計算
-    if(rvec_has_negative(width[now],&q1[start[now]])||
-       rvec_has_infinite(width[now],&q1[start[now]])||
-       rvec_has_negative(width[now]-1,&e1[start[now]])||
-       rvec_has_infinite(width[now]-1,&e1[start[now]])){
+    if(libis_rvec_has_negative(width[now],&q1[start[now]])||
+       libis_rvec_has_nonfinite(width[now],&q1[start[now]])||
+       libis_rvec_has_negative(width[now]-1,&e1[start[now]])||
+       libis_rvec_has_nonfinite(width[now]-1,&e1[start[now]])){
       // シフトを0に設定し直す
-      rset_d(dmu,0);
+      libis_rset_d(dmu,0);
       if(debug>=1){
-        rdiv_rr(tmp1,dmu,mu[now]);
+        libis_rdiv_rr(tmp1,dmu,mu[now]);
         mpfr_printf("    <reset> mu=%.18Re, dmu=%.18Re dmu/mu=%.1Re\n",mu[now],dmu,tmp1);
       }
       // 次のステップを計算をやり直し
       k=start[now];
       // d[k]=q[k]-dmu;
-      rsub_rr(d[k],q[k],dmu);
+      libis_rsub_rr(d[k],q[k],dmu);
       while(k<=m-1){
         if(k==m-1){
           // q1[k]=d[k];
-          rset_r(q1[k], d[k]);
+          libis_rset_r(q1[k], d[k]);
         }else{
           // q1[k]=d[k]+e[k];
-          radd_rr(q1[k], d[k], e[k]);
+          libis_radd_rr(q1[k], d[k], e[k]);
         }
         if(k<=m-2){
           // e1[k]=(q[k+1]/q1[k])*e[k];
-          rdiv_rr(tmp1,q[k+1],q1[k]);
-          rmul_rr(e1[k],tmp1,e[k]);
+          libis_rdiv_rr(tmp1,q[k+1],q1[k]);
+          libis_rmul_rr(e1[k],tmp1,e[k]);
           // d[k+1]=(q[k+1]/q1[k])*d[k]-dmu;
-          rdiv_rr(tmp1,q[k+1],q1[k]);
-          rmul_rr(tmp1,tmp1,d[k]);
-          rsub_rr(d[k+1],tmp1,dmu);
+          libis_rdiv_rr(tmp1,q[k+1],q1[k]);
+          libis_rmul_rr(tmp1,tmp1,d[k]);
+          libis_rsub_rr(d[k+1],tmp1,dmu);
         }
         k=k+1;
       }
     }
     // 更新
-    rvec_set_rvec(width[now],&q[start[now]],&q1[start[now]]);
-    rvec_set_rvec(width[now]-1,&e[start[now]],&e1[start[now]]);
+    libis_rvec_set_rvec(width[now],&q[start[now]],&q1[start[now]]);
+    libis_rvec_set_rvec(width[now]-1,&e[start[now]],&e1[start[now]]);
     // 固有値の原点シフトの総量を更新
-    radd_rr(mu[now],mu[now],dmu); // mu[now]=mu[now]+dmu;
+    libis_radd_rr(mu[now],mu[now],dmu); // mu[now]=mu[now]+dmu;
     // 総反復回数の更新
     n=n+1;
   }
   // スケーリング
-  rvec_mul_rvec_rscalar(m0,lambda,lambda,scale);  // lambda=lambda*scale
+  libis_rvec_mul_rvec_rscalar(m0,lambda,lambda,scale);  // lambda=lambda*scale
   // done
-  scale=rmfree(scale);
-  start=ivec_free(start);
-  width=ivec_free(width);
-  q=rvec_free(m0, q);
-  q1=rvec_free(m0, q1);
-  e=rvec_free(m0-1, e);
-  e1=rvec_free(m0-1, e1);
-  d=rvec_free(m0, d);
-  W=rvec_free(m0, W);
-  mu=rvec_free(m0, mu);
-  dmu=rmfree(dmu);
-  eps=rmfree(eps);
-  tmp1=rmfree(tmp1);
-  tmp2=rmfree(tmp2);
-  tmp3=rmfree(tmp3);
+  scale=libis_rmfree(scale);
+  start=libis_ivec_free(start);
+  width=libis_ivec_free(width);
+  q=libis_rvec_free(m0, q);
+  q1=libis_rvec_free(m0, q1);
+  e=libis_rvec_free(m0-1, e);
+  e1=libis_rvec_free(m0-1, e1);
+  d=libis_rvec_free(m0, d);
+  W=libis_rvec_free(m0, W);
+  mu=libis_rvec_free(m0, mu);
+  dmu=libis_rmfree(dmu);
+  eps=libis_rmfree(eps);
+  tmp1=libis_rmfree(tmp1);
+  tmp2=libis_rmfree(tmp2);
+  tmp3=libis_rmfree(tmp3);
 }

@@ -67,7 +67,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## GeneralHashFunctions の取得記録
 
 - [作者の配布ページ](https://www.partow.net/programming/hashfunctions/index.html)から [C 版 ZIP](https://www.partow.net/downloads/GeneralHashFunctions_-_C.zip) を 2026-12-28 に取得。SHA-256 は `2879f02a169e9494a4111bc6e2f00412d5dd3b919f8f6ac2b2eb5b3180e12c07`。
-- アーカイブ内の GeneralHashFunctions.c、GeneralHashFunctions.h、HashTest.c の MIT 表記を確認。各ファイルに MIT 許諾文を収録した。libis では従来の1引数 API と関数ポインター型を維持し、入力長は最初の NUL までを strlen で求める。日英の関数説明を保持し、テストの出力と終了値を libis に合わせた。
+- アーカイブ内の GeneralHashFunctions.c、GeneralHashFunctions.h、HashTest.c の MIT 表記を確認。各ファイルに MIT 許諾文を収録した。libis では1 引数の API と関数ポインター型を使用し、入力長は最初の NUL までを strlen で求める。日英の関数説明を保持し、テストの出力と終了値を libis に合わせた。
 - この記録は今回取り込んだソースに適用する。旧版から生成した静的ライブラリ、MEX、ZIP のライセンスは変更しない。
 
 ## 配布物の点検手順

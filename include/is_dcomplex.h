@@ -20,34 +20,34 @@ typedef struct {
 /*
  * query
  */
-int dis_nan(double x);       // x==nan
-int dis_inf(double x);       // x==inf
-int dis_finite(double x);    // finite?
-int dis_number(double x);    // number?
-int dis_zero(double x);      // x==0
-int dis_positive(double x);  // x > 0
-int dis_negative(double x);  // x < 0
-int dis_integer(double x);   // integer?
-int zis_nan(dcomplex z);              // z==nan
-int zis_inf(dcomplex z);              // z==inf
-int zis_finite(dcomplex z);           // finite
-int zis_number(dcomplex z);           // number?
-int zis_zero(dcomplex z);             // z==0
-int zis_real(dcomplex z);             // real number?
-int zis_pure_imaginary(dcomplex z);   // pure imaginary number?
-int zis_imaginary(dcomplex z);        // imaginary number?
+int libis_dis_nan(double x);       // x==nan
+int libis_dis_inf(double x);       // x==inf
+int libis_dis_finite(double x);    // finite?
+int libis_dis_number(double x);    // number?
+int libis_dis_zero(double x);      // x==0
+int libis_dis_positive(double x);  // x > 0
+int libis_dis_negative(double x);  // x < 0
+int libis_dis_integer(double x);   // integer?
+int libis_zis_nan(dcomplex x);              // z==nan
+int libis_zis_inf(dcomplex x);              // z==inf
+int libis_zis_finite(dcomplex x);           // finite
+int libis_zis_number(dcomplex x);           // number?
+int libis_zis_zero(dcomplex x);             // z==0
+int libis_zis_real(dcomplex x);             // real number?
+int libis_zis_pure_imaginary(dcomplex x);   // pure imaginary number?
+int libis_zis_imaginary(dcomplex x);        // imaginary number?
 
 /*
  * setting
  */
-dcomplex zset_polar(double r, double theta);           // z=r*exp(i*theta)
-void zget_polar(double *r, double *theta, dcomplex z); // z=r*exp(i*theta)
+dcomplex libis_zset_polar(double r, double theta);           // z=r*exp(i*theta)
+void libis_zget_polar(double *r, double *theta, dcomplex z); // z=r*exp(i*theta)
 
 /*
  * y=f(x)
  */
 // y=get_exp(x)
-int zget_exp(dcomplex x);
+int libis_zget_exp(dcomplex x);
 // y=conj(x)
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zconj_z(dcomplex x);
@@ -65,11 +65,11 @@ double dimag_z(dcomplex x);
 double dimag_d(double x);
 #endif
 // y=abs(x)
-double dabs_z(dcomplex x);
-double dabs_d(double x);
+double libis_dabs_z(dcomplex x);
+double libis_dabs_d(double x);
 // y=abs(x)^2
-double dabs2_z(dcomplex x);
-double dabs2_d(double x);
+double libis_dabs2_z(dcomplex x);
+double libis_dabs2_d(double x);
 // y=abs(x_r)+i*abs(x_i)
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zabsc_z(dcomplex x);
@@ -80,20 +80,20 @@ double   dabsc_d(double x);
 double dmax_absc_z(dcomplex x);
 #endif
 // y=-x
-dcomplex zneg_z(dcomplex x);
-dcomplex zneg_d(double x);
+dcomplex libis_zneg_z(dcomplex x);
+dcomplex libis_zneg_d(double x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   dneg_d(double x);
 #endif
 // y=1/x
-dcomplex zinv_z(dcomplex x);
-dcomplex zinv_d(double x);
+dcomplex libis_zinv_z(dcomplex x);
+dcomplex libis_zinv_d(double x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   dinv_d(double x);
 #endif
 // y=x/|x|
-dcomplex znormalize_z(dcomplex x);
-dcomplex dnormalize_d(double x);
+dcomplex libis_znormalize_z(dcomplex x);
+dcomplex libis_znormalize_d(double x);
 // theta=arg(z)
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double darg_z(dcomplex z);
@@ -117,19 +117,19 @@ dcomplex ztrunc_z(dcomplex x);
 double dtrunc_d(double x);
 #endif
 // y=fix(x/a)*a, a=10^(floor(log10(abs(x)))-(digits-1))
-dcomplex ztrunc10_z(dcomplex x, int digits);
-double   dtrunc10_d(double   x, int digits);
+dcomplex libis_ztrunc10_z(dcomplex x, int digits);
+double   libis_dtrunc10_d(double   x, int digits);
 // y=fix(x/a)*a, a=2^(floor(log2(abs(x)))-(digits-1))
-dcomplex ztrunc2_z(dcomplex x, int digits);
-double   dtrunc2_d(double   x, int digits);
+dcomplex libis_ztrunc2_z(dcomplex x, int digits);
+double   libis_dtrunc2_d(double   x, int digits);
 // y=sqrt(x)
-dcomplex zsqrt_z(dcomplex x);
-dcomplex zsqrt_d(double x);
-double dsqrt_d(double x);
+dcomplex libis_zsqrt_z(dcomplex x);
+dcomplex libis_zsqrt_d(double x);
+double libis_dsqrt_d(double x);
 // y=exp(x)
-dcomplex zexp_z(dcomplex x);
-dcomplex zexp_d(double x);
-double dexp_d(double x);
+dcomplex libis_zexp_z(dcomplex x);
+dcomplex libis_zexp_d(double x);
+double libis_dexp_d(double x);
 // y=exp2(x)
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zexp2_z(dcomplex x);
@@ -143,19 +143,19 @@ dcomplex zexp10_d(double x);
 double dexp10_d(double x);
 #endif
 // y=log(x)
-dcomplex zlog_z(dcomplex x);
-dcomplex zlog_d(double x);
-double dlog_d(double x);
+dcomplex libis_zlog_z(dcomplex x);
+dcomplex libis_zlog_d(double x);
+double libis_dlog_d(double x);
 // y=log2(x)
-dcomplex zlog2_z(dcomplex x);
-dcomplex zlog2_d(double x);
+dcomplex libis_zlog2_z(dcomplex x);
+dcomplex libis_zlog2_d(double x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double dlog2_d(double x);
 #endif
 // y=log10(x)
-dcomplex zlog10_z(dcomplex x);
-dcomplex zlog10_d(double x);
-double dlog10_d(double x);
+dcomplex libis_zlog10_z(dcomplex x);
+dcomplex libis_zlog10_d(double x);
+double libis_dlog10_d(double x);
 // y=sin(x)
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zsin_z(dcomplex x);
@@ -256,37 +256,37 @@ double   dpow_d(double x, int n);
  * z=f(x,y)
  */
 // z=x+y
-dcomplex zadd_zz(dcomplex x, dcomplex y);
-dcomplex zadd_zd(dcomplex x, double y);
-dcomplex zadd_dz(double x, dcomplex y);
+dcomplex libis_zadd_zz(dcomplex x, dcomplex y);
+dcomplex libis_zadd_zd(dcomplex x, double y);
+dcomplex libis_zadd_dz(double x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   dadd_dd(double x, double y);
 #endif
 // z=x-y
-dcomplex zsub_zz(dcomplex x, dcomplex y);
-dcomplex zsub_zd(dcomplex x, double y);
-dcomplex zsub_dz(double x, dcomplex y);
+dcomplex libis_zsub_zz(dcomplex x, dcomplex y);
+dcomplex libis_zsub_zd(dcomplex x, double y);
+dcomplex libis_zsub_dz(double x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   dsub_dd(double x, double y);
 #endif
 // z=x*y
-dcomplex zmul_zz(dcomplex x, dcomplex y);
-dcomplex zmul_zd(dcomplex x, double y);
-dcomplex zmul_dz(double x, dcomplex y);
+dcomplex libis_zmul_zz(dcomplex x, dcomplex y);
+dcomplex libis_zmul_zd(dcomplex x, double y);
+dcomplex libis_zmul_dz(double x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   dmul_dd(double x, double y);
 #endif
 // z=conj(x)*y
-dcomplex zdot_zz(dcomplex x, dcomplex y);
-dcomplex zdot_zd(dcomplex x, double y);
-dcomplex zdot_dz(double x, dcomplex y);
+dcomplex libis_zdot_zz(dcomplex x, dcomplex y);
+dcomplex libis_zdot_zd(dcomplex x, double y);
+dcomplex libis_zdot_dz(double x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   ddot_dd(double x, double y);
 #endif
 // z=x/y
-dcomplex zdiv_zz(dcomplex x, dcomplex y);
-dcomplex zdiv_zd(dcomplex x, double y);
-dcomplex zdiv_dz(double x, dcomplex y);
+dcomplex libis_zdiv_zz(dcomplex x, dcomplex y);
+dcomplex libis_zdiv_zd(dcomplex x, double y);
+dcomplex libis_zdiv_dz(double x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 double   ddiv_dd(double x, double y);
 #endif
@@ -294,7 +294,7 @@ double   ddiv_dd(double x, double y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zpow_zz(dcomplex x, dcomplex y);
 #endif
-dcomplex zpow_zd(dcomplex x, double y);
+dcomplex libis_zpow_zd(dcomplex x, double y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 dcomplex zpow_dz(double x, dcomplex y);
 double   dpow_dd(double x, double y);
@@ -314,17 +314,17 @@ double dadd_abs_abs_dz(double x, dcomplex y);
 double dadd_abs_abs_dd(double x, double y);
 #endif
 // x=max2(x,y)
-double   dmax2_dd(double   x, double   y);
-dcomplex zmax2_dd(double   x, double   y);
-dcomplex zmax2_zd(dcomplex x, double   y);
-dcomplex zmax2_dz(double   x, dcomplex y);
-dcomplex zmax2_zz(dcomplex x, dcomplex y);
+double   libis_dmax2_dd(double   x, double   y);
+dcomplex libis_zmax2_dd(double   x, double   y);
+dcomplex libis_zmax2_zd(dcomplex x, double   y);
+dcomplex libis_zmax2_dz(double   x, dcomplex y);
+dcomplex libis_zmax2_zz(dcomplex x, dcomplex y);
 // x=min2(x,y)
-double   dmin2_dd(double   x, double   y);
-dcomplex zmin2_dd(double   x, double   y);
-dcomplex zmin2_zd(dcomplex x, double   y);
-dcomplex zmin2_dz(double   x, dcomplex y);
-dcomplex zmin2_zz(dcomplex x, dcomplex y);
+double   libis_dmin2_dd(double   x, double   y);
+dcomplex libis_zmin2_dd(double   x, double   y);
+dcomplex libis_zmin2_zd(dcomplex x, double   y);
+dcomplex libis_zmin2_dz(double   x, dcomplex y);
+dcomplex libis_zmin2_zz(dcomplex x, dcomplex y);
 
 /*
  * y=y+f(x)
@@ -375,36 +375,36 @@ dcomplex dsub_dot_dd(double z, dcomplex x, dcomplex y);
 /*
  * x<=>y
  */
-void zcmp_set_real_imag(void); // dcomplex型の値の比較 x<=>y を実部，虚部で判定
-void zcmp_set_abs_arg(void);   // dcomplex型の値の比較 x<=>y を絶対値，偏角で判定
-int zcmp_get_type(void);       // dcomplex型の値の比較 x<=>y の方法の取得
-int cmp_zz(dcomplex x, dcomplex y); // x<=>y
-int cmp_zd(dcomplex x, double y);   // x<=>y
-int cmp_dz(double x, dcomplex y);   // x<=>y
-int cmp_dd(double x, double y);     // x<=>y
-int eq_zz(dcomplex x, dcomplex y);  // x==y
-int eq_zd(dcomplex x, double y);    // x==y
-int eq_dz(double x, dcomplex y);    // x==y
-int eq_dd(double x, double y);      // x==y
-int ne_zz(dcomplex x, dcomplex y);  // x!=y
-int ne_zd(dcomplex x, double y);    // x!=y
-int ne_dz(double x, dcomplex y);    // x!=y
-int ne_dd(double x, double y);      // x!=y
-int gt_zz(dcomplex x, dcomplex y);  // x>y
-int gt_zd(dcomplex x, double y);    // x>y
-int gt_dz(double x, dcomplex y);    // x>y
-int gt_dd(double x, double y);      // x>y
-int ge_zz(dcomplex x, dcomplex y);  // x>=y
-int ge_zd(dcomplex x, double y);    // x>=y
-int ge_dz(double x, dcomplex y);    // x>=y
-int ge_dd(double x, double y);      // x>=y
-int lt_zz(dcomplex x, dcomplex y);  // x<y
-int lt_zd(dcomplex x, double y);    // x<y
-int lt_dz(double x, dcomplex y);    // x<y
-int lt_dd(double x, double y);      // x<y
-int le_zz(dcomplex x, dcomplex y);  // x<=y
-int le_zd(dcomplex x, double y);    // x<=y
-int le_dz(double x, dcomplex y);    // x<=y
-int le_dd(double x, double y);      // x<=y
+void libis_zcmp_set_real_imag(void); // dcomplex型の値の比較 x<=>y を実部，虚部で判定
+void libis_zcmp_set_abs_arg(void);   // dcomplex型の値の比較 x<=>y を絶対値，偏角で判定
+int libis_zcmp_get_type(void);       // dcomplex型の値の比較 x<=>y の方法の取得
+int libis_cmp_zz(dcomplex x, dcomplex y); // x<=>y
+int libis_cmp_zd(dcomplex x, double y);   // x<=>y
+int libis_cmp_dz(double x, dcomplex y);   // x<=>y
+int libis_cmp_dd(double x, double y);     // x<=>y
+int libis_eq_zz(dcomplex x, dcomplex y);  // x==y
+int libis_eq_zd(dcomplex x, double y);    // x==y
+int libis_eq_dz(double x, dcomplex y);    // x==y
+int libis_eq_dd(double x, double y);      // x==y
+int libis_ne_zz(dcomplex x, dcomplex y);  // x!=y
+int libis_ne_zd(dcomplex x, double y);    // x!=y
+int libis_ne_dz(double x, dcomplex y);    // x!=y
+int libis_ne_dd(double x, double y);      // x!=y
+int libis_gt_zz(dcomplex x, dcomplex y);  // x>y
+int libis_gt_zd(dcomplex x, double y);    // x>y
+int libis_gt_dz(double x, dcomplex y);    // x>y
+int libis_gt_dd(double x, double y);      // x>y
+int libis_ge_zz(dcomplex x, dcomplex y);  // x>=y
+int libis_ge_zd(dcomplex x, double y);    // x>=y
+int libis_ge_dz(double x, dcomplex y);    // x>=y
+int libis_ge_dd(double x, double y);      // x>=y
+int libis_lt_zz(dcomplex x, dcomplex y);  // x<y
+int libis_lt_zd(dcomplex x, double y);    // x<y
+int libis_lt_dz(double x, dcomplex y);    // x<y
+int libis_lt_dd(double x, double y);      // x<y
+int libis_le_zz(dcomplex x, dcomplex y);  // x<=y
+int libis_le_zd(dcomplex x, double y);    // x<=y
+int libis_le_dz(double x, dcomplex y);    // x<=y
+int libis_le_dd(double x, double y);      // x<=y
 
 #endif

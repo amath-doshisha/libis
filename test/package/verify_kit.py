@@ -90,7 +90,7 @@ def verify(root, trusted, *, reviewed=False):
                 check(row["zip_sha256"] == expected[name] and row["status"] == "passed"
                       and row["source"] == meta["source"]
                       and row["package_revision"] == meta["package_revision"]
-                      and row["tests"] == {"samples": 7, "client": 2, "regression": 14}
+                      and row["tests"] == {"samples": 7, "client": 2, "regression": 17}
                       and row["environment"], f"inconsistent test record for {target}")
             binary = target + "/" + Path(meta["archive"]).name
             check(target not in targets and binary in expected, target)

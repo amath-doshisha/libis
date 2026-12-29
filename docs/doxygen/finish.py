@@ -33,12 +33,12 @@ def repair(html):
 
 def guide_links(page, html=None):
     """Keep repository references usable in a standalone HTML tree."""
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
 
     def local_copy(match):
         source = (page.parent / match.group(1)).resolve()
-        if source == root / "docs/guides/unavailable.txt":
-            return "](unavailable.txt)"
+        if source == root / "cmake/unavailable-symbols.txt":
+            return "](unavailable-symbols.txt)"
         relative = source.relative_to(root).as_posix()
         if relative.replace(".ja.md", ".md") not in {
             "LICENSE", "THIRD-PARTY.md", "matlab/DISTRIBUTION.md",
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     else:
         html = Path(sys.argv[1])
         english = sys.argv[2] == "en"
-        guides = Path(__file__).parent / "guides"
+        guides = Path(__file__).resolve().parents[1] / "guides"
         for name in ("ai.md", "license.md"):
             guide_links(guides / (name if english else name.replace(".md", ".ja.md")), html)
         repair(html)

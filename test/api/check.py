@@ -84,16 +84,19 @@ def main():
                 raise SystemExit(f"Header mismatch: {path}")
     headers = {(include / name).resolve() for name in names}
     public = inventory("cmake/public-symbols.txt")
+    invalid = sorted(name for name in public
+                     if name.startswith("libis_libis_") or
+                     not re.fullmatch(r"libis_[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name))
+    if invalid:
+        raise SystemExit(f"Invalid public names: {invalid}")
     if args.baseline:
         previous = inventory(args.baseline)
         removed = sorted(previous - public)
         added = public - previous
-        invalid = sorted(name for name in added
-                         if not re.fullmatch(r"libis_[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name))
-        if removed or invalid:
-            raise SystemExit(f"Removed API: {removed}, invalid new names: {invalid}")
+        if removed:
+            raise SystemExit(f"Removed API: {removed}")
         print("retained", len(previous), "new", len(added))
-    unavailable = inventory("docs/guides/unavailable.txt")
+    unavailable = inventory("cmake/unavailable-symbols.txt")
     if public & unavailable:
         raise SystemExit(f"Conflicting API entries: {sorted(public & unavailable)}")
     compare("Public declarations", public, declarations(include, headers, flags))

@@ -141,13 +141,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 
 <a id="compatibility"></a>
 
-**Legacy commands and name conflicts**
+**Name conflicts**
 
-Run `libis('help')` from the source root to list operations. Replace `libis_start` with `libis('start')`, and replace `libis_install_user` and `libis_setup_user` with `libis('install',...)` and `libis('setup',...)`. For other operations, strip the `libis_` prefix and pass the action first, keeping the remaining arguments in order.
-
-Only for the ten legacy commands, run `addpath(fullfile(pwd,'setup','compat'))` from the source root. Keep the source root as the current folder while running old scripts. Remove the path with `rmpath(fullfile(pwd,'setup','compat'))` when finished. The internal helper `libis_command` was removed.
-
-For the legacy functions `libis_copy`, `libis_enable`, `libis_install_user`, `libis_uninstall`, `libis_setup_user` and `libis_update`, a final destination of `''` or `""` means the argument was omitted. With `libis`, omit that argument entirely. For example, `libis_copy('macos-brew','')` corresponds to `libis('copy','macos-brew')`.
+Run `libis('help')` from the source root to list operations. To use the default destination, omit the destination argument as in `libis('copy','macos-brew')`.
 
 Check `which libis -all` and `whos libis` for conflicting functions or variables. Save any conflicting variable under another name as needed and confirm that MATLAB selects `libis.m` in the intended source root.
 
@@ -189,7 +185,9 @@ Append an absolute destination to the corresponding copy, install, setup, update
 - Startup requires one personal userpath under your home outside the source tree. Resolve manual entries or multiple startup.m files first. A sibling startup-*.bak preserves the existing UTF-8 file before editing. Failed restart checks trigger restoration. For conflicts compare the backup with the current version and retain your edits when restoring. If registration is unavailable, use an explicit new copy destination and `libis('start',destination)`.
 - Logs are in ~/.libis/logs and copy receipts in ~/.libis. Only unchanged copies created by automation can be removed. Close other sessions and disable startup before removal. For startup issues check actual search paths in step 7.9.4. The launcher waits up to 120 seconds for desktop or console initialization. Check the window before retrying a timeout.
 
-Activation with `libis('start')` or `libis('build',...)` removes the temporary `setup/` path when it finishes. The paths needed for calculations remain available. A pre-existing `setup/` path and a user-added `setup/compat/` path are preserved. Failed activation restores the previous search path and activation information. Run `libis_unsetup` in the active installation before switching versions. Remove any compatibility path you added for the old version.
+Activation with `libis('start')` or `libis('build',...)` removes the temporary `setup/` path when it finishes. The paths needed for calculations remain available. A pre-existing `setup/` path and a user-added `setup/compat/` path are preserved. Failed activation restores the previous search path and activation information. Run `libis_unsetup` in the active installation before switching versions.
+
+To use the optional setup functions such as `libis_status`, run `addpath(fullfile(pwd,'setup','compat'))` from the source root. If you added this directory for the session, run `rmpath(fullfile(pwd,'setup','compat'))` from the same root when finished.
 
 **Migration and recovery**
 

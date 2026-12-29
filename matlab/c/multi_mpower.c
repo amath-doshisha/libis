@@ -22,9 +22,9 @@ void multi_mpower(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     else if(_T(x)=='c' && _T(y)=='c'){ z=multi_allocate('c',1,1,1); cpow_c (_C(z)[0],_C(x)[0],_C(y)[0]); }
     else{ MATLAB_ERROR("multi_mpower: Unkown type"); }
   }else if(_M(y)==1 && _N(y)==1 && _L(y)==1){ // if x is square matrix
-    if(!(_T(y)=='r' && ris_integer(_R(y)[0]))) { MATLAB_ERROR("multi_mpower: z=x^y: y should be integer."); }
-         if(_T(x)=='r'){ z=multi_allocate('r',_M(x),_M(x),1); rmat_power(_M(x),_R(z),_LD1(z),_R(x),_LD1(x),(int)rget_d(_R(y)[0])); }
-    else if(_T(x)=='c'){ z=multi_allocate('c',_M(x),_M(x),1); cmat_power(_M(x),_C(z),_LD1(z),_C(x),_LD1(x),(int)rget_d(_R(y)[0])); }
+    if(!(_T(y)=='r' && libis_ris_integer(_R(y)[0]))) { MATLAB_ERROR("multi_mpower: z=x^y: y should be integer."); }
+         if(_T(x)=='r'){ z=multi_allocate('r',_M(x),_M(x),1); libis_rmat_mpow_rmat_iscalar(_M(x),_R(z),_LD1(z),_R(x),_LD1(x),(int)libis_rget_d(_R(y)[0])); }
+    else if(_T(x)=='c'){ z=multi_allocate('c',_M(x),_M(x),1); libis_cmat_mpow_cmat_iscalar(_M(x),_C(z),_LD1(z),_C(x),_LD1(x),(int)libis_rget_d(_R(y)[0])); }
     else{ MATLAB_ERROR("multi_mpower: Unkown type"); }    
   }else{ MATLAB_ERROR("multi_mpower: z=x^y: x should be square matrix."); } 
   // done

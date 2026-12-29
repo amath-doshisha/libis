@@ -6,7 +6,7 @@ int main(void)
 {
   double a[]={2,1,1,2},v[]={1,0,0,1},w[]={0,0};
   /* Only the first count columns are valid. This example has two simple roots. */
-  int count=dhpeig(2,a,2,v,2,w,0);
+  int count=libis_dhpeig(2, v, 2, w, a, 2, 0);
   if(count!=2){
     fprintf(stderr,"Expected two eigenpairs, found %d\n",count);
     return 1;

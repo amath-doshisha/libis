@@ -4,26 +4,26 @@ DOXYGEN ?= doxygen
 PYTHON ?= python3
 .PHONY: all ja en check-doxygen
 all: ja en
+	cp pages/index.html "$(DEST)/index.html"
 
 GUIDES = $(addprefix guides/,$(addsuffix $(SUFFIX),manual ai api binary license))
 ja: SUFFIX = .ja.md
 ja: LANGUAGE = Japanese
-ja: DEST = ../build/docs
+DEST = ../build/docs
 en: SUFFIX = .md
 en: LANGUAGE = English
-en: DEST = ../build/docs/en
 
 check-doxygen:
-	@"$(PYTHON)" -B check_doxygen.py "$(DOXYGEN)"
+	@"$(PYTHON)" -B doxygen/check_doxygen.py "$(DOXYGEN)"
 
 ja en: check-doxygen
-	@mkdir -p "$(DEST)"
-	@{ cat doxygen.config && printf '\n%s\n' \
+	@mkdir -p "$(DEST)/xml"
+	@{ cat doxygen/Doxyfile && printf '\n%s\n' \
 	  'OUTPUT_LANGUAGE = $(LANGUAGE)' 'ENABLED_SECTIONS = $@' \
-	  'OUTPUT_DIRECTORY = $(DEST)' 'WARN_LOGFILE = $(DEST)/warnings.log' \
-	  'FILTER_PATTERNS = "*.md=$(PYTHON) -B finish.py --filter" "*.c=$(PYTHON) -B finish.py --source $@"' \
+	  'OUTPUT_DIRECTORY = $(DEST)' 'HTML_OUTPUT = $@' 'XML_OUTPUT = xml/$@' 'WARN_LOGFILE = $(DEST)/warnings-$@.log' \
+	  'FILTER_PATTERNS = "*.md=$(PYTHON) -B doxygen/finish.py --filter" "*.c=$(PYTHON) -B doxygen/finish.py --source $@"' \
 	  'INPUT = ../src $(wildcard ../src/*/) $(GUIDES) ../samples/c' \
 	  'USE_MDFILE_AS_MAINPAGE = guides/manual$(SUFFIX)' \
 	  'EXAMPLE_PATH = ../samples/c' 'GENERATE_XML = YES' 'XML_PROGRAMLISTING = NO' \
-	  'HTML_EXTRA_FILES = ../cmake/public-symbols.txt guides/unavailable.txt'; } | "$(DOXYGEN)" -
-	"$(PYTHON)" -B finish.py "$(DEST)/html" $@
+	  'HTML_EXTRA_FILES = ../cmake/public-symbols.txt ../cmake/unavailable-symbols.txt'; } | "$(DOXYGEN)" -
+	"$(PYTHON)" -B doxygen/finish.py "$(DEST)/$@" $@

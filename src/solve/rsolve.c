@@ -31,47 +31,47 @@
 /**
  @if en
  @brief Solve A X = B with square A.
- @param[in] n Dimension n.
- @param[in] m Dimension m.
- @param[out] X Result storage for X.
- @param[in] LDX Leading dimension in elements.
- @param[in] A Input A.
- @param[in] LDA Leading dimension in elements.
- @param[in] B Input B.
- @param[in] LDB Leading dimension in elements.
- @return Zero on success. Check the elimination status before using X.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. Return expressions include `info`.
+ @param[in] n Order of A.
+ @param[in] m Number of columns of B and X.
+ @param[out] X X, n by m.
+ @param[in] LDX Column stride of X in elements, at least n.
+ @param[in] A A, n by n.
+ @param[in] LDA Column stride of A in elements, at least n.
+ @param[in] B B, n by m.
+ @param[in] LDB Column stride of B in elements, at least n.
+ @return 0 on success or the one-based index of a zero pivot. Discard X on failure.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision.
  @code{.c}
- int result = rmat_lsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
+ int result = libis_rmat_lsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
  @endcode
- @see rmat_allocate_prec(), rmat_get_prec_max(), rmat_copy_rmat(), rsolve_gauss_sweeper(), rmat_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_allocate_prec(), libis_rmat_get_prec_max(), libis_rmat_copy_rmat(), libis_rsolve_gauss_sweeper(), libis_rmat_free(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 正方行列 A に対し A X = B を解く。
- @param[in] n 寸法 n。
- @param[in] m 寸法 m。
- @param[out] X 結果 X の格納先。
- @param[in] LDX 格納寸法（要素単位）。
- @param[in] A 入力 A。
- @param[in] LDA 格納寸法（要素単位）。
- @param[in] B 入力 B。
- @param[in] LDB 格納寸法（要素単位）。
- @return 成功時 0。X を使う前に消去の状態値を確認。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り式の例は `info`。
+ @param[in] n 正方行列 A の次数。
+ @param[in] m B と X の列数。
+ @param[out] X n 行 m 列の X。
+ @param[in] LDX X の列間隔（要素数）。n 以上。
+ @param[in] A n 行 n 列の A。
+ @param[in] LDA A の列間隔（要素数）。n 以上。
+ @param[in] B n 行 m 列の B。
+ @param[in] LDB B の列間隔（要素数）。n 以上。
+ @return 成功時は 0、失敗時はゼロピボットの位置（1 始まり）。失敗時の X は使用しない。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。
  @code{.c}
- int result = rmat_lsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
+ int result = libis_rmat_lsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
  @endcode
- @see rmat_allocate_prec(), rmat_get_prec_max(), rmat_copy_rmat(), rsolve_gauss_sweeper(), rmat_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_allocate_prec(), libis_rmat_get_prec_max(), libis_rmat_copy_rmat(), libis_rsolve_gauss_sweeper(), libis_rmat_free(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-int rmat_lsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB)
+int libis_rmat_lsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB)
 {
   int info,LDC;
   rmulti **C=NULL;
-  LDC=n; C=rmat_allocate_prec(LDC,n,rmat_get_prec_max(n,n,A,LDA)); // C(n,n)
-  rmat_copy_rmat(n,n,C,LDC,A,LDA); // C(n,n)=A(n,n)
-  rmat_copy_rmat(n,m,X,LDX,B,LDB); // X(n,m)=B(n,m)
-  rsolve_gauss_sweeper(n,m,X,LDX,C,LDC,&info); // solve A*X=B
-  C=rmat_free(LDC,n,C);
+  LDC=n; C=libis_rmat_allocate_prec(LDC,n,libis_rmat_get_prec_max(n,n,A,LDA)); // C(n,n)
+  libis_rmat_copy_rmat(n,n,C,LDC,A,LDA); // C(n,n)=A(n,n)
+  libis_rmat_copy_rmat(n,m,X,LDX,B,LDB); // X(n,m)=B(n,m)
+  libis_rsolve_gauss_sweeper(n,m,X,LDX,C,LDC,&info); // solve A*X=B
+  C=libis_rmat_free(LDC,n,C);
   return info;
 }
 
@@ -80,50 +80,50 @@ int rmat_lsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA
 /**
  @if en
  @brief Solve X A = B with square A.
- @param[in] n Dimension n.
- @param[in] m Dimension m.
- @param[out] X Result storage for X.
- @param[in] LDX Leading dimension in elements.
- @param[in] A Input A.
- @param[in] LDA Leading dimension in elements.
- @param[in] B Input B.
- @param[in] LDB Leading dimension in elements.
- @return Zero on success. Check the elimination status before using X.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. Return expressions include `info`.
+ @param[in] n Order of A.
+ @param[in] m Number of rows of B and X.
+ @param[out] X X, m by n.
+ @param[in] LDX Column stride of X in elements, at least m.
+ @param[in] A A, n by n.
+ @param[in] LDA Column stride of A in elements, at least n.
+ @param[in] B B, m by n.
+ @param[in] LDB Column stride of B in elements, at least m.
+ @return 0 on success or the one-based index of a zero pivot. Discard X on failure.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision.
  @code{.c}
- int result = rmat_rsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
+ int result = libis_rmat_rsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
  @endcode
- @see rmat_allocate_prec(), rmat_get_prec_max(), rmat_transpose_rmat(), rsolve_gauss_sweeper(), rmat_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_allocate_prec(), libis_rmat_get_prec_max(), libis_rmat_transpose_rmat(), libis_rsolve_gauss_sweeper(), libis_rmat_free(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 正方行列 A に対し X A = B を解く。
- @param[in] n 寸法 n。
- @param[in] m 寸法 m。
- @param[out] X 結果 X の格納先。
- @param[in] LDX 格納寸法（要素単位）。
- @param[in] A 入力 A。
- @param[in] LDA 格納寸法（要素単位）。
- @param[in] B 入力 B。
- @param[in] LDB 格納寸法（要素単位）。
- @return 成功時 0。X を使う前に消去の状態値を確認。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り式の例は `info`。
+ @param[in] n 正方行列 A の次数。
+ @param[in] m B と X の行数。
+ @param[out] X m 行 n 列の X。
+ @param[in] LDX X の列間隔（要素数）。m 以上。
+ @param[in] A n 行 n 列の A。
+ @param[in] LDA A の列間隔（要素数）。n 以上。
+ @param[in] B m 行 n 列の B。
+ @param[in] LDB B の列間隔（要素数）。m 以上。
+ @return 成功時は 0、失敗時はゼロピボットの位置（1 始まり）。失敗時の X は使用しない。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。
  @code{.c}
- int result = rmat_rsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
+ int result = libis_rmat_rsolve_rmat_rmat(n, m, X, LDX, A, LDA, B, LDB);
  @endcode
- @see rmat_allocate_prec(), rmat_get_prec_max(), rmat_transpose_rmat(), rsolve_gauss_sweeper(), rmat_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_allocate_prec(), libis_rmat_get_prec_max(), libis_rmat_transpose_rmat(), libis_rsolve_gauss_sweeper(), libis_rmat_free(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-int rmat_rsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB)
+int libis_rmat_rsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB)
 {
   int info,LDC,LDY;
   rmulti **C=NULL,**Y=NULL;
-  LDC=n; C=rmat_allocate_prec(LDC,n,rmat_get_prec_max(n,n,A,LDA)); // C(n,n)
-  LDY=n; Y=rmat_allocate_prec(LDY,m,rmat_get_prec_max(m,n,X,LDX)); // Y(n,m)
-  rmat_transpose_rmat(n,n,C,LDC,A,LDA);        // C(n,n)=A(n,n)'
-  rmat_transpose_rmat(m,n,Y,LDY,B,LDB);        // Y(n,m)=B(m,n)'
-  rsolve_gauss_sweeper(n,m,Y,LDY,C,LDC,&info); // solve A'*Y=B'  <->  X*A=B
-  rmat_transpose_rmat(n,m,X,LDX,Y,LDY);        // X(m,n)=Y(n,m)'
-  C=rmat_free(LDC,n,C);
-  Y=rmat_free(LDY,m,Y);
+  LDC=n; C=libis_rmat_allocate_prec(LDC,n,libis_rmat_get_prec_max(n,n,A,LDA)); // C(n,n)
+  LDY=n; Y=libis_rmat_allocate_prec(LDY,m,libis_rmat_get_prec_max(m,n,X,LDX)); // Y(n,m)
+  libis_rmat_transpose_rmat(n,n,C,LDC,A,LDA);        // C(n,n)=A(n,n)'
+  libis_rmat_transpose_rmat(m,n,Y,LDY,B,LDB);        // Y(n,m)=B(m,n)'
+  libis_rsolve_gauss_sweeper(n,m,Y,LDY,C,LDC,&info); // solve A'*Y=B'  <->  X*A=B
+  libis_rmat_transpose_rmat(n,m,X,LDX,Y,LDY);        // X(m,n)=Y(n,m)'
+  C=libis_rmat_free(LDC,n,C);
+  Y=libis_rmat_free(LDY,m,Y);
   return info;
 }
 
@@ -137,30 +137,34 @@ int rmat_rsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA
  @param[in] A Coefficients copied at the maximum precision in B.
  @param[in] LDA Column stride of A, at least n.
  @param[out] info Zero on success. A positive value indicates a one-based zero pivot. Discard partial output on failure.
- Use disjoint caller-owned column-major arrays. Scalar operations use destination precision and the current rounding mode. No return value.
+ @details Use disjoint caller-owned column-major arrays. Scalar operations use destination precision and the current rounding mode. No return value.
  @see Higham, Accuracy and Stability of Numerical Algorithms, and samples/c/solve.c.
+ @code{.c}
+ libis_rsolve(n, NRHS, B, LDB, A, LDA, info);
+ @endcode
  @else
- @brief 線形方程式A*X=Bの解法.
- @param[in,out]  B  [in]サイズ(n,NRHS)の行列B.[out]サイズ(n,NRHS)の解の行列X.
- @param[in]      A  サイズnの正方行列で係数行列A.
- @param n 行列の次数。
- @param NRHS 右辺の列数。
- @param LDB B の列間隔（要素数）。
- @param LDA A の列間隔（要素数）。
- @param info 計算の終了状態。正常終了は0。
- 部分ピボット選択を使う。info が正ならゼロピボット位置（1始まり）であり、途中結果を破棄する。
- A と B は呼出側所有の重ならない列優先配列。両列間隔は n 以上。B の最大精度で A を複製し、演算結果は出力先の精度と現在の丸めモードに従う。戻り値なし。
- Higham の数値安定性の教科書と samples/c/solve.c 参照。
+ @brief 部分ピボット選択付きガウス消去法で A X = B を解く。
+ @param[in] n 正方行列 A の次数。
+ @param[in] NRHS 右辺の列数。
+ @param[in,out] B 右辺行列。成功時は解 X が格納される。
+ @param[in] LDB B の列間隔（要素数）。n 以上。
+ @param[in] A 係数行列。B の最大精度で複製するため、元の A は変化しない。
+ @param[in] LDA A の列間隔（要素数）。n 以上。
+ @param[out] info 成功時は 0。正ならゼロピボットの位置（1 始まり）。失敗時は B の途中結果を使わない。
+ @details A と B は呼出側所有の重ならない列優先配列。演算には出力先の精度と現在の丸めモードを使う。戻り値なし。
+ @see Higham, Accuracy and Stability of Numerical Algorithms, samples/c/solve.c
+ @code{.c}
+ libis_rsolve(n, NRHS, B, LDB, A, LDA, info);
+ @endcode
  @endif
  */
-void rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
+void libis_rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
 {
   rmulti **C=NULL;
-  C=rmat_allocate_prec(n,n,rmat_get_prec_max(n,NRHS,B,LDB));
-  rmat_copy_rmat(n,n,C,n,A,LDA);
-  //e+=rsolve_lu(n,NRHS,B,LDB,C,n,info);
-  rsolve_gauss_sweeper(n,NRHS,B,LDB,C,n,info);
-  C=rmat_free(n,n,C);
+  C=libis_rmat_allocate_prec(n,n,libis_rmat_get_prec_max(n,NRHS,B,LDB));
+  libis_rmat_copy_rmat(n,n,C,n,A,LDA);
+  libis_rsolve_gauss_sweeper(n,NRHS,B,LDB,C,n,info);
+  C=libis_rmat_free(n,n,C);
 }
 
 /**
@@ -168,9 +172,9 @@ void rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info
  @brief Compute R = B − A X.
  @param[in] n Dimension n.
  @param[in] NRHS Number of right-hand sides.
- @param[out] R Result storage for R.
+ @param[out] R Residual matrix with n rows and NRHS columns.
  @param[in] LDR Leading dimension in elements.
- @param[in] A Coefficient storage, n by n.
+ @param[in] A Square matrix of order n.
  @param[in] LDA Leading dimension in elements.
  @param[in] X Input X.
  @param[in] LDX Leading dimension in elements.
@@ -178,16 +182,16 @@ void rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info
  @param[in] LDB Leading dimension in elements.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- rsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
+ libis_rsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
  @endcode
- @see rmat_copy_rmat(), rmat_sub_mmul_rmat_rmat(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_copy_rmat(), libis_rmat_sub_mmul_rmat_rmat(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 残差 R = B − A X を計算。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
- @param[out] R 結果 R の格納先。
+ @param[out] R n 行 NRHS 列の残差行列の格納先。
  @param[in] LDR 格納寸法（要素単位）。
- @param[in] A 係数行列の領域（n 行 n 列）。
+ @param[in] A n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
  @param[in] X 入力 X。
  @param[in] LDX 格納寸法（要素単位）。
@@ -195,15 +199,15 @@ void rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info
  @param[in] LDB 格納寸法（要素単位）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- rsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
+ libis_rsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
  @endcode
- @see rmat_copy_rmat(), rmat_sub_mmul_rmat_rmat(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_copy_rmat(), libis_rmat_sub_mmul_rmat_rmat(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void rsolve_residual(int n, int NRHS, rmulti **R, int LDR, rmulti **A, int LDA, rmulti **X, int LDX, rmulti **B, int LDB)
+void libis_rsolve_residual(int n, int NRHS, rmulti **R, int LDR, rmulti **A, int LDA, rmulti **X, int LDX, rmulti **B, int LDB)
 {
-  rmat_copy_rmat(n,NRHS,R,LDR,B,LDB);              // R=B
-  rmat_sub_mmul_rmat_rmat(n,n,NRHS,R,LDR,A,LDA,X,LDX);  // R=R-A*X
+  libis_rmat_copy_rmat(n,NRHS,R,LDR,B,LDB);              // R=B
+  libis_rmat_sub_mmul_rmat_rmat(n,n,NRHS,R,LDR,A,LDA,X,LDX);  // R=R-A*X
 }
 
 /** @} */
@@ -220,41 +224,41 @@ void rsolve_residual(int n, int NRHS, rmulti **R, int LDR, rmulti **A, int LDA, 
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in,out] A Coefficient storage, n by n.
+ @param[in,out] A Square coefficient matrix of order n, overwritten during elimination.
  @param[in] LDA Leading dimension in elements.
- @param[out] info Solver status. Check for zero before using the solution.
+ @param[out] info Zero on success or the one-based index of a zero pivot on failure.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- rsolve_lu(n, NRHS, B, LDB, A, LDA, info);
+ libis_rsolve_lu(n, NRHS, B, LDB, A, LDA, info);
  @endcode
- @see ivec_allocate(), rsolve_lu_decomp(), rsolve_lu_backsubs(), ivec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_ivec_allocate(), libis_rsolve_lu_decomp(), libis_rsolve_lu_backsubs(), libis_ivec_free(), Golub and Van Loan, Matrix Computations.
  @else
  @brief A を LU 分解して代入により A X = B を解く。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in,out] A 係数行列の領域（n 行 n 列）。
+ @param[in,out] A 消去の過程で上書きされる n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
- @param[out] info 求解状態。解の使用前にゼロを確認。
+ @param[out] info 成功時は 0、失敗時はゼロピボットの位置（1 始まり）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- rsolve_lu(n, NRHS, B, LDB, A, LDA, info);
+ libis_rsolve_lu(n, NRHS, B, LDB, A, LDA, info);
  @endcode
- @see ivec_allocate(), rsolve_lu_decomp(), rsolve_lu_backsubs(), ivec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_ivec_allocate(), libis_rsolve_lu_decomp(), libis_rsolve_lu_backsubs(), libis_ivec_free(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void rsolve_lu(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
+void libis_rsolve_lu(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
 {
   int ret=0,*p=NULL;
   // allocate
-  p=ivec_allocate(n);
+  p=libis_ivec_allocate(n);
   // LU decomposition
-  rsolve_lu_decomp(n,A,LDA,p,&ret);
+  libis_rsolve_lu_decomp(n,A,LDA,p,&ret);
   // solve by A=L*U,L*y=b,U*x=y
-  if(ret==0){ rsolve_lu_backsubs(n,NRHS,B,LDB,A,LDA,p); }
+  if(ret==0){ libis_rsolve_lu_backsubs(n,NRHS,B,LDB,A,LDA,p); }
   // free
-  p=ivec_free(p);
+  p=libis_ivec_free(p);
   // done
   (*info)=ret;
 }
@@ -266,66 +270,66 @@ void rsolve_lu(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *i
  @param[in] n Dimension n.
  @param[in,out] A Initial data and updated result.
  @param[in] LDA Leading dimension in elements.
- @param[out] p Result storage for p.
- @param[out] info Solver status. Check for zero before using the solution.
+ @param[out] p Zero-based pivot row indices for A.
+ @param[out] info Zero on success or the one-based index of a zero pivot on failure.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- rsolve_lu_decomp(n, A, LDA, p, info);
+ libis_rsolve_lu_decomp(n, A, LDA, p, info);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rabs_r(), gt_rr(), rset_r(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rabs_r(), libis_gt_rr(), libis_rset_r(), Golub and Van Loan, Matrix Computations.
  @else
  @brief LU 分解とピボット添字を格納。
  @param[in] n 寸法 n。
  @param[in,out] A 初期値と更新後の値。
  @param[in] LDA 格納寸法（要素単位）。
- @param[out] p 結果 p の格納先。
- @param[out] info 求解状態。解の使用前にゼロを確認。
+ @param[out] p ピボット行の添字列（0 始まり）。
+ @param[out] info 成功時は 0、失敗時はゼロピボットの位置（1 始まり）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- rsolve_lu_decomp(n, A, LDA, p, info);
+ libis_rsolve_lu_decomp(n, A, LDA, p, info);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rabs_r(), gt_rr(), rset_r(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rabs_r(), libis_gt_rr(), libis_rset_r(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void rsolve_lu_decomp(int n, rmulti **A, int LDA, int *p, int *info)
+void libis_rsolve_lu_decomp(int n, rmulti **A, int LDA, int *p, int *info)
 {
   int prec,ret=0,i,j,k,l;
   rmulti *a=NULL,*value=NULL;
   //allocate
-  prec=rmat_get_prec_max(n,n,A,LDA);
-  a=rallocate_prec(prec);
-  value=rallocate_prec(prec);
+  prec=libis_rmat_get_prec_max(n,n,A,LDA);
+  a=libis_rallocate_prec(prec);
+  value=libis_rallocate_prec(prec);
   // LU分解
   for(k=0; k<n; k++){    
     // pivot select
-    rabs_r(value,MA(k,k));
+    libis_rabs_r(value,MA(k,k));
     for(l=k,j=k+1; j<n; j++){
-      rabs_r(a,MA(j,k));
-      if(gt_rr(a,value)) { l=j; rset_r(value,a); } // value=a
+      libis_rabs_r(a,MA(j,k));
+      if(libis_gt_rr(a,value)) { l=j; libis_rset_r(value,a); } // value=a
     }
     // エラー処理
-    if(ris_zero(value)) { ret=l+1; break; }
+    if(libis_ris_zero(value)) { ret=l+1; break; }
     p[k]=l;
     // swap A(k,k:end)<-> A(l,k:end)
     if(l!=k){
       for(j=k; j<n; j++){
-	rswap(MA(k,j),MA(l,j));
+	libis_rswap(MA(k,j),MA(l,j));
       }
     }
     // L行列とU行列の作成
     for(i=k+1; i<n; i++){
-      rdiv_rr(a,MA(i,k),MA(k,k));
+      libis_rdiv_rr(a,MA(i,k),MA(k,k));
       // L行列 A(i,k)=a
-      rset_r(MA(i,k),a);
+      libis_rset_r(MA(i,k),a);
       // U行列 A(i,k+1:end)+=(-a)*A(k,k+1:end)
       for(j=k+1; j<n; j++){
-	rsub_mul_rr(MA(i,j),a,MA(k,j));
+	libis_rsub_mul_rr(MA(i,j),a,MA(k,j));
       }
     }
   }
   // done
-  a=rmfree(a);
-  value=rmfree(value);
+  a=libis_rmfree(a);
+  value=libis_rmfree(value);
   (*info)=ret;
 }
 
@@ -336,63 +340,63 @@ void rsolve_lu_decomp(int n, rmulti **A, int LDA, int *p, int *info)
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in] A Coefficient storage, n by n.
+ @param[in] A LU factors stored by the decomposition routine, n by n.
  @param[in] LDA Leading dimension in elements.
- @param[in] p Input p.
+ @param[in] p Zero-based pivot row indices for A.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- rsolve_lu_backsubs(n, NRHS, B, LDB, A, LDA, p);
+ libis_rsolve_lu_backsubs(n, NRHS, B, LDB, A, LDA, p);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rmat_rows_swap(), rsub_mul_rr(), rset_d(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rmat_swap_rows(), libis_rsub_mul_rr(), libis_rset_d(), Golub and Van Loan, Matrix Computations.
  @else
  @brief LU 因子とピボット添字を使い右辺を解で上書き。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in] A 係数行列の領域（n 行 n 列）。
+ @param[in] A LU 分解で得た n 行 n 列の配列。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] p 入力 p。
+ @param[in] p ピボット行の添字列（0 始まり）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- rsolve_lu_backsubs(n, NRHS, B, LDB, A, LDA, p);
+ libis_rsolve_lu_backsubs(n, NRHS, B, LDB, A, LDA, p);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rmat_rows_swap(), rsub_mul_rr(), rset_d(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rmat_swap_rows(), libis_rsub_mul_rr(), libis_rset_d(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void rsolve_lu_backsubs(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *p)
+void libis_rsolve_lu_backsubs(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *p)
 {
   int prec,i,j,k;
   rmulti *a=NULL,*b=NULL;
   // allocate
-  prec=rmat_get_prec_max(n,NRHS,B,LDB);
-  a=rallocate_prec(prec);
-  b=rallocate_prec(prec);
+  prec=libis_rmat_get_prec_max(n,NRHS,B,LDB);
+  a=libis_rallocate_prec(prec);
+  b=libis_rallocate_prec(prec);
   // y=inv(L)*b
   for(k=0; k<n-1; k++){
     // swap b(k)<-> b(p[k])
-    rmat_rows_swap(n,NRHS,B,LDB,k,p[k]);
+    libis_rmat_swap_rows(n,NRHS,B,LDB,k,p[k]);
     for(i=k+1; i<n; i++){
       for(j=0; j<NRHS; j++){
-	rsub_mul_rr(MB(i,j),MA(i,k),MB(k,j));
+	libis_rsub_mul_rr(MB(i,j),MA(i,k),MB(k,j));
       }
     }
   }
   // x=inv(U)*y
   for(k=n-1; k>=0; k--){
     for(j=0; j<NRHS; j++){
-      rset_d(a,0);
+      libis_rset_d(a,0);
       for(i=k+1; i<n; i++){
-	radd_mul_rr(a,MA(k,i),MB(i,j));
+	libis_radd_mul_rr(a,MA(k,i),MB(i,j));
       }
-      rsub_rr(MB(k,j),MB(k,j),a);
-      rdiv_rr(b,MB(k,j),MA(k,k));
-      rset_r(MB(k,j),b);
+      libis_rsub_rr(MB(k,j),MB(k,j),a);
+      libis_rdiv_rr(b,MB(k,j),MA(k,k));
+      libis_rset_r(MB(k,j),b);
     }
   }
   // done
-  a=rmfree(a);
-  b=rmfree(b);
+  a=libis_rmfree(a);
+  b=libis_rmfree(b);
 }
 
 /** @} */
@@ -404,74 +408,74 @@ void rsolve_lu_backsubs(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LD
 
 /**
  @if en
- @brief Eliminate columns of A while transforming B.
+ @brief Normalize the pivot row, subtract multiples of it from subsequent rows and perform back substitution.
  @param[in] n Dimension n.
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in,out] A Coefficient storage, n by n.
+ @param[in,out] A Square coefficient matrix of order n, overwritten during elimination.
  @param[in] LDA Leading dimension in elements.
- @param[out] info Solver status. Check for zero before using the solution.
+ @param[out] info Zero on success or the one-based index of a zero pivot on failure.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- rsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA, info);
+ libis_rsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA, info);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rvec_allocate_prec(), rabs_r(), gt_rr(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rvec_allocate_prec(), libis_rabs_r(), libis_gt_rr(), Golub and Van Loan, Matrix Computations.
  @else
- @brief B を変換しながら A の列を掃き出す。
+ @brief ピボット行を正規化し、その倍を下の各行から引いて消去した後、後退代入する。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in,out] A 係数行列の領域（n 行 n 列）。
+ @param[in,out] A 消去の過程で上書きされる n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
- @param[out] info 求解状態。解の使用前にゼロを確認。
+ @param[out] info 成功時は 0、失敗時はゼロピボットの位置（1 始まり）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- rsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA, info);
+ libis_rsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA, info);
  @endcode
- @see rmat_get_prec_max(), rallocate_prec(), rvec_allocate_prec(), rabs_r(), gt_rr(), Golub and Van Loan, Matrix Computations.
+ @see libis_rmat_get_prec_max(), libis_rallocate_prec(), libis_rvec_allocate_prec(), libis_rabs_r(), libis_gt_rr(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void rsolve_gauss_sweeper(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
+void libis_rsolve_gauss_sweeper(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info)
 {
   int p0,p1,prec,ret=0,i,j,k,l;
   rmulti *a=NULL,*value=NULL;
   rmulti **rws=NULL;
   int rws_size; //ワークスペース
   // allocate
-  p0=rmat_get_prec_max(n,NRHS,B,LDB);
-  p1=rmat_get_prec_max(n,n,A,LDA);
+  p0=libis_rmat_get_prec_max(n,NRHS,B,LDB);
+  p1=libis_rmat_get_prec_max(n,n,A,LDA);
   prec=MAX2(p0,p1);
-  a=rallocate_prec(prec);
-  value=rallocate_prec(prec);
-  rws_size=1; rws=rvec_allocate_prec(rws_size,prec);
+  a=libis_rallocate_prec(prec);
+  value=libis_rallocate_prec(prec);
+  rws_size=1; rws=libis_rvec_allocate_prec(rws_size,prec);
   // 上三角化
   for(k=0; k<n; k++){
     // ピボット選択
-    rabs_r(value,MA(k,k));
+    libis_rabs_r(value,MA(k,k));
     for(l=k,j=k+1; j<n; j++){
-      rabs_r(a,MA(j,k));
-      if(gt_rr(a,value)) { l=j; rset_r(value,a); } // value=a
+      libis_rabs_r(a,MA(j,k));
+      if(libis_gt_rr(a,value)) { l=j; libis_rset_r(value,a); } // value=a
     }
-    if(ris_zero(value)) { ret=l+1; break; } // error
+    if(libis_ris_zero(value)) { ret=l+1; break; } // error
     if(l!=k){
-      rmat_rows_swap(n,NRHS,B,LDB,k,l);          //swap b(k) <-> b(l)
-      if(l!=k){ rmat_rows_swap(n,n,A,LDA,k,l); } //swap A(k,:) <-> A(l,:)
+      libis_rmat_swap_rows(n,NRHS,B,LDB,k,l);          //swap b(k) <-> b(l)
+      if(l!=k){ libis_rmat_swap_rows(n,n,A,LDA,k,l); } //swap A(k,:) <-> A(l,:)
     }
     //軸要素を1にする
-    rinv_r(a,MA(k,k));
-    for(j=k; j<n; j++)    { rmul_rr(MA(k,j),a,MA(k,j)); }
-    for(j=0; j<NRHS; j++) { rmul_rr(MB(k,j),a,MB(k,j)); }
-    //軸要素以外が 0 になるように他の列から軸要素の列を引く
+    libis_rinv_r(a,MA(k,k));
+    for(j=k; j<n; j++)    { libis_rmul_rr(MA(k,j),a,MA(k,j)); }
+    for(j=0; j<NRHS; j++) { libis_rmul_rr(MB(k,j),a,MB(k,j)); }
+    // ピボット行の倍を下の各行から引く
     for(i=k+1; i<n; i++){
       if(i!=k){
-	rset_r(a,MA(i,k));
+	libis_rset_r(a,MA(i,k));
 	for(j=k; j<n; j++){
-	  rsub_mul_rr_ws(MA(i,j),a,MA(k,j),rws_size,rws);
+	  libis_rsub_mul_rr_ws(MA(i,j),a,MA(k,j),rws_size,rws);
 	}
 	for(j=0; j<NRHS; j++){
-	  rsub_mul_rr_ws(MB(i,j),a,MB(k,j),rws_size,rws);	 
+	  libis_rsub_mul_rr_ws(MB(i,j),a,MB(k,j),rws_size,rws);
 	}
       }
     }
@@ -481,15 +485,15 @@ void rsolve_gauss_sweeper(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int 
     for(k=0; k<NRHS; k++){
       for(i=n-1; i>=0; i--){
 	for(j=n-1; j>=i+1; j--){
-	  rsub_mul_rr_ws(MB(i,k),MA(i,j),MB(j,k),rws_size,rws);
+	  libis_rsub_mul_rr_ws(MB(i,k),MA(i,j),MB(j,k),rws_size,rws);
 	}
       }
     }
   }
   // free
-  a=rmfree(a);
-  value=rmfree(value);
-  rws=rvec_free(rws_size,rws);
+  a=libis_rmfree(a);
+  value=libis_rmfree(value);
+  rws=libis_rvec_free(rws_size,rws);
   // done
   (*info)=ret;
 }

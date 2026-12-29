@@ -47,10 +47,10 @@ int main(void)
     printf("Consumer %s\nArchive %s\n", CLIENT_COMPILER, KIT_ARCHIVE);
     printf("GMP header %s runtime %s link %s\n", gmp_header, gmp_version, KIT_GMP);
     printf("MPFR header %s runtime %s link %s\n", MPFR_VERSION_STRING, mpfr_get_version(), KIT_MPFR);
-    rmulti *x = rallocate_prec(128);
+    rmulti *x = libis_rallocate_prec(128);
     int ok = mpfr_get_prec(x) == 128 && !strcmp(gmp_header, gmp_version)
              && !strcmp(MPFR_VERSION_STRING, mpfr_get_version());
-    rmfree(x);
+    libis_rmfree(x);
     if (!ok) fprintf(stderr, "Check GMP/MPFR headers, link inputs and runtime search path.\n");
     return !ok;
 }

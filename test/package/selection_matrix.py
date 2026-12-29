@@ -64,7 +64,7 @@ def exercise(tmp):
         info = dict(common, source=rev, package_revision=rev, target=target, archive=name,
                     sha256=hashed(fixture), compiler='fixture', GMP='6.3.0', MPFR='4.2.2')
         archive(z, files, info)
-        records[target] = (dict(info, tests={'samples':7,'client':2,'regression':14},
+        records[target] = (dict(info, tests={'samples':7,'client':2,'regression':17},
                            status='passed', environment='inert structural fixture only',
                            archive_sha256=hashed(fixture), zip_sha256=c.digest(z)), binary, z)
     all_mex = {ext:[t+'/'+api for t in known if t.startswith(prefix)

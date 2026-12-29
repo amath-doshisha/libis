@@ -5,7 +5,7 @@
 
 #include<is_rmulti.h>
 
-void reig_ii(int n, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **lambda, int debug);
-void reig_ii_1pair(int n, rmulti **X, rmulti **A, int LDA, rmulti *lambda, int debug);
+void libis_reig_ii(int n, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **lambda, int debug);
+void libis_reig_ii_1pair(int n, rmulti **x, rmulti **A, int LDA, rmulti *lambda, int debug);
 
 #endif

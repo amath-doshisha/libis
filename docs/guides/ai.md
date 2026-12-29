@@ -32,7 +32,7 @@ On macOS arm64, “Unsafe arm64 GMP uses reserved x18” means the selected GMP 
 ## 2. Verify the API
 
 1. Locate the relevant header in the [public list](../../cmake/public-headers.txt). Check [isys.h](../../src/isys.h) and that header for types, argument order and ownership. Check the [symbol list](../../cmake/public-symbols.txt) and link against the actual library.
-2. Prefer the names in the [API guide](api.md). For example, release the result of `libis_dvec_clone` with `dvec_free`. Reserve the alias `dvec_allocate_clone` for compatibility. Avoid [unimplemented names](unavailable.txt) and the inspection-only `LIBIS_DECLARE_UNIMPLEMENTED`.
+2. Prefer the names in the [API guide](api.md). For example, release the result of `libis_dvec_clone` with `libis_dvec_free`. Avoid [unimplemented names](../../cmake/unavailable-symbols.txt) and the inspection-only `LIBIS_DECLARE_UNIMPLEMENTED`.
 3. Edit public headers in `src/`. Reconfigure CMake or run `make headers` to regenerate `include/`. Never edit generated headers directly. Verify with `make check-headers`. Use lowercase snake_case starting with `libis_` for new external functions and `static` for file-local helpers. Preserve existing names and calling conventions.
 
 ### Locate an implementation
@@ -67,28 +67,28 @@ Common prefixes are d for double real (double), z for double complex (dcomplex),
 
 | Multiple-precision real | Allocate | Set values | Copy | Release |
 |---|---|---|---|---|
-| Scalar | `rallocate_prec` | `rset_d` | `rallocate_clone` | `rmfree` |
-| Vector | `rvec_allocate_prec` | `rvec_set_dvec` | `rvec_copy_rvec` | `rvec_free` |
-| Matrix | `rmat_allocate_prec` | `rmat_set_d` | `rmat_copy_rmat` | `rmat_free` |
+| Scalar | `libis_rallocate_prec` | `libis_rset_d` | `libis_rallocate_clone` | `libis_rmfree` |
+| Vector | `libis_rvec_allocate_prec` | `libis_rvec_set_dvec` | `libis_rvec_copy_rvec` | `libis_rvec_free` |
+| Matrix | `libis_rmat_allocate_prec` | `libis_rmat_set_d` | `libis_rmat_copy_rmat` | `libis_rmat_free` |
 
 The scalar clone allocates storage. Allocate destinations before the vector and matrix copies above. Release with the original length or, for matrices, the original column stride and column count. Use the double setters for inputs already in double precision.
 
-**Allocation failure** — `rallocate_prec` and `callocate_prec` invoke `LIBIS_FAIL()` on failure. The default behavior terminates the process. A NULL check cannot recover. For ordinary conversion errors, clean up before returning as below.
+**Allocation failure** — `libis_rallocate_prec` and `libis_callocate_prec` invoke `LIBIS_FAIL()` on failure. The default behavior terminates the process. A NULL check cannot recover. For ordinary conversion errors, clean up before returning as below.
 
 **Precision and rounding** — Start with approximately p log₂(10) bits for p decimal digits. For 30 digits, round up to 100 bits, try 128 with guard bits and repeat at higher precision to compare results and residuals. Cancellation and intermediate rounding preclude a universal guard margin. Give intermediate variables enough precision too.
 
-Passing `MPFR_RNDN` directly to MPFR selects nearest rounding for that call. Operations consulting `get_round_mode` use the libis setting controlled by `set_round_mode`. Save it with `get_round_mode` before changing it and restore it on every return path, including errors. Threads share this setting. Keep it fixed during parallel work or synchronize changes and all dependent operations together.
+Passing `MPFR_RNDN` directly to MPFR selects nearest rounding for that call. Operations consulting `libis_get_round_mode` use the libis setting controlled by `libis_set_round_mode`. Save it with `libis_get_round_mode` before changing it and restore it on every return path, including errors. Threads share this setting. Keep it fixed during parallel work or synchronize changes and all dependent operations together.
 
 - **Decimal input** — With binary64 round-to-nearest, 9007199254740993 becomes 9007199254740992, losing the unit difference. Direct conversion from strings at 128 bits preserves it. Discard the value on parse failure.
 - **Matrices** — `double a[] = {1,4,2,5,3,6};` stores a 2×3 matrix by column. Use zero-based `a[i + lda*j]`. The column stride `lda` is at least the row count, here 2. For A(2×3) B(3×2), allocate separate output C(2×2) and pass each matrix’s own stride. The in-place interval example gives no guarantee for other operations.
-- **[I/O](binary.md)** — `libis_binary_load` returns 0 on success. Invalid arguments, open failure, a short four-byte tag and unsupported formats or conversions return 1. Invalid dimensions, truncated payloads and allocation failures after tag acceptance return 2. A close failure overrides the status with 2. Discard failed results. Check saves and caller-owned stream closes. After reload check precision, signed zeros, infinities and NaNs separately. Fatal legacy errors can terminate the process. Keep unvalidated external data away from legacy APIs.
+- **[I/O](binary.md)** — `libis_binary_load` returns 0 on success. Invalid arguments, open failure, a short four-byte tag and unsupported formats or conversions return 1. Invalid dimensions, truncated payloads and allocation failures after tag acceptance return 2. A close failure overrides the status with 2. Discard failed results. Check saves and caller-owned stream closes. After reload check precision, signed zeros, infinities and NaNs separately. Fatal errors can terminate the process. Validate external data before use.
 
-**Separate input, computation and display precision.** `set_default_prec` affects subsequent default-precision allocations. Existing variables keep their precision. Increasing working precision cannot recover digits lost on input. Printing 1/3 computed at 128 bits with six fractional digits gives 0.333333 without changing the stored number. Evaluate errors in multiple precision before formatting or converting to double.
+**Separate input, computation and display precision.** `libis_set_default_prec` affects subsequent default-precision allocations. Existing variables keep their precision. Increasing working precision cannot recover digits lost on input. Printing 1/3 computed at 128 bits with six fractional digits gives 0.333333 without changing the stored number. Evaluate errors in multiple precision before formatting or converting to double.
 
 ### Numerical verification
 
 - Compare result x to reference r using |x−r| ≤ atol + rtol |r|. Choose the absolute tolerance in the problem’s units at its error scale and a dimensionless relative tolerance. At zero only the absolute term remains. Avoid dividing by tiny references. Handle nonfinite values separately first.
-- Preserve the original A and b because `rsolve` overwrites inputs. Check its status, then compute the backward error ‖Ax−b‖/(‖A‖‖x‖+‖b‖) from the originals.
+- `libis_rsolve` preserves A and overwrites the right-hand side. Pass a copy of b. Check its status, then compute the backward error ‖Ax−b‖/(‖A‖‖x‖+‖b‖) from the originals.
 - For each eigenpair require v ≠ 0 and compute ‖Av−λv‖/((‖A‖+|λ|)‖v‖). Use compatible norms for both checks and report the absolute residual when the denominator vanishes. A small residual alone gives no forward error guarantee.
 - For intervals check endpoint order, outward rounding, enclosure of independent reference values and interval width. Finite samples alone cannot prove enclosure over an entire domain.
 
@@ -120,15 +120,15 @@ From the repository root, save the next two blocks as `build/ai-src/main.c` and 
 
 int main(void)
 {
-    rmulti *x = rallocate_prec(128);
-    cmulti *z = callocate_prec(128);
+    rmulti *x = libis_rallocate_prec(128);
+    cmulti *z = libis_callocate_prec(128);
     int ok = mpfr_set_str(x, "9007199254740993", 10, MPFR_RNDN) == 0;
     if (ok) {
-        cset_dd(z, 2, 3);
+        libis_cset_dd(z, 2, 3);
         ok = mpfr_printf("%.0Rf, (%Rg, %Rg)\n", x, C_R(z), C_I(z)) > 0;
     }
-    cmfree(z);
-    rmfree(x);
+    libis_cmfree(z);
+    libis_rmfree(x);
     return !ok;
 }
 ```
@@ -158,22 +158,21 @@ On Japanese Windows, set /utf-8 on the MSVC consumer target as above to read pub
 
 ### Verify an in-place solve
 
-Save this `main.c` and the same CMakeLists.txt in `build/solve-src`. Repeat the three commands above replacing `build/ai-src` with `build/solve-src` and `build/ai` with `build/solve`. Preserve 3x = 1 and overwrite only copies. Evaluate the absolute residual of the 128-bit solution at 256 bits. Exit code 0 requires a residual at most 2⁻¹²⁰ for this input.
+Save this `main.c` and the same CMakeLists.txt in `build/solve-src`. Repeat the three commands above replacing `build/ai-src` with `build/solve-src` and `build/ai` with `build/solve`. For 3x = 1, overwrite only the copy of the right-hand side. Evaluate the absolute residual of the 128-bit solution at 256 bits. Exit code 0 requires a residual at most 2⁻¹²⁰ for this input.
 
 ```c
 #include <isys.h>
 
 int main(void)
 {
-    set_default_prec(128);
-    rmulti **a = rmat_allocate_prec(1, 1, 128);
-    rmulti **b = rvec_allocate_prec(1, 128);
-    rset_d(a[0], 3);
-    rset_d(b[0], 1);
-    rmulti **work = rmat_allocate_clone(1, 1, a);
-    rmulti **x = rvec_allocate_clone_rvec(1, b);
+    libis_set_default_prec(128);
+    rmulti **a = libis_rmat_allocate_prec(1, 1, 128);
+    rmulti **b = libis_rvec_allocate_prec(1, 128);
+    libis_rset_d(a[0], 3);
+    libis_rset_d(b[0], 1);
+    rmulti **x = libis_rvec_allocate_clone_rvec(1, b);
     int info = -1;
-    rsolve(1, 1, x, 1, work, 1, &info);
+    libis_rsolve(1, 1, x, 1, a, 1, &info);
     int ok = 0;
     if (info == 0 && mpfr_number_p(x[0])) {
         mpfr_t err;
@@ -184,10 +183,9 @@ int main(void)
         ok = mpfr_number_p(err) && mpfr_cmp_ui_2exp(err, 1, -120) <= 0;
         mpfr_clear(err);
     }
-    rvec_free(1, x);
-    rmat_free(1, 1, work);
-    rvec_free(1, b);
-    rmat_free(1, 1, a);
+    libis_rvec_free(1, x);
+    libis_rvec_free(1, b);
+    libis_rmat_free(1, 1, a);
     return !ok;
 }
 ```

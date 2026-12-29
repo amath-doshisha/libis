@@ -14,9 +14,6 @@
 #define MB(I,J) (MAT(B,(I),(J),LDB))
 #define MC(I,J) (MAT(C,(I),(J),LDC))
 
-// Sove A*X=B by LU decomposition
-// X: input=B, output=X
-// A: input=A, output=destroyed
 /**
  @if en
  @brief Solve A X = B and overwrite the right-hand sides.
@@ -24,12 +21,12 @@
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in,out] A Coefficient storage, n by n.
+ @param[in,out] A Square coefficient matrix of order n, overwritten during elimination.
  @param[in] LDA Leading dimension in elements.
- @return Zero on success. A failed pivot can leave partial results.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. Return expressions include `dsolve_gauss_LU(n,NRHS,B,LDB,A,LDA)`.
+ @return Zero on success. A positive result is the one-based index of the zero pivot. Discard partial results.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double.
  @code{.c}
- int result = dsolve(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve(n, NRHS, B, LDB, A, LDA);
  @endcode
  @see dsolve.c, Golub and Van Loan, Matrix Computations.
  @else
@@ -38,24 +35,21 @@
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in,out] A 係数行列の領域（n 行 n 列）。
+ @param[in,out] A 消去の過程で上書きされる n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
- @return 成功なら 0。ピボット選択の失敗時は途中の値が残り得る。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り式の例は `dsolve_gauss_LU(n,NRHS,B,LDB,A,LDA)`。
+ @return 成功なら 0。正の値はゼロピボットの位置（1 始まり）。失敗時は途中結果を使用しない。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。
  @code{.c}
- int result = dsolve(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve(n, NRHS, B, LDB, A, LDA);
  @endcode
  @see dsolve.c, Golub and Van Loan, Matrix Computations.
  @endif
  */
-int dsolve(int n, int NRHS, double *B, int LDB, double *A, int LDA)
+int libis_dsolve(int n, int NRHS, double *B, int LDB, double *A, int LDA)
 {
-  return dsolve_gauss_LU(n,NRHS,B,LDB,A,LDA);
+  return libis_dsolve_gauss_lu(n,NRHS,B,LDB,A,LDA);
 }
 
-// Sove A*X=B by LU decomposition
-// X: input=B, output=X
-// A: input=A, output=destroyed
 /**
  @if en
  @brief Use pivoted LU elimination to solve A X = B.
@@ -63,36 +57,36 @@ int dsolve(int n, int NRHS, double *B, int LDB, double *A, int LDA)
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in,out] A Coefficient storage, n by n.
+ @param[in,out] A Square coefficient matrix of order n, overwritten during elimination.
  @param[in] LDA Leading dimension in elements.
- @return Zero on success. A failed pivot can leave partial results.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. Return expressions include `l+1`, `0`.
+ @return Zero on success. A positive result is the one-based index of the zero pivot. Discard partial results.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double.
  @code{.c}
- int result = dsolve_gauss_LU(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve_gauss_lu(n, NRHS, B, LDB, A, LDA);
  @endcode
- @see ivec_allocate(), ivec_free(), dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
+ @see libis_ivec_allocate(), libis_ivec_free(), libis_dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
  @else
  @brief ピボット選択付き LU 消去で A X = B を解く。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in,out] A 係数行列の領域（n 行 n 列）。
+ @param[in,out] A 消去の過程で上書きされる n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
- @return 成功なら 0。ピボット選択の失敗時は途中の値が残り得る。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り式の例は `l+1`, `0`。
+ @return 成功なら 0。正の値はゼロピボットの位置（1 始まり）。失敗時は途中結果を使用しない。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。
  @code{.c}
- int result = dsolve_gauss_LU(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve_gauss_lu(n, NRHS, B, LDB, A, LDA);
  @endcode
- @see ivec_allocate(), ivec_free(), dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
+ @see libis_ivec_allocate(), libis_ivec_free(), libis_dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-int dsolve_gauss_LU(int n, int NRHS, double *B, int LDB, double *A, int LDA)
+int libis_dsolve_gauss_lu(int n, int NRHS, double *B, int LDB, double *A, int LDA)
 {
   int i,j,k,l,*p=NULL;
   double h,r;
   //allocate
-  p=ivec_allocate(n);
+  p=libis_ivec_allocate(n);
   //LU分解
   for(k=0; k<n; k++){
     //pivot select
@@ -100,7 +94,7 @@ int dsolve_gauss_LU(int n, int NRHS, double *B, int LDB, double *A, int LDA)
       if(fabs(MA(j,k))>h){ l=j; h=fabs(MA(j,k)); }
     }
     //エラー処理
-    if(h==0){ ivec_free(p); return l+1; }
+    if(h==0){ libis_ivec_free(p); return l+1; }
     p[k]=l;
     //swap A(k,k:end)<-> A(l,k:end)
     if(l!=k){
@@ -123,7 +117,7 @@ int dsolve_gauss_LU(int n, int NRHS, double *B, int LDB, double *A, int LDA)
   //y=inv(L)*b
   for(k=0; k<n-1; k++){
     //swap b(k)<-> b(p[k])
-    dmat_swap_rows(n,NRHS,B,LDB,k,p[k]);
+    libis_dmat_swap_rows(n,NRHS,B,LDB,k,p[k]);
     for(i=k+1; i<n; i++){
       for(j=0; j<NRHS; j++) MB(i,j)-=MA(i,k)*MB(k,j);
     }
@@ -137,45 +131,42 @@ int dsolve_gauss_LU(int n, int NRHS, double *B, int LDB, double *A, int LDA)
     }
   }
   //free
-  p=ivec_free(p);
+  p=libis_ivec_free(p);
   return 0;
 }    
 
-// Sove A*X=B by Gauss sweeper
-// X: input=B, output=X
-// A: input=A, output=destroyed
 /**
  @if en
- @brief Eliminate columns of A while transforming B.
+ @brief Normalize the pivot row, subtract multiples of it from subsequent rows and perform back substitution.
  @param[in] n Dimension n.
  @param[in] NRHS Number of right-hand sides.
  @param[in,out] B Right-hand sides of shape n by NRHS. Holds solutions on success.
  @param[in] LDB Leading dimension in elements.
- @param[in,out] A Coefficient storage, n by n.
+ @param[in,out] A Square coefficient matrix of order n, overwritten during elimination.
  @param[in] LDA Leading dimension in elements.
- @return Zero on success. A failed pivot can leave partial results.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. Return expressions include `l+1`, `0`.
+ @return Zero on success. A positive result is the one-based index of the zero pivot. Discard partial results.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double.
  @code{.c}
- int result = dsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA);
  @endcode
- @see dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
+ @see libis_dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
  @else
- @brief B を変換しながら A の列を掃き出す。
+ @brief ピボット行を正規化し、その倍を下の各行から引いて消去した後、後退代入する。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
  @param[in,out] B n 行 NRHS 列の右辺。成功時に解で上書き。
  @param[in] LDB 格納寸法（要素単位）。
- @param[in,out] A 係数行列の領域（n 行 n 列）。
+ @param[in,out] A 消去の過程で上書きされる n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
- @return 成功なら 0。ピボット選択の失敗時は途中の値が残り得る。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り式の例は `l+1`, `0`。
+ @return 成功なら 0。正の値はゼロピボットの位置（1 始まり）。失敗時は途中結果を使用しない。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。
  @code{.c}
- int result = dsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA);
+ int result = libis_dsolve_gauss_sweeper(n, NRHS, B, LDB, A, LDA);
  @endcode
- @see dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
+ @see libis_dmat_swap_rows(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-int dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA)
+int libis_dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA)
 {
   int i,j,k,l;
   double a,value;
@@ -187,15 +178,15 @@ int dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA
     }
     if(value==0) return l+1; //エラー処理
     if(l!=k){
-      dmat_swap_rows(n,NRHS,B,LDB,k,l); //swap b(k) <-> b(l)
-      dmat_swap_rows(n,n,A,LDA,k,l); //swap A(k,:) <-> A(l,:)
+      libis_dmat_swap_rows(n,NRHS,B,LDB,k,l); //swap b(k) <-> b(l)
+      libis_dmat_swap_rows(n,n,A,LDA,k,l); //swap A(k,:) <-> A(l,:)
     }
     //ガウスの消去法
     //軸要素を1にする
-    a=(1.0)/MA(k,k);
-    for(j=k; j<n; j++) MA(k,j)*=a;
-    for(j=0; j<NRHS; j++) MB(k,j)*=a;
-    //軸要素以外が 0 になるように他の列から軸要素の列を引く
+    a=MA(k,k);
+    for(j=k; j<n; j++) MA(k,j)/=a;
+    for(j=0; j<NRHS; j++) MB(k,j)/=a;
+    // ピボット行の倍を下の各行から引く
     for(i=k+1; i<n; i++){
       if(i!=k){
 	a=MA(i,k);
@@ -219,9 +210,9 @@ int dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA
  @brief Compute R = B − A X.
  @param[in] n Dimension n.
  @param[in] NRHS Number of right-hand sides.
- @param[out] R Result storage for R.
+ @param[out] R Residual matrix with n rows and NRHS columns.
  @param[in] LDR Leading dimension in elements.
- @param[in] A Coefficient storage, n by n.
+ @param[in] A Square matrix of order n.
  @param[in] LDA Leading dimension in elements.
  @param[in] X Input X.
  @param[in] LDX Leading dimension in elements.
@@ -229,16 +220,16 @@ int dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA
  @param[in] LDB Leading dimension in elements.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- dsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
+ libis_dsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
  @endcode
- @see dmat_copy(), dmat_sub_prod(), Golub and Van Loan, Matrix Computations.
+ @see libis_dmat_copy(), libis_dmat_sub_mmul_dmat_dmat(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 残差 R = B − A X を計算。
  @param[in] n 寸法 n。
  @param[in] NRHS 右辺の列数。
- @param[out] R 結果 R の格納先。
+ @param[out] R n 行 NRHS 列の残差行列の格納先。
  @param[in] LDR 格納寸法（要素単位）。
- @param[in] A 係数行列の領域（n 行 n 列）。
+ @param[in] A n 次正方行列。
  @param[in] LDA 格納寸法（要素単位）。
  @param[in] X 入力 X。
  @param[in] LDX 格納寸法（要素単位）。
@@ -246,15 +237,15 @@ int dsolve_gauss_sweeper(int n, int NRHS, double *B, int LDB, double *A, int LDA
  @param[in] LDB 格納寸法（要素単位）。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- dsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
+ libis_dsolve_residual(n, NRHS, R, LDR, A, LDA, X, LDX, B, LDB);
  @endcode
- @see dmat_copy(), dmat_sub_prod(), Golub and Van Loan, Matrix Computations.
+ @see libis_dmat_copy(), libis_dmat_sub_mmul_dmat_dmat(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void dsolve_residual(int n, int NRHS, double *R, int LDR, double *A, int LDA, double *X, int LDX, double *B, int LDB)
+void libis_dsolve_residual(int n, int NRHS, double *R, int LDR, double *A, int LDA, double *X, int LDX, double *B, int LDB)
 {
-  dmat_copy(n,NRHS,R,LDR,B,LDB);              // R=B
-  dmat_sub_prod(n,n,NRHS,R,LDR,A,LDA,X,LDX);  // R=R-A*X
+  libis_dmat_copy(n,NRHS,R,LDR,B,LDB);              // R=B
+  libis_dmat_sub_mmul_dmat_dmat(n,n,NRHS,R,LDR,A,LDA,X,LDX);  // R=R-A*X
 }
 
 //EOF

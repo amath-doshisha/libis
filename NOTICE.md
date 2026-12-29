@@ -67,7 +67,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## GeneralHashFunctions provenance
 
 - Downloaded the [C ZIP](https://www.partow.net/downloads/GeneralHashFunctions_-_C.zip) from the [author](https://www.partow.net/programming/hashfunctions/index.html) on 2026-12-28. SHA-256 `2879f02a169e9494a4111bc6e2f00412d5dd3b919f8f6ac2b2eb5b3180e12c07`.
-- Verified MIT markings in GeneralHashFunctions.c, GeneralHashFunctions.h and HashTest.c and included the grant in each file. Retained the one-argument API, function pointer types and bilingual descriptions. strlen measures up to the first NUL. Test output and exit codes follow libis conventions.
+- Verified MIT markings in GeneralHashFunctions.c, GeneralHashFunctions.h and HashTest.c and included the grant in each file. libis uses a one-argument API, function pointer types and bilingual descriptions. strlen measures up to the first NUL. Test output and exit codes follow libis conventions.
 - This applies to the imported source. Older archives, MEX files and ZIPs retain their original terms.
 
 ## Distribution checklist

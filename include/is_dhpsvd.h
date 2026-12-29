@@ -13,8 +13,8 @@
 enum { DHPSVD_NONE=0, DHPSVD_CONVERGENT, DHPSVD_DIVERGENT, DHPSVD_SINGULAR, DHPSVD_NAN };
 
 
-void dhpsvd_jacobi_mat(int m, int n, double *JM, int LDJM, double *A, int LDA, double *u, double *v, double *w, double sigma, double C);
-int dhpsvd_1pair(int m, int n, double *A, int LDA, double *z, double *u, double *v, double *Sigma, double *E, int *Step, int debug);
+void libis_dhpsvd_jacobi_mat(int m, int n, double *JM, int LDJM, double *A, int LDA, double *u, double *v, double *w, double sigma, double C);
+int libis_dhpsvd_1pair(int m, int n, double *A, int LDA, double *z, double *u, double *v, double *Sigma, double *E, int *Step, int debug);
 
 
 #endif

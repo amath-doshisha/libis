@@ -21,7 +21,7 @@ void rmulti_to_mxArray(mxArray *y, int i, rmulti *x, const char *field_names[])
   (*(int64_t*)mxGetData(value))=x->_mpfr_exp;
   mxSetField(y,i,field_names[2],value);
   // digits
-  size[1]=rget_size(x);
+  size[1]=libis_rget_limb_count(x);
   value=mxCreateNumericArray(2,size,mxUINT64_CLASS,mxREAL);
   if(mpfr_regular_p(x)) for(t=0; t<size[1]; t++){ ((uint64_t*)mxGetData(value))[t]=x->_mpfr_d[t]; }
   mxSetField(y,i,field_names[3],value);

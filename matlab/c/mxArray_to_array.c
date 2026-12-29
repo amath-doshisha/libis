@@ -24,10 +24,10 @@ array *mxArray_to_array(const mxArray *x)
   }else{ MATLAB_ERROR("mxArray_to_array: Unsupported type.");}
   // get size
   ndim=mxGetNumberOfDimensions(x);
-  dim=ivec_allocate(ndim);
+  dim=libis_ivec_allocate(ndim);
   for(i=0; i<ndim; i++){ dim[i]=mxGetDimensions(x)[i]; }
   // allocate
-  A=array_allocate(type,ndim,dim);
+  A=libis_array_allocate(type,ndim,dim);
   // get data
   for(i=0; i<ARRAY_SIZE(A); i++){
     if(ARRAY_TYPE(A)=='r'){
@@ -55,13 +55,13 @@ array *mxArray_to_array(const mxArray *x)
     }else if(ARRAY_TYPE(A)=='s'){
       if(mxGetCell(x,i)!=NULL && mxIsChar(mxGetCell(x,i))){
 	buf=mxArrayToString(mxGetCell(x,i));
-	ARRAY_SVEC(A,i)=char_new(buf,NULL);
+	ARRAY_SVEC(A,i)=libis_char_new(buf,NULL);
 	mxFree(buf); buf=NULL;
       }else{ MATLAB_ERROR("mxArray_to_array: The entries of cell should be Char."); }
     }
     else{ MATLAB_ERROR("mxArray_to_array: Unsupported type.");}
   }
-  dim=ivec_free(dim);
+  dim=libis_ivec_free(dim);
   return A;
 }
 

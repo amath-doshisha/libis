@@ -55,36 +55,36 @@ int main(int argc, char *argv[]){
     }
     // 読み込み
     if(debug>=1){ printf("Loading '%s'...\n",FILENAME_INPUT0); }
-    A0=dvec_bin_load(&n,"%s",FILENAME_INPUT0);
+    A0=libis_dvec_bin_load(&n,"%s",FILENAME_INPUT0);
     if(A0==NULL){ printf("Error! Can't open the file '%s'\n",FILENAME_INPUT0); exit(EXIT_FAILURE); }
     if(debug>=1){ printf("Loaded: '%s', size=%d\n",FILENAME_INPUT0,n); }
-    A1=dvec_bin_load(&m,"%s",FILENAME_INPUT1);
+    A1=libis_dvec_bin_load(&m,"%s",FILENAME_INPUT1);
     if(A1==NULL){ printf("Error! Can't open the file '%s'\n",FILENAME_INPUT1); exit(EXIT_FAILURE); }
     if(debug>=1){ printf("Loaded: '%s', size=%d\n",FILENAME_INPUT1,m); }
     if(n-1!=m){ printf("Error! size(A0)=%d, size(A1)=%d.\n",n,m); exit(EXIT_FAILURE); }
     if(debug>=2){
-        dvec_print(n,A0,"A0",'e',16);
-        dvec_print(n-1,A1,"A1",'e',16);
+        libis_dvec_print(n,A0,"A0",'e',16);
+        libis_dvec_print(n-1,A1,"A1",'e',16);
     }
     //メモリ割り当て
-    lambda=dvec_allocate(n);
-    dvec_set_nan(n,lambda);
+    lambda=libis_dvec_allocate(n);
+    libis_dvec_set_nan(n,lambda);
     // tick
     t0=clock();
     // dqds
     if(prec==53){
         if(debug>=1){ printf("Computing deig_dqds(A0,A1)...\n"); }
-        deig_dqds(n,lambda,A0,A1,debug-1);
+        libis_deig_dqds(n,lambda,A0,A1,debug-1);
     }else{
         if(debug>=1){ printf("Computing reig_dqds(A0,A1) with prec=%d...\n",prec); }
-        mA0=rvec_allocate_prec(n,prec);
-        mA1=rvec_allocate_prec(n-1,prec);
-        mlambda=rvec_allocate_prec(n,prec);
-        rvec_set_nan(n,mlambda);
-        rvec_set_dvec(n,mA0,A0);
-        rvec_set_dvec(n-1,mA1,A1);
-        reig_dqds(n,mlambda,mA0,mA1,debug-1);
-        dvec_set_rvec(n,lambda,mlambda);
+        mA0=libis_rvec_allocate_prec(n,prec);
+        mA1=libis_rvec_allocate_prec(n-1,prec);
+        mlambda=libis_rvec_allocate_prec(n,prec);
+        libis_rvec_set_nan(n,mlambda);
+        libis_rvec_set_dvec(n,mA0,A0);
+        libis_rvec_set_dvec(n-1,mA1,A1);
+        libis_reig_dqds(n,mlambda,mA0,mA1,debug-1);
+        libis_dvec_set_rvec(n,lambda,mlambda);
     }
     // tock
     t1=clock();
@@ -94,13 +94,13 @@ int main(int argc, char *argv[]){
         printf("Time(sec.): %.6f\n",time);
     }
     // sort
-    dvec_sort(n,lambda,NULL);
+    libis_dvec_sort(n,lambda,NULL);
     if(debug>=2){
-        dvec_print(n,lambda,"lambda",'e',16);
+        libis_dvec_print(n,lambda,"lambda",'e',16);
     }
     // ファイル出力
     if(debug>=1){ printf("Saving '%s'...\n",FILENAME_OUTPUT); }
-    dvec_bin_save(n,lambda,"%s",FILENAME_OUTPUT);
+    libis_dvec_bin_save(n,lambda,"%s",FILENAME_OUTPUT);
     if(debug>=1){ printf("Saved: '%s', size=%d\n",FILENAME_OUTPUT,n); }
     if(debug>=1){ printf("Saving '%s'...\n",FILENAME_OUTPUT_TIME); }
     FILE *fid;
@@ -115,11 +115,11 @@ int main(int argc, char *argv[]){
     }
     if(debug>=1){ printf("Saved: '%s', size=%d\n",FILENAME_OUTPUT_TIME,n); }
     // 解放
-    lambda=dvec_free(lambda);
-    A0=dvec_free(A0);
-    A1=dvec_free(A1);
-    mlambda=rvec_free(n,mlambda);
-    mA0=rvec_free(n,mA0);
-    mA1=rvec_free(n-1,mA1);
+    lambda=libis_dvec_free(lambda);
+    A0=libis_dvec_free(A0);
+    A1=libis_dvec_free(A1);
+    mlambda=libis_rvec_free(n,mlambda);
+    mA0=libis_rvec_free(n,mA0);
+    mA1=libis_rvec_free(n-1,mA1);
     return 0;
 }

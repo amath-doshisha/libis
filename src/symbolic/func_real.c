@@ -7,7 +7,7 @@
 #include"is_rmulti.h"
 #include"is_cmulti.h"
 
-#define FR(F) func_retain(F)
+#define FR(F) libis_func_retain(F)
 
 //////////////////////////////////////////////////////////
 
@@ -17,32 +17,32 @@
  @if en
  @brief Parse real syntax.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Numeric steps use the underlying scalar precision and rounding. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_script(f);
+ func_t * result = libis_func_real_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_real_str()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_real_str()
  @else
  @brief 多倍長実数の構文を解析。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_script(f);
+ func_t * result = libis_func_real_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_real_str()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_real_str()
  @endif
  */
-func_t *func_real_script(func_t *f)
+func_t *libis_func_real_script(func_t *f)
 {
   func_t *g=NULL;
-  if(func_is_strings(f) && func_strings_size(f)==1){
-    if     (str_match(func_strings_at(f,0),"^%p?%d+.%d*$",NULL,NULL))        { g=func_real_str(func_strings_at(f,0)); }
-    else if(str_match(func_strings_at(f,0),"^%p?%d*.%d+$",NULL,NULL))        { g=func_real_str(func_strings_at(f,0)); }
-    else if(str_match(func_strings_at(f,0),"^%p?%d+.?%d*e%p?%d+$",NULL,NULL)){ g=func_real_str(func_strings_at(f,0)); }
+  if(libis_func_is_strings(f) && libis_func_strings_size(f)==1){
+    if     (libis_str_match(libis_func_strings_at(f,0),"^%p?%d+.%d*$",NULL,NULL))        { g=libis_func_real_str(libis_func_strings_at(f,0)); }
+    else if(libis_str_match(libis_func_strings_at(f,0),"^%p?%d*.%d+$",NULL,NULL))        { g=libis_func_real_str(libis_func_strings_at(f,0)); }
+    else if(libis_str_match(libis_func_strings_at(f,0),"^%p?%d+.?%d*e%p?%d+$",NULL,NULL)){ g=libis_func_real_str(libis_func_strings_at(f,0)); }
   }
-  if(g==NULL){ g=f; }else{ f=func_del(f); }
+  if(g==NULL){ g=f; }else{ f=libis_func_del(f); }
   return g;
 }
 
@@ -50,29 +50,29 @@ func_t *func_real_script(func_t *f)
 
 /**
  @if en
- @brief Print the real representation.
+ @brief Print the real value in parentheses with up to five significant digits.
  @param[in] f Expression node f.
  @details No return value. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_real_print(f);
+ libis_func_real_print(f);
  @endcode
- @see rget_sgn(), func_real_p(), mpfr_printf()
+ @see libis_rget_sgn(), libis_func_real_p(), mpfr_printf()
  @else
- @brief 多倍長実数を表示。
+ @brief 実数値を有効数字 5 桁まで丸括弧で囲んで表示する。
  @param[in] f 式ノード f。
  @details 戻り値なし。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_real_print(f);
+ libis_func_real_print(f);
  @endcode
- @see rget_sgn(), func_real_p(), mpfr_printf()
+ @see libis_rget_sgn(), libis_func_real_p(), mpfr_printf()
  @endif
  */
-void func_real_print(func_t *f)
+void libis_func_real_print(func_t *f)
 {
-  if(rget_sgn(func_real_p(f))<0){
-    mpfr_printf("(%.5Rg)",func_real_p(f));
+  if(libis_rget_sgn(libis_func_real_p(f))<0){
+    mpfr_printf("(%.5Rg)",libis_func_real_p(f));
   }else{
-    mpfr_printf("(%.5Rg)",func_real_p(f));
+    mpfr_printf("(%.5Rg)",libis_func_real_p(f));
   }
 }
 
@@ -80,85 +80,86 @@ void func_real_print(func_t *f)
 
 /**
  @if en
- @brief Construct real p.
+ @brief Initialize the real number payload of f.
  @param[in,out] f Expression to update.
  @details No return value. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_real_p_new(f);
+ libis_func_real_p_new(f);
  @endcode
- @see func_real_p_del(), rallocate()
+ @see libis_func_real_p_del(), libis_rallocate()
  @else
- @brief 多倍長実数・付加データを生成。
+ @brief f の実数データを初期化する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_real_p_new(f);
+ libis_func_real_p_new(f);
  @endcode
- @see func_real_p_del(), rallocate()
+ @see libis_func_real_p_del(), libis_rallocate()
  @endif
  */
-void func_real_p_new(func_t *f)
+void libis_func_real_p_new(func_t *f)
 {
-  if(f->p.rm!=NULL){ func_real_p_del(f); }
+  if(f->p.rm!=NULL){ libis_func_real_p_del(f); }
   f->ptype=FUNC_P_REAL;
-  f->p.rm=rallocate();
+  f->p.rm=libis_rallocate();
 }
 
 /**
  @if en
- @brief Symbolic expressions: real p del.
+ @brief Release the real number payload of f.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_real_p_del(f);
+ libis_func_real_p_del(f);
  @endcode
- @see func_ptype(), rmfree()
+ @see libis_func_ptype(), libis_rmfree()
  @else
- @brief 数式処理の多倍長実数・付加データ・解放。
+ @brief f の実数データを解放する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_real_p_del(f);
+ libis_func_real_p_del(f);
  @endcode
- @see func_ptype(), rmfree()
+ @see libis_func_ptype(), libis_rmfree()
  @endif
  */
-void func_real_p_del(func_t *f)
+void libis_func_real_p_del(func_t *f)
 {
-  if(func_ptype(f)!=FUNC_P_REAL){ FUNC_ERROR_ARG1("func_real_p_del",f); }
+  if(libis_func_ptype(f)!=FUNC_P_REAL){ FUNC_ERROR_ARG1("libis_func_real_p_del",f); }
   if(f->p.rm!=NULL){
     f->ptype=FUNC_P_NULL;
-    f->p.rm=rmfree(f->p.rm);
+    f->p.rm=libis_rmfree(f->p.rm);
   }
 }
 
 /**
  @if en
- @brief Symbolic expressions: real p clone.
+ @brief Copy the real number payload from g to f.
  @param[in,out] f Expression to update.
  @param[in] g Expression node g.
  @details No return value. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_real_p_clone(f, g);
+ libis_func_real_p_clone(f, g);
  @endcode
- @see func_ptype(), func_real_p_del(), rallocate_clone()
+ @see libis_func_ptype(), libis_func_real_p_del(), libis_rallocate_clone()
  @else
- @brief 数式処理の多倍長実数・付加データ・複製。
+ @brief g の実数データを f に複製する。
  @param[in,out] f 更新対象の式。
  @param[in] g 式ノード g。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_real_p_clone(f, g);
+ libis_func_real_p_clone(f, g);
  @endcode
- @see func_ptype(), func_real_p_del(), rallocate_clone()
+ @see libis_func_ptype(), libis_func_real_p_del(), libis_rallocate_clone()
  @endif
  */
-void func_real_p_clone(func_t *f, func_t *g)
+void libis_func_real_p_clone(func_t *f, func_t *g)
 {
-  if(func_ptype(g)!=FUNC_P_REAL){ FUNC_ERROR_ARG2("func_real_p_clone",f,g); }
-  if(f->p.rm!=NULL){ func_real_p_del(f); }
+  if(f==g) return;
+  if(libis_func_ptype(g)!=FUNC_P_REAL){ FUNC_ERROR_ARG2("libis_func_real_p_clone",f,g); }
+  if(f->p.rm!=NULL){ libis_func_real_p_del(f); }
   f->ptype=FUNC_P_REAL;
-  f->p.rm=rallocate_clone(g->p.rm);
+  f->p.rm=libis_rallocate_clone(g->p.rm);
 }
 
 /**
@@ -166,25 +167,25 @@ void func_real_p_clone(func_t *f, func_t *g)
  @brief Access the real payload.
  @param[in] f Expression node f.
  @return Borrowed rmulti *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `f->p.rm`.
+ @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- rmulti * result = func_real_p(f);
+ rmulti * result = libis_func_real_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
  @brief 多倍長実数の付加データを参照。
  @param[in] f 式ノード f。
  @return 借用する rmulti *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `f->p.rm`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- rmulti * result = func_real_p(f);
+ rmulti * result = libis_func_real_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-rmulti *func_real_p(func_t *f)
+rmulti *libis_func_real_p(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_REAL){ FUNC_ERROR_ARG1("func_real_p",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_REAL){ FUNC_ERROR_ARG1("libis_func_real_p",f); }
   return f->p.rm;
 }
 
@@ -192,33 +193,33 @@ rmulti *func_real_p(func_t *f)
 
 /**
  @if en
- @brief Evaluate or simplify real.
+ @brief Simplify real nodes representing NaN, either infinity, zero or one to their symbolic constants. Both infinities give inf.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_eval(f);
+ func_t * result = libis_func_real_eval(f);
  @endcode
- @see func_is_real(), ris_nan(), func_real_p(), func_del(), ris_inf()
+ @see libis_func_is_real(), libis_ris_nan(), libis_func_real_p(), libis_func_del(), libis_ris_inf()
  @else
- @brief 多倍長実数を評価・簡約。
+ @brief NaN、正負の無限大、0、1 を対応する定数ノードに簡約する。無限大は符号によらず inf となる。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_eval(f);
+ func_t * result = libis_func_real_eval(f);
  @endcode
- @see func_is_real(), ris_nan(), func_real_p(), func_del(), ris_inf()
+ @see libis_func_is_real(), libis_ris_nan(), libis_func_real_p(), libis_func_del(), libis_ris_inf()
  @endif
  */
-func_t *func_real_eval(func_t *f)
+func_t *libis_func_real_eval(func_t *f)
 {
-  if     (!func_is_real(f))           { FUNC_ERROR_ARG1("func_real_eval",f); }
-  else if(ris_nan(func_real_p(f)))    { f=func_del(f); return func_nan(); }
-  else if(ris_inf(func_real_p(f)))    { f=func_del(f); return func_inf(); }
-  else if(!ris_number(func_real_p(f))){ f=func_del(f); return func_nan(); }
-  else if(ris_zero(func_real_p(f)))   { f=func_del(f); return func_zero(); }
-  else if(eq_rd(func_real_p(f),1))    { f=func_del(f); return func_one(); }
+  if     (!libis_func_is_real(f))           { FUNC_ERROR_ARG1("libis_func_real_eval",f); }
+  else if(libis_ris_nan(libis_func_real_p(f)))    { f=libis_func_del(f); return libis_func_nan(); }
+  else if(libis_ris_inf(libis_func_real_p(f)))    { f=libis_func_del(f); return libis_func_inf(); }
+  else if(!libis_ris_number(libis_func_real_p(f))){ f=libis_func_del(f); return libis_func_nan(); }
+  else if(libis_ris_zero(libis_func_real_p(f)))   { f=libis_func_del(f); return libis_func_zero(); }
+  else if(libis_eq_rd(libis_func_real_p(f),1))    { f=libis_func_del(f); return libis_func_one(); }
   return f;
 }
 
@@ -229,84 +230,82 @@ static char *__func_real="@R";
 
 /**
  @if en
- @brief Symbolic expressions: real.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `func_new(__func_real)`.
+ @brief Create an expression holding a real number.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_real();
+ func_t * result = libis_func_real();
  @endcode
  @see func_real.c
  @else
- @brief 数式処理の多倍長実数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `func_new(__func_real)`。
+ @brief 実数を格納する式を作る。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_real();
+ func_t * result = libis_func_real();
  @endcode
  @see func_real.c
  @endif
  */
-func_t *func_real(void)
+func_t *libis_func_real(void)
 {
-  return func_new(__func_real);
+  return libis_func_new(__func_real);
 }
 
 /**
  @if en
- @brief Symbolic expressions: real rmulti.
- @param[in] x Argument `rmulti *x`.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @brief Copy x into a real expression.
+ @param[in] x Input value copied at the destination precision. Ownership stays with the caller.
+ @return Simplified real expression, possibly a symbolic constant. Release with libis_func_del().
+ @details Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_rmulti(x);
+ func_t * result = libis_func_real_rmulti(x);
  @endcode
- @see func_new(), rset_r(), func_real_p()
+ @see libis_func_new(), libis_rset_r(), libis_func_real_p()
  @else
- @brief 数式処理の多倍長実数・多倍長実数。
- @param[in] x 引数 x（宣言の型を使用）。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @brief x の値を実数の式に複製する。
+ @param[in] x 格納先の精度で複製する入力値。所有権は呼出側に残る。
+ @return 簡約後の実数式。定数ノードになる場合がある。結果は libis_func_del() で解放する。
+ @details 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_rmulti(x);
+ func_t * result = libis_func_real_rmulti(x);
  @endcode
- @see func_new(), rset_r(), func_real_p()
+ @see libis_func_new(), libis_rset_r(), libis_func_real_p()
  @endif
  */
-func_t *func_real_rmulti(rmulti *x)
+func_t *libis_func_real_rmulti(rmulti *x)
 {
   func_t *f=NULL;
-  f=func_new(__func_real);
-  rset_r(func_real_p(f),x);
-  return func_real_eval(f);
+  f=libis_func_new(__func_real);
+  libis_rset_r(libis_func_real_p(f),x);
+  return libis_func_real_eval(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: real str.
+ @brief Convert a numeric string to a real expression.
  @param[in] str NUL-terminated text.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Simplified real expression, possibly a symbolic constant. Release with libis_func_del().
+ @details Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_str(str);
+ func_t * result = libis_func_real_str(str);
  @endcode
- @see func_new(), rset_s(), func_real_p()
+ @see libis_func_new(), libis_rset_s(), libis_func_real_p()
  @else
- @brief 数式処理の多倍長実数・文字列。
+ @brief 数値文字列を実数の式に変換する。
  @param[in] str NUL 終端文字列。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 簡約後の実数式。定数ノードになる場合がある。結果は libis_func_del() で解放する。
+ @details 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_str(str);
+ func_t * result = libis_func_real_str(str);
  @endcode
- @see func_new(), rset_s(), func_real_p()
+ @see libis_func_new(), libis_rset_s(), libis_func_real_p()
  @endif
  */
-func_t *func_real_str(char *str)
+func_t *libis_func_real_str(char *str)
 {
   func_t *f=NULL;
-  f=func_new(__func_real);
-  rset_s(func_real_p(f),str);
-  return func_real_eval(f);
+  f=libis_func_new(__func_real);
+  libis_rset_s(libis_func_real_p(f),str);
+  return libis_func_real_eval(f);
 }
 
 ////////////////////////////////////////////////
@@ -315,33 +314,34 @@ func_t *func_real_str(char *str)
 
 /**
  @if en
- @brief Symbolic expressions: real get bigint.
+ @brief Return the exact reduced fraction of the stored binary value.
  @param[in] f Expression node f.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_bigint_eval(g)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_get_bigint(f);
+ func_t * result = libis_func_real_get_bigint(f);
  @endcode
- @see func_is_real(), func_bigint(), rset_r(), func_real_p(), rset_i()
+ @see libis_rclone_r(), libis_bigint_normalize()
  @else
- @brief 数式処理の多倍長実数・取得・有理数。
+ @brief 格納済みの二進浮動小数点数を正確な既約分数に変換する。
  @param[in] f 式ノード f。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_bigint_eval(g)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_get_bigint(f);
+ func_t * result = libis_func_real_get_bigint(f);
  @endcode
- @see func_is_real(), func_bigint(), rset_r(), func_real_p(), rset_i()
+ @see libis_rclone_r(), libis_bigint_normalize()
  @endif
  */
-func_t *func_real_get_bigint(func_t *f)
+func_t *libis_func_real_get_bigint(func_t *f)
 {
   func_t *g=NULL;
-  if(!func_is_real(f)){ FUNC_ERROR_ARG1("func_real_get_bigint",f); }
-  g=func_bigint();
-  rset_r(BIGINT_NUM(g->p.bi),func_real_p(f));
-  rset_i(BIGINT_DEN(g->p.bi),1);
-  return func_bigint_eval(g);
+  if(!libis_func_is_real(f)){ FUNC_ERROR_ARG1("libis_func_real_get_bigint",f); }
+  g=libis_func_bigint();
+  libis_rclone_r(BIGINT_NUM(g->p.bi),libis_func_real_p(f));
+  libis_rset_i(BIGINT_DEN(g->p.bi),1);
+  libis_bigint_normalize(g->p.bi);
+  return libis_func_bigint_eval(g);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -351,36 +351,36 @@ func_t *func_real_get_bigint(func_t *f)
  @brief Compare real operands.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_bigint_cmp(f,g)`, `value`.
+ @return Signed comparison, using rational arithmetic when both values are rational.
+ @details Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- int result = func_real_cmp(f, g);
+ int result = libis_func_real_cmp(f, g);
  @endcode
- @see func_in_bigint(), func_in_real(), func_real_cast(), func_is_real(), cmp_rr()
+ @see libis_func_in_bigint(), libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_cmp_rr()
  @else
  @brief 多倍長実数を比較。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_bigint_cmp(f,g)`, `value`。
+ @return 両方が有理数なら有理数として比較し、比較の結果を負、0、正の値で返す。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- int result = func_real_cmp(f, g);
+ int result = libis_func_real_cmp(f, g);
  @endcode
- @see func_in_bigint(), func_in_real(), func_real_cast(), func_is_real(), cmp_rr()
+ @see libis_func_in_bigint(), libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_cmp_rr()
  @endif
  */
-int func_real_cmp(func_t *f, func_t *g)
+int libis_func_real_cmp(func_t *f, func_t *g)
 {
   int value;
   func_t *a=NULL,*b=NULL;
-  if(func_in_bigint(f) && func_in_bigint(g)){ return func_bigint_cmp(f,g); }
-  if(!func_in_real(f) || !func_in_real(g)){ FUNC_ERROR_ARG2("func_real_cmp",f,g); }
-  a=func_real_cast(FR(f));
-  b=func_real_cast(FR(g));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_cmp",f,g); }
-  value=cmp_rr(func_real_p(a),func_real_p(b));
-  a=func_del(a);
-  b=func_del(b);
+  if(libis_func_in_bigint(f) && libis_func_in_bigint(g)){ return libis_func_bigint_cmp(f,g); }
+  if(!libis_func_in_real(f) || !libis_func_in_real(g)){ FUNC_ERROR_ARG2("libis_func_real_cmp",f,g); }
+  a=libis_func_real_cast(FR(f));
+  b=libis_func_real_cast(FR(g));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_cmp",f,g); }
+  value=libis_cmp_rr(libis_func_real_p(a),libis_func_real_p(b));
+  a=libis_func_del(a);
+  b=libis_func_del(b);
   return value;
 }
 
@@ -391,38 +391,38 @@ int func_real_cmp(func_t *f, func_t *g)
  @brief Evaluate `f1 + f2` (real add).
  @param[in] f1 Transfer one owned reference.
  @param[in] f2 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_add(f1, f2);
+ func_t * result = libis_func_real_add(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), radd_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_radd_rr()
  @else
  @brief `f1 + f2` を計算（多倍長実数・和）。
  @param[in] f1 所有する参照を一つ渡す。
  @param[in] f2 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_add(f1, f2);
+ func_t * result = libis_func_real_add(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), radd_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_radd_rr()
  @endif
  */
-func_t *func_real_add(func_t *f1, func_t *f2)
+func_t *libis_func_real_add(func_t *f1, func_t *f2)
 {
   func_t *f=NULL,*a=NULL,*b=NULL;
-  if(!func_in_real(f1) || !func_in_real(f2)){ FUNC_ERROR_ARG2("func_real_add",f1,f2); }
-  a=func_real_cast(FR(f1));
-  b=func_real_cast(FR(f2));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_add",f1,f2); }
-  f=func_real();
-  radd_rr(func_real_p(f),func_real_p(a),func_real_p(b));
-  f1=func_del(f1);
-  f2=func_del(f2);
-  a=func_del(a);
-  b=func_del(b);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1) || !libis_func_in_real(f2)){ FUNC_ERROR_ARG2("libis_func_real_add",f1,f2); }
+  a=libis_func_real_cast(FR(f1));
+  b=libis_func_real_cast(FR(f2));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_add",f1,f2); }
+  f=libis_func_real();
+  libis_radd_rr(libis_func_real_p(f),libis_func_real_p(a),libis_func_real_p(b));
+  f1=libis_func_del(f1);
+  f2=libis_func_del(f2);
+  a=libis_func_del(a);
+  b=libis_func_del(b);
+  return libis_func_real_eval(f);
 }
 
 /**
@@ -430,38 +430,38 @@ func_t *func_real_add(func_t *f1, func_t *f2)
  @brief Evaluate `f1 - f2` (real sub).
  @param[in] f1 Transfer one owned reference.
  @param[in] f2 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_sub(f1, f2);
+ func_t * result = libis_func_real_sub(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rsub_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rsub_rr()
  @else
  @brief `f1 - f2` を計算（多倍長実数・差）。
  @param[in] f1 所有する参照を一つ渡す。
  @param[in] f2 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_sub(f1, f2);
+ func_t * result = libis_func_real_sub(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rsub_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rsub_rr()
  @endif
  */
-func_t *func_real_sub(func_t *f1, func_t *f2)
+func_t *libis_func_real_sub(func_t *f1, func_t *f2)
 {
   func_t *f=NULL,*a=NULL,*b=NULL;
-  if(!func_in_real(f1) || !func_in_real(f2)){ FUNC_ERROR_ARG2("func_real_sub",f1,f2); }
-  a=func_real_cast(FR(f1));
-  b=func_real_cast(FR(f2));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_sub",f1,f2); }
-  f=func_real();
-  rsub_rr(func_real_p(f),func_real_p(a),func_real_p(b));
-  f1=func_del(f1);
-  f2=func_del(f2);
-  a=func_del(a);
-  b=func_del(b);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1) || !libis_func_in_real(f2)){ FUNC_ERROR_ARG2("libis_func_real_sub",f1,f2); }
+  a=libis_func_real_cast(FR(f1));
+  b=libis_func_real_cast(FR(f2));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_sub",f1,f2); }
+  f=libis_func_real();
+  libis_rsub_rr(libis_func_real_p(f),libis_func_real_p(a),libis_func_real_p(b));
+  f1=libis_func_del(f1);
+  f2=libis_func_del(f2);
+  a=libis_func_del(a);
+  b=libis_func_del(b);
+  return libis_func_real_eval(f);
 }
 
 /**
@@ -469,38 +469,38 @@ func_t *func_real_sub(func_t *f1, func_t *f2)
  @brief Evaluate `f1 * f2` (real mul).
  @param[in] f1 Transfer one owned reference.
  @param[in] f2 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_mul(f1, f2);
+ func_t * result = libis_func_real_mul(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rmul_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rmul_rr()
  @else
  @brief `f1 * f2` を計算（多倍長実数・積）。
  @param[in] f1 所有する参照を一つ渡す。
  @param[in] f2 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_mul(f1, f2);
+ func_t * result = libis_func_real_mul(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rmul_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rmul_rr()
  @endif
  */
-func_t *func_real_mul(func_t *f1, func_t *f2)
+func_t *libis_func_real_mul(func_t *f1, func_t *f2)
 {
   func_t *f=NULL,*a=NULL,*b=NULL;
-  if(!func_in_real(f1) || !func_in_real(f2)){ FUNC_ERROR_ARG2("func_real_mul",f1,f2); }
-  a=func_real_cast(FR(f1));
-  b=func_real_cast(FR(f2));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_mul",f1,f2); }
-  f=func_real();
-  rmul_rr(func_real_p(f),func_real_p(a),func_real_p(b));
-  f1=func_del(f1);
-  f2=func_del(f2);
-  a=func_del(a);
-  b=func_del(b);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1) || !libis_func_in_real(f2)){ FUNC_ERROR_ARG2("libis_func_real_mul",f1,f2); }
+  a=libis_func_real_cast(FR(f1));
+  b=libis_func_real_cast(FR(f2));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_mul",f1,f2); }
+  f=libis_func_real();
+  libis_rmul_rr(libis_func_real_p(f),libis_func_real_p(a),libis_func_real_p(b));
+  f1=libis_func_del(f1);
+  f2=libis_func_del(f2);
+  a=libis_func_del(a);
+  b=libis_func_del(b);
+  return libis_func_real_eval(f);
 }
 
 /**
@@ -508,38 +508,38 @@ func_t *func_real_mul(func_t *f1, func_t *f2)
  @brief Evaluate `f1 / f2` (real div).
  @param[in] f1 Transfer one owned reference.
  @param[in] f2 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_div(f1, f2);
+ func_t * result = libis_func_real_div(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rdiv_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rdiv_rr()
  @else
  @brief `f1 / f2` を計算（多倍長実数・商）。
  @param[in] f1 所有する参照を一つ渡す。
  @param[in] f2 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_div(f1, f2);
+ func_t * result = libis_func_real_div(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rdiv_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rdiv_rr()
  @endif
  */
-func_t *func_real_div(func_t *f1, func_t *f2)
+func_t *libis_func_real_div(func_t *f1, func_t *f2)
 {
   func_t *f=NULL,*a=NULL,*b=NULL;
-  if(!func_in_real(f1) || !func_in_real(f2)){ FUNC_ERROR_ARG2("func_real_div",f1,f2); }
-  a=func_real_cast(FR(f1));
-  b=func_real_cast(FR(f2));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_div",f1,f2); }
-  f=func_real();
-  rdiv_rr(func_real_p(f),func_real_p(a),func_real_p(b));
-  f1=func_del(f1);
-  f2=func_del(f2);
-  a=func_del(a);
-  b=func_del(b);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1) || !libis_func_in_real(f2)){ FUNC_ERROR_ARG2("libis_func_real_div",f1,f2); }
+  a=libis_func_real_cast(FR(f1));
+  b=libis_func_real_cast(FR(f2));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_div",f1,f2); }
+  f=libis_func_real();
+  libis_rdiv_rr(libis_func_real_p(f),libis_func_real_p(a),libis_func_real_p(b));
+  f1=libis_func_del(f1);
+  f2=libis_func_del(f2);
+  a=libis_func_del(a);
+  b=libis_func_del(b);
+  return libis_func_real_eval(f);
 }
 
 /**
@@ -547,144 +547,144 @@ func_t *func_real_div(func_t *f1, func_t *f2)
  @brief Evaluate `f1 ^ f2` (real pow).
  @param[in] f1 Transfer one owned reference.
  @param[in] f2 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_pow(f1, f2);
+ func_t * result = libis_func_real_pow(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rpow_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rpow_rr()
  @else
  @brief `f1 ^ f2` を計算（多倍長実数・べき）。
  @param[in] f1 所有する参照を一つ渡す。
  @param[in] f2 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_pow(f1, f2);
+ func_t * result = libis_func_real_pow(f1, f2);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rpow_rr()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rpow_rr()
  @endif
  */
-func_t *func_real_pow(func_t *f1, func_t *f2)
+func_t *libis_func_real_pow(func_t *f1, func_t *f2)
 {
   func_t *f=NULL,*a=NULL,*b=NULL;
-  if(!func_in_real(f1) || !func_in_real(f2)){ FUNC_ERROR_ARG2("func_real_pow",f1,f2); }
-  a=func_real_cast(FR(f1));
-  b=func_real_cast(FR(f2));
-  if(!func_is_real(a) || !func_is_real(b)){ FUNC_ERROR_ARG2("func_real_pow",f1,f2); }
-  f=func_real();
-  rpow_rr(func_real_p(f),func_real_p(a),func_real_p(b));
-  f1=func_del(f1);
-  f2=func_del(f2);
-  a=func_del(a);
-  b=func_del(b);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1) || !libis_func_in_real(f2)){ FUNC_ERROR_ARG2("libis_func_real_pow",f1,f2); }
+  a=libis_func_real_cast(FR(f1));
+  b=libis_func_real_cast(FR(f2));
+  if(!libis_func_is_real(a) || !libis_func_is_real(b)){ FUNC_ERROR_ARG2("libis_func_real_pow",f1,f2); }
+  f=libis_func_real();
+  libis_rpow_rr(libis_func_real_p(f),libis_func_real_p(a),libis_func_real_p(b));
+  f1=libis_func_del(f1);
+  f2=libis_func_del(f2);
+  a=libis_func_del(a);
+  b=libis_func_del(b);
+  return libis_func_real_eval(f);
 }
 
 
 /**
  @if en
- @brief Symbolic expressions: real inv.
+ @brief Compute the reciprocal of the real number.
  @param[in] f1 Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_inv(f1);
+ func_t * result = libis_func_real_inv(f1);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rinv_r()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rinv_r()
  @else
- @brief 数式処理の多倍長実数・逆数。
+ @brief 実数の逆数を求める。
  @param[in] f1 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_inv(f1);
+ func_t * result = libis_func_real_inv(f1);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rinv_r()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rinv_r()
  @endif
  */
-func_t *func_real_inv(func_t *f1)
+func_t *libis_func_real_inv(func_t *f1)
 {
   func_t *f=NULL,*a=NULL;
-  if(!func_in_real(f1)){ FUNC_ERROR_ARG1("func_real_inv",f1); }
-  a=func_real_cast(FR(f1));
-  if(!func_is_real(a)){ FUNC_ERROR_ARG1("func_real_inv",f1); }
-  f=func_real();
-  rinv_r(func_real_p(f),func_real_p(a));
-  f1=func_del(f1);
-  a=func_del(a);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1)){ FUNC_ERROR_ARG1("libis_func_real_inv",f1); }
+  a=libis_func_real_cast(FR(f1));
+  if(!libis_func_is_real(a)){ FUNC_ERROR_ARG1("libis_func_real_inv",f1); }
+  f=libis_func_real();
+  libis_rinv_r(libis_func_real_p(f),libis_func_real_p(a));
+  f1=libis_func_del(f1);
+  a=libis_func_del(a);
+  return libis_func_real_eval(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: real pow n.
+ @brief Raise the real number to an integer power.
  @param[in] f1 Transfer one owned reference.
- @param[in] p Argument `int p`.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding. Return expressions include `func_real_eval(f)`.
+ @param[in] p Signed integer exponent.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_pow_n(f1, p);
+ func_t * result = libis_func_real_pow_n(f1, p);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rpow_ri()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rpow_ri()
  @else
- @brief 数式処理の多倍長実数・べき・整数指数。
+ @brief 実数の整数乗を求める。
  @param[in] f1 所有する参照を一つ渡す。
- @param[in] p 引数 p（宣言の型を使用）。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `func_real_eval(f)`。
+ @param[in] p 整数の指数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_pow_n(f1, p);
+ func_t * result = libis_func_real_pow_n(f1, p);
  @endcode
- @see func_in_real(), func_real_cast(), func_is_real(), func_real(), rpow_ri()
+ @see libis_func_in_real(), libis_func_real_cast(), libis_func_is_real(), libis_func_real(), libis_rpow_ri()
  @endif
  */
-func_t *func_real_pow_n(func_t *f1, int p)
+func_t *libis_func_real_pow_n(func_t *f1, int p)
 {
   func_t *f=NULL,*a=NULL;
-  if(!func_in_real(f1)){ FUNC_ERROR_ARG1("func_real_pow_n",f1); }
-  a=func_real_cast(FR(f1));
-  if(!func_is_real(a)){ FUNC_ERROR_ARG1("func_real_pow_n",f1); }
-  f=func_real();
-  rpow_ri(func_real_p(f),func_real_p(a),p);
-  f1=func_del(f1);
-  a=func_del(a);
-  return func_real_eval(f);
+  if(!libis_func_in_real(f1)){ FUNC_ERROR_ARG1("libis_func_real_pow_n",f1); }
+  a=libis_func_real_cast(FR(f1));
+  if(!libis_func_is_real(a)){ FUNC_ERROR_ARG1("libis_func_real_pow_n",f1); }
+  f=libis_func_real();
+  libis_rpow_ri(libis_func_real_p(f),libis_func_real_p(a),p);
+  f1=libis_func_del(f1);
+  a=libis_func_del(a);
+  return libis_func_real_eval(f);
 }
 
 /////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: real cast.
+ @brief Convert the expression to a real number node.
  @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Numeric steps use the underlying scalar precision and rounding. Return expressions include `f`.
+ @return A real node for inputs accepted by libis_func_in_real(), nan or inf. Otherwise NULL. Release with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_real_cast(g);
+ func_t * result = libis_func_real_cast(g);
  @endcode
- @see func_is(), func_real(), rset_nan(), func_real_p(), rset_inf()
+ @see libis_func_is(), libis_func_real(), libis_rset_nan(), libis_func_real_p(), libis_rset_inf()
  @else
- @brief 数式処理の多倍長実数・型変換。
+ @brief 式を実数ノードに変換する。
  @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `f`。
+ @return libis_func_in_real() が認める入力と nan、inf には実数ノードを返す。その他は NULL。結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_real_cast(g);
+ func_t * result = libis_func_real_cast(g);
  @endcode
- @see func_is(), func_real(), rset_nan(), func_real_p(), rset_inf()
+ @see libis_func_is(), libis_func_real(), libis_rset_nan(), libis_func_real_p(), libis_rset_inf()
  @endif
  */
-func_t *func_real_cast(func_t *g)
+func_t *libis_func_real_cast(func_t *g)
 {
   func_t *f=NULL;
-  if     (func_is(g,"nan")) { f=func_real(); rset_nan(func_real_p(f)); }
-  else if(func_is(g,"inf")) { f=func_real(); rset_inf(func_real_p(f),1); }
-  else if(func_is_zero(g))  { f=func_real(); rset_zero(func_real_p(f)); }
-  else if(func_is_one(g))   { f=func_real(); rset_one(func_real_p(f)); }
-  else if(func_is_bigint(g)){ f=func_real(); bigint_get_rmulti(func_real_p(f),func_bigint_p(g)); }
-  else if(func_is_real(g))  { f=FR(g); }
-  g=func_del(g);
+  if     (libis_func_is(g,"nan")) { f=libis_func_real(); libis_rset_nan(libis_func_real_p(f)); }
+  else if(libis_func_is(g,"inf")) { f=libis_func_real(); libis_rset_inf(libis_func_real_p(f),1); }
+  else if(libis_func_is_zero(g))  { f=libis_func_real(); libis_rset_zero(libis_func_real_p(f)); }
+  else if(libis_func_is_one(g))   { f=libis_func_real(); libis_rset_one(libis_func_real_p(f)); }
+  else if(libis_func_is_bigint(g)){ f=libis_func_real(); libis_bigint_get_rmulti(libis_func_real_p(f),libis_func_bigint_p(g)); }
+  else if(libis_func_is_real(g))  { f=FR(g); }
+  g=libis_func_del(g);
   return f;
 }
 
@@ -695,51 +695,47 @@ func_t *func_real_cast(func_t *g)
  @brief Test for real.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `func_is(f,__func_real)`.
  @code{.c}
- int result = func_is_real(f);
+ int result = libis_func_is_real(f);
  @endcode
  @see func_real.c
  @else
  @brief 多倍長実数かどうかを判定。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `func_is(f,__func_real)`。
  @code{.c}
- int result = func_is_real(f);
+ int result = libis_func_is_real(f);
  @endcode
  @see func_real.c
  @endif
  */
-int func_is_real(func_t *f)
+int libis_func_is_real(func_t *f)
 {
-  return func_is(f,__func_real);
+  return libis_func_is(f,__func_real);
 }
 
 /**
  @if en
- @brief Symbolic expressions: in real.
+ @brief Test for a real node or a value accepted by libis_func_in_bigint().
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `(f!=NULL&&(func_is_real(f)||func_in_bigint(f)))`.
  @code{.c}
- int result = func_in_real(f);
+ int result = libis_func_in_real(f);
  @endcode
- @see func_is_real(), func_in_bigint()
+ @see libis_func_is_real(), libis_func_in_bigint()
  @else
- @brief 数式処理の型変換可否・多倍長実数。
+ @brief 実数ノードまたは libis_func_in_bigint() が受け付ける値かを判定する。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `(f!=NULL&&(func_is_real(f)||func_in_bigint(f)))`。
  @code{.c}
- int result = func_in_real(f);
+ int result = libis_func_in_real(f);
  @endcode
- @see func_is_real(), func_in_bigint()
+ @see libis_func_is_real(), libis_func_in_bigint()
  @endif
  */
-int func_in_real(func_t *f)
+int libis_func_in_real(func_t *f)
 {
-  return (f!=NULL && (func_is_real(f) || func_in_bigint(f)));
+  return (f!=NULL && (libis_func_is_real(f) || libis_func_in_bigint(f)));
 }
 
 ////////////////////////////////////////////////////////
@@ -747,34 +743,34 @@ int func_in_real(func_t *f)
 /**
  @if en
  @brief Build the operator descriptor for real.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Registered fields: `order = FUNC_ORDER_REAL`, `type = FUNC_SCALAR`, `ptype = FUNC_P_REAL`, `eval = func_real_eval`, `print = func_real_print`. Numeric steps use the underlying scalar precision and rounding. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Registered fields: `order = FUNC_ORDER_REAL`, `type = FUNC_SCALAR`, `ptype = FUNC_P_REAL`, `eval = libis_func_real_eval`, `print = libis_func_real_print`. Numeric steps use the underlying scalar precision and rounding.
  @code{.c}
- func_t * result = func_op_real_new();
+ func_t * result = libis_func_op_real_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @else
  @brief real の演算子情報を生成。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 登録する属性は `order = FUNC_ORDER_REAL`, `type = FUNC_SCALAR`, `ptype = FUNC_P_REAL`, `eval = func_real_eval`, `print = func_real_print`。 数値処理の精度と丸めは下位のスカラー演算に従う。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 登録する属性は `order = FUNC_ORDER_REAL`, `type = FUNC_SCALAR`, `ptype = FUNC_P_REAL`, `eval = libis_func_real_eval`, `print = libis_func_real_print`。 数値処理の精度と丸めは下位のスカラー演算に従う。
  @code{.c}
- func_t * result = func_op_real_new();
+ func_t * result = libis_func_op_real_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @endif
  */
-func_t *func_op_real_new(void)
+func_t *libis_func_op_real_new(void)
 {
-  func_t *f=func_builtin_new(__func_real);
-  func_builtin_p(f)->order=FUNC_ORDER_REAL;
-  func_builtin_p(f)->type=FUNC_SCALAR;
-  func_builtin_p(f)->ptype=FUNC_P_REAL;
-  func_builtin_p(f)->p_new=func_real_p_new;
-  func_builtin_p(f)->p_del=func_real_p_del;
-  func_builtin_p(f)->p_clone=func_real_p_clone;
-  func_builtin_p(f)->p_cmp=func_real_cmp;
-  func_builtin_p(f)->eval=func_real_eval;
-  func_builtin_p(f)->print=func_real_print;
+  func_t *f=libis_func_builtin_new(__func_real);
+  libis_func_builtin_p(f)->order=FUNC_ORDER_REAL;
+  libis_func_builtin_p(f)->type=FUNC_SCALAR;
+  libis_func_builtin_p(f)->ptype=FUNC_P_REAL;
+  libis_func_builtin_p(f)->p_new=libis_func_real_p_new;
+  libis_func_builtin_p(f)->p_del=libis_func_real_p_del;
+  libis_func_builtin_p(f)->p_clone=libis_func_real_p_clone;
+  libis_func_builtin_p(f)->p_cmp=libis_func_real_cmp;
+  libis_func_builtin_p(f)->eval=libis_func_real_eval;
+  libis_func_builtin_p(f)->print=libis_func_real_print;
   return f;
 }
 

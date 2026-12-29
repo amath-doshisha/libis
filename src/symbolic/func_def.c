@@ -6,7 +6,7 @@
 #include"is_strings.h"
 #include"is_func.h"
 
-#define FR(f) func_retain(f)
+#define FR(f) libis_func_retain(f)
 
 ///////////////////////////////////////////////
 
@@ -17,40 +17,40 @@ static char *__func_def="@D";
 
 /**
  @if en
- @brief Evaluate or simplify def any.
+ @brief Substitute the arguments into the definition found by name. Return f unchanged when no body is available.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_def_any_eval(f);
+ func_t * result = libis_func_def_any_eval(f);
  @endcode
- @see func_scope_find(), func_op(), func_is_def(), func_aget(), func_asize()
+ @see libis_func_scope_find(), libis_func_op(), libis_func_is_def(), libis_func_aget(), libis_func_asize()
  @else
- @brief 定義・anyを評価・簡約。
+ @brief 名前で検索した定義式に引数を代入する。定義式がないときは f をそのまま返す。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_def_any_eval(f);
+ func_t * result = libis_func_def_any_eval(f);
  @endcode
- @see func_scope_find(), func_op(), func_is_def(), func_aget(), func_asize()
+ @see libis_func_scope_find(), libis_func_op(), libis_func_is_def(), libis_func_aget(), libis_func_asize()
  @endif
  */
-func_t *func_def_any_eval(func_t *f)
+func_t *libis_func_def_any_eval(func_t *f)
 {
   int i;
   func_t *g=NULL,*x=NULL;
-  g=func_scope_find(0,func_op(f));
-  if(func_is_def(g) && func_aget(g,0)!=NULL){
-    g=FR(func_aget(g,0));
-    if(func_asize(f)>0){
-      x=func_list(func_asize(f));
-      for(i=0; i<func_asize(f); i++){ func_aset(x,i,FR(func_aget(f,i))); }
-      g=func_maps(g,0,FR(x));
+  g=libis_func_scope_find(0,libis_func_op(f));
+  if(libis_func_is_def(g) && libis_func_aget(g,0)!=NULL){
+    g=FR(libis_func_aget(g,0));
+    if(libis_func_asize(f)>0){
+      x=libis_func_list(libis_func_asize(f));
+      for(i=0; i<libis_func_asize(f); i++){ libis_func_aset(x,i,FR(libis_func_aget(f,i))); }
+      g=libis_func_maps(g,0,FR(x));
     }
-    f=func_del(f);
+    f=libis_func_del(f);
   }else{ g=f; }
-  x=func_del(x);
+  x=libis_func_del(x);
   return g;
 }
 
@@ -62,59 +62,59 @@ func_t *func_def_any_eval(func_t *f)
 
 /**
  @if en
- @brief Parse def syntax.
+ @brief Parse a user-defined call, returning f unchanged if no valid call is recognized.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_def_script(f);
+ func_t * result = libis_func_def_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_scope_find()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_scope_find()
  @else
- @brief 定義の構文を解析。
+ @brief 利用者定義の呼び出しを解析する。該当しなければ f をそのまま返す。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_def_script(f);
+ func_t * result = libis_func_def_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_scope_find()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_scope_find()
  @endif
  */
-func_t *func_def_script(func_t *f)
+func_t *libis_func_def_script(func_t *f)
 {
   int i;
   strings *a=NULL,*b=NULL;
   func_t *g=NULL;
-  if(func_is_strings(f) && func_strings_size(f)==1){
-    if(str_match(func_strings_at(f,0),"^%A%I*$",BLK0,BLK1)){
+  if(libis_func_is_strings(f) && libis_func_strings_size(f)==1){
+    if(libis_str_match(libis_func_strings_at(f,0),"^%A%I*$",BLK0,BLK1)){
       // f
-      g=func_scope_find(0,func_strings_at(f,0));
-      if(func_is_def(g) && func_def_name(g)!=NULL){
-	g=func_new(func_def_name(g));
-	if(func_find_amin(g)>0){ g=func_del(g); }
+      g=libis_func_scope_find(0,libis_func_strings_at(f,0));
+      if(libis_func_is_def(g) && libis_func_def_name(g)!=NULL){
+	g=libis_func_new(libis_func_def_name(g));
+	if(libis_func_find_amin(g)>0){ g=libis_func_del(g); }
       }else{ g=NULL; }
-    }else if(str_match(func_strings_at(f,0),"^%A%I*(%m+)$",BLK0,BLK1)){
+    }else if(libis_str_match(libis_func_strings_at(f,0),"^%A%I*(%m+)$",BLK0,BLK1)){
       // f(.....) 
-      a=strings_split_mask(func_strings_at(f,0),BLK0,BLK1,SPC);
-      if(strings_size(a)==2){
-	g=func_scope_find(0,strings_at(a,0));
-	b=strings_split(strings_at(a,1),",",BLK0,BLK1,SPC);
-	if(func_is_def(g) && func_def_name(g)!=NULL){
-	  g=func_new(func_def_name(g));
-	  if(func_find_amin(g)<=strings_size(b) && (strings_size(b)<=func_find_amax(g) || func_find_amax(g)==FUNC_NOLIMIT)){
-	    func_a_resize(g,strings_size(b));
-	    for(i=0; i<strings_size(b); i++){
-	      func_aset(g,i,func_script(strings_at(b,i)));
+      a=libis_strings_split_mask(libis_func_strings_at(f,0),BLK0,BLK1,SPC);
+      if(libis_strings_size(a)==2){
+	g=libis_func_scope_find(0,libis_strings_at(a,0));
+	b=libis_strings_split(libis_strings_at(a,1),",",BLK0,BLK1,SPC);
+	if(libis_func_is_def(g) && libis_func_def_name(g)!=NULL){
+	  g=libis_func_new(libis_func_def_name(g));
+	  if(libis_func_find_amin(g)<=libis_strings_size(b) && (libis_strings_size(b)<=libis_func_find_amax(g) || libis_func_find_amax(g)==FUNC_NOLIMIT)){
+	    libis_func_a_resize(g,libis_strings_size(b));
+	    for(i=0; i<libis_strings_size(b); i++){
+	      libis_func_aset(g,i,libis_func_script(libis_strings_at(b,i)));
 	    }
-	  }else{ g=func_del(g); }
+	  }else{ g=libis_func_del(g); }
 	}else{ g=NULL; }
       }
     }
   }
-  if(g==NULL){ g=f; }else{ f=func_del(f); }
-  a=strings_del(a);
-  b=strings_del(b);
+  if(g==NULL){ g=f; }else{ f=libis_func_del(f); }
+  a=libis_strings_del(a);
+  b=libis_strings_del(b);
   return g;
 }
 
@@ -126,43 +126,43 @@ func_t *func_def_script(func_t *f)
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_def_print(f);
+ libis_func_def_print(f);
  @endcode
- @see func_scope_vlist(), func_def_name(), func_def_amin(), func_def_amax(), func_strings_size()
+ @see libis_func_scope_vlist(), libis_func_def_name(), libis_func_def_amin(), libis_func_def_amax(), libis_func_strings_size()
  @else
  @brief 定義を表示。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_def_print(f);
+ libis_func_def_print(f);
  @endcode
- @see func_scope_vlist(), func_def_name(), func_def_amin(), func_def_amax(), func_strings_size()
+ @see libis_func_scope_vlist(), libis_func_def_name(), libis_func_def_amin(), libis_func_def_amax(), libis_func_strings_size()
  @endif
  */
-void func_def_print(func_t *f)
+void libis_func_def_print(func_t *f)
 {
   func_t *vars=NULL;
   int i;
-  vars=func_scope_vlist(0);
-  printf("%s",func_def_name(f));
-  if(!(func_def_amin(f)==0 && func_def_amax(f)==0)){
+  vars=libis_func_scope_vlist(0);
+  printf("%s",libis_func_def_name(f));
+  if(!(libis_func_def_amin(f)==0 && libis_func_def_amax(f)==0)){
     printf("(");
-    for(i=0; i<MAX2(func_def_amin(f),func_def_amax(f)); i++){
-      if(i!=0){ if(i==func_def_amin(f)){ printf(";"); }else{ printf(","); } }
-      if(vars!=NULL && i>=0 && i<(func_strings_size(vars))){
-	printf("%s",func_strings_at(vars,i));
+    for(i=0; i<MAX2(libis_func_def_amin(f),libis_func_def_amax(f)); i++){
+      if(i!=0){ if(i==libis_func_def_amin(f)){ printf(";"); }else{ printf(","); } }
+      if(vars!=NULL && i>=0 && i<(libis_func_strings_size(vars))){
+	printf("%s",libis_func_strings_at(vars,i));
       }else{
 	printf("#%d",i);
       }
     }
-    if(func_def_amax(f)<0){
-      if(func_def_amin(f)>0){ printf(","); }
+    if(libis_func_def_amax(f)<0){
+      if(libis_func_def_amin(f)>0){ printf(","); }
       printf("...");
     }
     printf(")");
   }
   printf("=");
-  func_print(func_aget(f,0));
+  libis_func_print(libis_func_aget(f,0));
 }
 
 ////////////////////////////////////////
@@ -170,34 +170,34 @@ void func_def_print(func_t *f)
 /**
  @if en
  @brief Build the operator descriptor for def.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Registered fields: `order = FUNC_ORDER_DEF`, `amin = 1`, `amax = 1`, `ptype = FUNC_P_DEF`, `print = func_def_print`. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Registered fields: `order = FUNC_ORDER_DEF`, `amin = 1`, `amax = 1`, `ptype = FUNC_P_DEF`, `print = libis_func_def_print`.
  @code{.c}
- func_t * result = func_op_def_new();
+ func_t * result = libis_func_op_def_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @else
  @brief def の演算子情報を生成。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 登録する属性は `order = FUNC_ORDER_DEF`, `amin = 1`, `amax = 1`, `ptype = FUNC_P_DEF`, `print = func_def_print`。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 登録する属性は `order = FUNC_ORDER_DEF`, `amin = 1`, `amax = 1`, `ptype = FUNC_P_DEF`, `print = libis_func_def_print`。
  @code{.c}
- func_t * result = func_op_def_new();
+ func_t * result = libis_func_op_def_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @endif
  */
-func_t *func_op_def_new(void)
+func_t *libis_func_op_def_new(void)
 {
-  func_t *f=func_builtin_new(__func_def);
-  func_builtin_p(f)->order=FUNC_ORDER_DEF;
-  func_builtin_p(f)->amin=1;
-  func_builtin_p(f)->amax=1;
-  func_builtin_p(f)->ptype=FUNC_P_DEF;
-  func_builtin_p(f)->p_new=func_def_p_new;
-  func_builtin_p(f)->p_del=func_def_p_del;
-  func_builtin_p(f)->p_clone=func_def_p_clone;
-  func_builtin_p(f)->p_cmp=func_def_p_cmp;
-  func_builtin_p(f)->print=func_def_print;
+  func_t *f=libis_func_builtin_new(__func_def);
+  libis_func_builtin_p(f)->order=FUNC_ORDER_DEF;
+  libis_func_builtin_p(f)->amin=1;
+  libis_func_builtin_p(f)->amax=1;
+  libis_func_builtin_p(f)->ptype=FUNC_P_DEF;
+  libis_func_builtin_p(f)->p_new=libis_func_def_p_new;
+  libis_func_builtin_p(f)->p_del=libis_func_def_p_del;
+  libis_func_builtin_p(f)->p_clone=libis_func_def_p_clone;
+  libis_func_builtin_p(f)->p_cmp=libis_func_def_p_cmp;
+  libis_func_builtin_p(f)->print=libis_func_def_print;
   return f;
 }
 
@@ -206,39 +206,39 @@ func_t *func_op_def_new(void)
 // def
 /**
  @if en
- @brief Symbolic expressions: def.
+ @brief Define name with body g and argument limits amin and amax.
  @param[in] name Lookup or registration name.
  @param[in] g Transfer one owned reference.
- @param[in] amin Minimum arity.
- @param[in] amax Maximum arity.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `f`.
+ @param[in] amin Minimum number of arguments.
+ @param[in] amax Maximum number of arguments or FUNC_NOLIMIT.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_def(name, g, amin, amax);
+ func_t * result = libis_func_def(name, g, amin, amax);
  @endcode
- @see func_new(), char_new(), func_aset()
+ @see libis_func_new(), libis_char_new(), libis_func_aset()
  @else
- @brief 数式処理の定義。
+ @brief 名前 name、定義式 g、引数の最小個数 amin と最大個数 amax を指定して定義を作る。
  @param[in] name 検索名または登録名。
  @param[in] g 所有する参照を一つ渡す。
- @param[in] amin 最小引数数。
- @param[in] amax 最大引数数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `f`。
+ @param[in] amin 引数の最小個数。
+ @param[in] amax 引数の最大個数、または上限なしの FUNC_NOLIMIT。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_def(name, g, amin, amax);
+ func_t * result = libis_func_def(name, g, amin, amax);
  @endcode
- @see func_new(), char_new(), func_aset()
+ @see libis_func_new(), libis_char_new(), libis_func_aset()
  @endif
  */
-func_t *func_def(char *name, func_t *g, int amin, int amax)
+func_t *libis_func_def(char *name, func_t *g, int amin, int amax)
 {
   func_t *f=NULL;
-  f=func_new(__func_def);
-  f->p.def->name=char_new(name," \t\n");
+  f=libis_func_new(__func_def);
+  f->p.def->name=libis_char_new(name," \t\n");
   f->p.def->amin=amin;
   f->p.def->amax=amax;
-  func_aset(f,0,g);
+  libis_func_aset(f,0,g);
   return f;
 }
 
@@ -249,25 +249,23 @@ func_t *func_def(char *name, func_t *g, int amin, int amax)
  @brief Test for def.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `func_is(f,__func_def)`.
  @code{.c}
- int result = func_is_def(f);
+ int result = libis_func_is_def(f);
  @endcode
  @see func_def.c
  @else
  @brief 定義かどうかを判定。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `func_is(f,__func_def)`。
  @code{.c}
- int result = func_is_def(f);
+ int result = libis_func_is_def(f);
  @endcode
  @see func_def.c
  @endif
  */
-int func_is_def(func_t *f)
+int libis_func_is_def(func_t *f)
 {
-  return func_is(f,__func_def);
+  return libis_func_is(f,__func_def);
 }
 
 
@@ -275,116 +273,116 @@ int func_is_def(func_t *f)
 
 /**
  @if en
- @brief Construct def p.
+ @brief Initialize the definition payload of f.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_def_p_new(f);
+ libis_func_def_p_new(f);
  @endcode
- @see func_def_p_del(), func_def_struct_new()
+ @see libis_func_def_p_del(), libis_func_def_struct_new()
  @else
- @brief 定義・付加データを生成。
+ @brief f の定義データを初期化する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_def_p_new(f);
+ libis_func_def_p_new(f);
  @endcode
- @see func_def_p_del(), func_def_struct_new()
+ @see libis_func_def_p_del(), libis_func_def_struct_new()
  @endif
  */
-void func_def_p_new(func_t *f)
+void libis_func_def_p_new(func_t *f)
 {
-  if(f->p.def!=NULL){ func_def_p_del(f); }
+  if(f->p.def!=NULL){ libis_func_def_p_del(f); }
   f->ptype=FUNC_P_DEF;
-  f->p.def=func_def_struct_new();
+  f->p.def=libis_func_def_struct_new();
 }
 
 /**
  @if en
- @brief Symbolic expressions: def p del.
+ @brief Release the definition payload of f.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_def_p_del(f);
+ libis_func_def_p_del(f);
  @endcode
- @see func_ptype(), func_def_struct_del()
+ @see libis_func_ptype(), libis_func_def_struct_del()
  @else
- @brief 数式処理の定義・付加データ・解放。
+ @brief f の定義データを解放する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_def_p_del(f);
+ libis_func_def_p_del(f);
  @endcode
- @see func_ptype(), func_def_struct_del()
+ @see libis_func_ptype(), libis_func_def_struct_del()
  @endif
  */
-void func_def_p_del(func_t *f)
+void libis_func_def_p_del(func_t *f)
 {
-  if(func_ptype(f)!=FUNC_P_DEF){ FUNC_ERROR_ARG1("func_def_p_del",f); }
+  if(libis_func_ptype(f)!=FUNC_P_DEF){ FUNC_ERROR_ARG1("libis_func_def_p_del",f); }
   if(f->p.def!=NULL){
-    f->p.def=func_def_struct_del(f->p.def);
+    f->p.def=libis_func_def_struct_del(f->p.def);
     f->ptype=FUNC_P_NULL;
   }
 }
 
 /**
  @if en
- @brief Symbolic expressions: def p clone.
+ @brief Copy the definition payload from g to f.
  @param[in,out] f Expression to update.
- @param[in] g Expression node g.
+ @param[in] g Definition node distinct from f.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_def_p_clone(f, g);
+ libis_func_def_p_clone(f, g);
  @endcode
- @see func_ptype(), func_def_p_del(), func_def_struct_new(), char_new()
+ @see libis_func_ptype(), libis_func_def_p_del(), libis_func_def_struct_new(), libis_char_new()
  @else
- @brief 数式処理の定義・付加データ・複製。
+ @brief g の定義データを f に複製する。
  @param[in,out] f 更新対象の式。
- @param[in] g 式ノード g。
+ @param[in] g f と異なる定義ノード。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_def_p_clone(f, g);
+ libis_func_def_p_clone(f, g);
  @endcode
- @see func_ptype(), func_def_p_del(), func_def_struct_new(), char_new()
+ @see libis_func_ptype(), libis_func_def_p_del(), libis_func_def_struct_new(), libis_char_new()
  @endif
  */
-void func_def_p_clone(func_t *f, func_t *g)
+void libis_func_def_p_clone(func_t *f, func_t *g)
 {
-  if(func_ptype(g)!=FUNC_P_DEF){ FUNC_ERROR_ARG2("func_def_p_clone",f,g); }
-  if(f->p.def!=NULL){ func_def_p_del(f); }
+  if(libis_func_ptype(g)!=FUNC_P_DEF){ FUNC_ERROR_ARG2("libis_func_def_p_clone",f,g); }
+  if(f->p.def!=NULL){ libis_func_def_p_del(f); }
   f->ptype=FUNC_P_DEF;
-  f->p.def=func_def_struct_new();
+  f->p.def=libis_func_def_struct_new();
   (*(f->p.def))=(*(g->p.def));
-  f->p.def->name=char_new(g->p.def->name," \t\n");
+  f->p.def->name=libis_char_new(g->p.def->name," \t\n");
 }
 
 /**
  @if en
- @brief Compare def p operands.
+ @brief Compare definition names only.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `char_cmp(f->p.def->name,g->p.def->name)`.
+ @return Signed comparison from libis_char_cmp().
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_def_p_cmp(f, g);
+ int result = libis_func_def_p_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 定義付加データを比較。
+ @brief 定義名だけを比較する。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `char_cmp(f->p.def->name,g->p.def->name)`。
+ @return libis_char_cmp() による負、0、正の比較結果。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_def_p_cmp(f, g);
+ int result = libis_func_def_p_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_def_p_cmp(func_t *f, func_t *g)
+int libis_func_def_p_cmp(func_t *f, func_t *g)
 {
-  if(f==NULL || g==NULL || func_ptype(f)!=FUNC_P_DEF || func_ptype(g)!=FUNC_P_DEF || f->p.def==NULL || g->p.def==NULL){ FUNC_ERROR_ARG2("func_def_cmp",f,g); }
-  return char_cmp(f->p.def->name,g->p.def->name);
+  if(f==NULL || g==NULL || libis_func_ptype(f)!=FUNC_P_DEF || libis_func_ptype(g)!=FUNC_P_DEF || f->p.def==NULL || g->p.def==NULL){ FUNC_ERROR_ARG2("libis_func_def_p_cmp",f,g); }
+  return libis_char_cmp(f->p.def->name,g->p.def->name);
 }
 
 ///////////////////////////////////////////////////
@@ -394,106 +392,106 @@ int func_def_p_cmp(func_t *f, func_t *g)
  @brief Access the def payload.
  @param[in] f Expression node f.
  @return Borrowed func_def_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.def`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_def_t * result = func_def_p(f);
+ func_def_t * result = libis_func_def_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
  @brief 定義の付加データを参照。
  @param[in] f 式ノード f。
  @return 借用する func_def_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.def`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_def_t * result = func_def_p(f);
+ func_def_t * result = libis_func_def_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_def_t *func_def_p(func_t *f)
+func_def_t *libis_func_def_p(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_DEF){ FUNC_ERROR_ARG1("func_def_p",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_DEF){ FUNC_ERROR_ARG1("libis_func_def_p",f); }
   return f->p.def;
 }
 
 /**
  @if en
- @brief Symbolic expressions: def name.
+ @brief Return the name of the definition.
  @param[in] f Expression node f.
  @return Borrowed char *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.def->name`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- char * result = func_def_name(f);
+ char * result = libis_func_def_name(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の定義・名前。
+ @brief 定義の名前を返す。
  @param[in] f 式ノード f。
  @return 借用する char *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.def->name`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- char * result = func_def_name(f);
+ char * result = libis_func_def_name(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-char *func_def_name(func_t *f)
+char *libis_func_def_name(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("func_def_name",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("libis_func_def_name",f); }
   return f->p.def->name;
 }
 
 /**
  @if en
- @brief Symbolic expressions: def amin.
+ @brief Return the minimum argument count of the definition.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.def->amin`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_def_amin(f);
+ int result = libis_func_def_amin(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の定義・最小引数数。
+ @brief 定義の引数の最小個数を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.def->amin`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_def_amin(f);
+ int result = libis_func_def_amin(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_def_amin(func_t *f)
+int libis_func_def_amin(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("func_def_amin",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("libis_func_def_amin",f); }
   return f->p.def->amin;
 }
 
 /**
  @if en
- @brief Symbolic expressions: def amax.
+ @brief Return the maximum argument count of the definition.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.def->amax`.
+ @return Maximum number of arguments or FUNC_NOLIMIT.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_def_amax(f);
+ int result = libis_func_def_amax(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の定義・最大引数数。
+ @brief 定義の引数の最大個数を返す。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.def->amax`。
+ @return 引数の最大個数、または上限なしの FUNC_NOLIMIT。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_def_amax(f);
+ int result = libis_func_def_amax(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_def_amax(func_t *f)
+int libis_func_def_amax(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("func_def_amax",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_DEF || f->p.def==NULL){ FUNC_ERROR_ARG1("libis_func_def_amax",f); }
   return f->p.def->amax;
 }
 
@@ -501,27 +499,26 @@ int func_def_amax(func_t *f)
 
 /**
  @if en
- @brief Construct def struct.
- @return Release with func_def_struct_del().
- @details Return expressions include `def`.
+ @brief Create an unnamed definition descriptor initially accepting zero or more arguments.
+ @return Release with libis_func_def_struct_del().
  @code{.c}
- func_def_t * result = func_def_struct_new();
+ func_def_t * result = libis_func_def_struct_new();
  @endcode
  @see func_def.c
  @else
- @brief 定義・構造体を生成。
- @return func_def_struct_del() で解放する。
- @details 戻り式の例は `def`。
+ @brief 初期状態で 0 個以上の引数を許す無名の定義情報を作る。
+ @return libis_func_def_struct_del() で解放する。
  @code{.c}
- func_def_t * result = func_def_struct_new();
+ func_def_t * result = libis_func_def_struct_new();
  @endcode
  @see func_def.c
  @endif
  */
-func_def_t *func_def_struct_new(void)
+func_def_t *libis_func_def_struct_new(void)
 {
   func_def_t *def=NULL;
   def=(func_def_t*)malloc(sizeof(func_def_t)*1);
+  if(!def) LIBIS_FAIL();
   def->name=NULL;
   def->amin=0;
   def->amax=FUNC_NOLIMIT;
@@ -530,29 +527,27 @@ func_def_t *func_def_struct_new(void)
 
 /**
  @if en
- @brief Symbolic expressions: def struct del.
- @param[in] def Argument `func_def_t *def`.
+ @brief Release the definition structure.
+ @param[in] def Owned descriptor to release with its name, or NULL.
  @return NULL.
- @details Return expressions include `NULL`.
  @code{.c}
- func_def_t * result = func_def_struct_del(def);
+ func_def_t * result = libis_func_def_struct_del(def);
  @endcode
- @see char_del()
+ @see libis_char_del()
  @else
- @brief 数式処理の定義・構造体・解放。
- @param[in] def 引数 def（宣言の型を使用）。
+ @brief 定義の構造体を解放する。
+ @param[in] def 名前とともに解放する定義情報、または NULL。
  @return NULL。
- @details 戻り式の例は `NULL`。
  @code{.c}
- func_def_t * result = func_def_struct_del(def);
+ func_def_t * result = libis_func_def_struct_del(def);
  @endcode
- @see char_del()
+ @see libis_char_del()
  @endif
  */
-func_def_t *func_def_struct_del(func_def_t *def)
+func_def_t *libis_func_def_struct_del(func_def_t *def)
 {
   if(def!=NULL){
-    def->name=char_del(def->name);
+    def->name=libis_char_del(def->name);
     free(def);
   }
   return NULL;

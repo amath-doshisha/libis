@@ -9,7 +9,7 @@
 #include<math.h>
 
 /* Host adapters may install a per-thread, non-returning error callback.
- * Without a callback legacy fatal errors terminate with EXIT_FAILURE.
+ * Without a callback, fatal errors terminate with EXIT_FAILURE.
  * The previous handler is returned for restoration by the caller. */
 typedef void (*libis_error_handler)(const char *,int);
 libis_error_handler libis_set_error_handler(libis_error_handler handler);
@@ -29,7 +29,7 @@ void libis_fatal(const char *function,int line);
  * Load returns 1 for missing or incompatible input, 2 for a damaged record.
  * Save returns nonzero on any failure. No printf expansion is performed. */
 int libis_binary_load(const char *path,char type,int matrix,int *rows,int *cols,void **out);
-int libis_binary_save(const char *path,char type,int matrix,int rows,int cols,const void *data,int ld);
+int libis_binary_save(const char *path,char type,int matrix,int m,int n,const void *data,int ld);
 
 /** Check both signed index range and allocation size before multiplying. */
 static inline void *libis_checked_storage(int m,int n,size_t width)

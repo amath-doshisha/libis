@@ -1,5 +1,6 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include<limits.h>
 #include<stdio.h>
 #include<stdlib.h>
 #include<stdarg.h>
@@ -20,31 +21,31 @@
 /**
  @if en
  @brief Compute the two eigenvalues in a two-by-two dqds step.
- @param[out] lambda1 Upper result bounds.
- @param[out] lambda2 Result storage for lambda2.
- @param[in] x1 Input x1.
- @param[in] x2 Input x2.
- @param[in] x3 Input x3.
+ @param[out] lambda1 Larger eigenvalue.
+ @param[out] lambda2 Smaller eigenvalue.
+ @param[in] x1 Nonnegative qd entry q[0].
+ @param[in] x2 Nonnegative qd entry q[1].
+ @param[in] x3 Nonnegative qd entry e[0].
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- deig_sym2x2(lambda1, lambda2, x1, x2, x3);
+ libis_deig_sym2x2(lambda1, lambda2, x1, x2, x3);
  @endcode
  @see deig_dqds.c
  @else
  @brief dqds 法の 2 次部分問題で二つの固有値を計算。
- @param[out] lambda1 結果の上端。
- @param[out] lambda2 結果 lambda2 の格納先。
- @param[in] x1 入力 x1。
- @param[in] x2 入力 x2。
- @param[in] x3 入力 x3。
+ @param[out] lambda1 大きい方の固有値。
+ @param[out] lambda2 小さい方の固有値。
+ @param[in] x1 非負の qd 要素 q[0]。
+ @param[in] x2 非負の qd 要素 q[1]。
+ @param[in] x3 非負の qd 要素 e[0]。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- deig_sym2x2(lambda1, lambda2, x1, x2, x3);
+ libis_deig_sym2x2(lambda1, lambda2, x1, x2, x3);
  @endcode
  @see deig_dqds.c
  @endif
  */
-void deig_sym2x2(double *lambda1, double *lambda2, double x1, double x2, double x3)
+void libis_deig_sym2x2(double *lambda1, double *lambda2, double x1, double x2, double x3)
 {
   double eps2;
   double tmp,s,t;
@@ -71,40 +72,41 @@ void deig_sym2x2(double *lambda1, double *lambda2, double x1, double x2, double 
 /**
  @if en
  @brief Compute the Johnson shift for the active dqds block.
- @param[in] m0 Input m0.
- @param[in] k Input k.
- @param[in] m Dimension m.
+ @param[in] m0 Original order, with 0 ≤ k < m ≤ m0.
+ @param[in] k First active index.
+ @param[in] m Exclusive upper index.
  @param[in] q Input q.
  @param[in] e Input e.
- @param[out] W Result storage for W.
- @return Compute the Johnson shift for the active dqds block (double).
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Native floating-point arithmetic uses double. Return expressions include `dmu`.
+ @param[out] W Workspace of length m0. Only positions k through m−1 are written.
+ @return Square of the nonnegative part of the minimum over the active entries of W.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Native floating-point arithmetic uses double.
  @code{.c}
- double result = deig_Johnson_shift(m0, k, m, q, e, W);
+ double result = libis_deig_johnson_shift(m0, k, m, q, e, W);
  @endcode
- @see dmin_dvec()
+ @see libis_dmin_dvec()
  @else
  @brief dqds 法の対象ブロックで Johnson シフトを計算。
- @param[in] m0 入力 m0。
- @param[in] k 入力 k。
- @param[in] m 寸法 m。
+ @param[in] m0 元の次数。0 ≤ k < m ≤ m0 とする。
+ @param[in] k 対象区間の先頭添字。
+ @param[in] m 対象区間の末尾添字の次の値。
  @param[in] q 入力 q。
  @param[in] e 入力 e。
- @param[out] W 結果 W の格納先。
- @return dqds 法の対象ブロックで Johnson シフトを計算（double）。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 浮動小数点演算は double 精度。 戻り式の例は `dmu`。
+ @param[out] W 長さ m0 の作業領域。添字 k から m−1 に書き込む。
+ @return 対象区間の W の最小値と零のうち大きい方の二乗。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 浮動小数点演算は double 精度。
  @code{.c}
- double result = deig_Johnson_shift(m0, k, m, q, e, W);
+ double result = libis_deig_johnson_shift(m0, k, m, q, e, W);
  @endcode
- @see dmin_dvec()
+ @see libis_dmin_dvec()
  @endif
  */
-double deig_Johnson_shift(int m0, int k, int m, double *q, double *e, double *W)
+double libis_deig_johnson_shift(int m0, int k, int m, double *q, double *e, double *W)
 {
   int i;
   double dmu,Wmin=0;
   for(i=k ; i<=m-1; i++){
-    if(i==0){
+    if(m0==1){ W[i]=sqrt(q[i]); }
+    else if(i==0){
       W[i]=sqrt(q[i])-(0+           sqrt(e[i]))/2;
     }else if(i==m0-1){
       W[i]=sqrt(q[i])-(sqrt(e[i-1])+0         )/2;
@@ -112,7 +114,7 @@ double deig_Johnson_shift(int m0, int k, int m, double *q, double *e, double *W)
       W[i]=sqrt(q[i])-(sqrt(e[i-1])+sqrt(e[i]))/2;
     }
   }
-  Wmin=dmin_dvec(m-k,&W[k]);
+  Wmin=libis_dmin_dvec(m-k,&W[k]);
   if(Wmin<=0){ Wmin=0;}
   dmu=Wmin*Wmin;
   return dmu;
@@ -128,32 +130,32 @@ double deig_Johnson_shift(int m0, int k, int m, double *q, double *e, double *W)
  */
 /**
  @if en
- @brief Apply shifted differential qd iteration to the supplied factors.
+ @brief Compute eigenvalues of a symmetric positive definite tridiagonal matrix by shifted dqds iteration.
  @param[in] m Dimension m.
- @param[out] lambda Result storage for lambda.
- @param[in] b Input b.
- @param[in] a Input a.
+ @param[out] lambda m eigenvalues in deflation-dependent order. Unresolved entries remain NaN at the iteration limit.
+ @param[in,out] b Diagonal (m entries), scaled in place.
+ @param[in,out] a Off-diagonal (m−1 entries), scaled and squared in place. Pass copies to preserve inputs.
  @param[in] debug Diagnostic verbosity.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- deig_dqds(m, lambda, b, a, debug);
+ libis_deig_dqds(m, lambda, b, a, debug);
  @endcode
- @see dvec_allocate(), dvec_set_zeros(), ivec_allocate(), ivec_set_zeros(), dvec_set_nan()
+ @see libis_dvec_allocate(), libis_dvec_set_zeros(), libis_ivec_allocate(), libis_ivec_set_zeros(), libis_dvec_set_nan()
  @else
- @brief 入力因子にシフト付き差分 qd 反復を適用。
+ @brief シフト付き dqds 反復で正定値対称三重対角行列の固有値を求める。
  @param[in] m 寸法 m。
- @param[out] lambda 結果 lambda の格納先。
- @param[in] b 入力 b。
- @param[in] a 入力 a。
+ @param[out] lambda 減次順に依存する固有値 m 個。反復上限に達したとき未確定の要素は NaN。
+ @param[in,out] b 対角 m 個。
+ @param[in,out] a 副対角 m−1 個。反復の前処理で b をスケールし、a はスケールして二乗する。原値が必要なら複製を渡す。
  @param[in] debug 診断出力の詳細度。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- deig_dqds(m, lambda, b, a, debug);
+ libis_deig_dqds(m, lambda, b, a, debug);
  @endcode
- @see dvec_allocate(), dvec_set_zeros(), ivec_allocate(), ivec_set_zeros(), dvec_set_nan()
+ @see libis_dvec_allocate(), libis_dvec_set_zeros(), libis_ivec_allocate(), libis_ivec_set_zeros(), libis_dvec_set_nan()
  @endif
  */
-void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
+void libis_deig_dqds(int m, double *lambda, double *b, double *a, int debug)
 {
   int k;          // ループ用
   int m0;         // 行列のサイズの保存用
@@ -176,50 +178,50 @@ void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
   if(m==1){ lambda[0]=b[0]; return; }
   m0=m;
   // 最大反復回数
-  nmax=m*1000;
-  // 束判定の微少量 ε
+  nmax=m>(INT_MAX-1)/1000 ? INT_MAX-1 : m*1000;
+  // 収束判定の微少量 ε
   eps=pow(2,-53);
   // dqdsのq変数
-  q=dvec_allocate(m);
-  q1=dvec_allocate(m);
-  dvec_set_zeros(m,q);
-  dvec_set_zeros(m,q1);
+  q=libis_dvec_allocate(m);
+  q1=libis_dvec_allocate(m);
+  libis_dvec_set_zeros(m,q);
+  libis_dvec_set_zeros(m,q1);
   // dqdsのd変数
-  d=dvec_allocate(m);
-  dvec_set_zeros(m,d);
+  d=libis_dvec_allocate(m);
+  libis_dvec_set_zeros(m,d);
   // ブロックごとのシフトの総量
-  mu=dvec_allocate(m);
-  dvec_set_zeros(m,mu);
+  mu=libis_dvec_allocate(m);
+  libis_dvec_set_zeros(m,mu);
   // dqdsのe変数
-  e=dvec_allocate(m-1);
-  e1=dvec_allocate(m-1);
-  dvec_set_zeros(m-1,e);
-  dvec_set_zeros(m-1,e1);
+  e=libis_dvec_allocate(m-1);
+  e1=libis_dvec_allocate(m-1);
+  libis_dvec_set_zeros(m-1,e);
+  libis_dvec_set_zeros(m-1,e1);
   // ブロックの最初の添え字
-  start=ivec_allocate(m);
-  ivec_set_zeros(m,start);
+  start=libis_ivec_allocate(m);
+  libis_ivec_set_zeros(m,start);
   // ブロックの幅
-  width=ivec_allocate(m);
-  ivec_set_zeros(m,width);
+  width=libis_ivec_allocate(m);
+  libis_ivec_set_zeros(m,width);
   // 固有値の出力用配列の初期化
-  dvec_set_nan(m,lambda);
+  libis_dvec_set_nan(m,lambda);
   // シフト推定の計算用
-  W=dvec_allocate(m);
-  dvec_set_zeros(m,W);
+  W=libis_dvec_allocate(m);
+  libis_dvec_set_zeros(m,W);
   // スケール係数
-  tmp1=dmax_abs_dvec(m,b);
-  tmp2=dmax_abs_dvec(m-1,a);
+  tmp1=libis_dmax_abs_dvec(m,b);
+  tmp2=libis_dmax_abs_dvec(m-1,a);
   tmp3=MAX2(tmp1,tmp2);
-  scale=pow(2,floor(log2(tmp3)));
+  scale=tmp3==0 ? 1 : scalbn(1.0,ilogb(tmp3));
   // 要素のスケーリング
-  dvec_div_dvec_dscalar(m,b,b,scale);   // b=b/scale
-  dvec_div_dvec_dscalar(m-1,a,a,scale); // a=a/scale
+  libis_dvec_div_dvec_dscalar(m,b,b,scale);   // b=b/scale
+  libis_dvec_div_dvec_dscalar(m-1,a,a,scale); // a=a/scale
   // 対称行列を非対称行列へ変換
-  dvec_mul_dvec_dvec(m-1,a,a,a);        // a=a*a
+  libis_dvec_mul_dvec_dvec(m-1,a,a,a);        // a=a*a
   // LR分解 {b,a}→{q,e}
   q[0]=b[0];
   for(k=1; k<m; k++){
-    e[k-1]=a[k-1]/q[k-1];
+    e[k-1]=a[k-1]==0 ? 0 : a[k-1]/q[k-1];
     q[k]=b[k]-e[k-1];
   }
   // 最初は行列全体が１つのブロック
@@ -280,7 +282,7 @@ void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
     // 2x2ならば，固有値を２個計算，サイズを２だけ減次，最初に戻る．
     if(width[now]==2){
       // 固有値を２個のみ計算
-      deig_sym2x2(&lambda[m-1],&lambda[m-2],q[m-2],q[m-1],e[m-2]);
+      libis_deig_sym2x2(&lambda[m-1],&lambda[m-2],q[m-2],q[m-1],e[m-2]);
       lambda[m-1]+=mu[now];
       lambda[m-2]+=mu[now];
       if(debug>=1){
@@ -296,7 +298,7 @@ void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
     // サイズが0ならば主ループを終了
     if(m==0){ break; }
     // ジョンソンシフトで原点シフトの移動量Δμの推定
-    dmu=deig_Johnson_shift(m0,start[now],m,q,e,W);
+    dmu=libis_deig_johnson_shift(m0,start[now],m,q,e,W);
     if(debug>=1){
       printf("    <shift> mu=%.18e, dmu=%.18e dmu/mu=%.1e\n",mu[now],dmu,dmu/mu[now]);
     }
@@ -316,10 +318,10 @@ void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
       k=k+1;
     }
     // 計算結果が負ならばシフトはなしで再計算
-    if(dvec_has_negative(width[now],&q1[start[now]])||
-       dvec_has_infinite(width[now],&q1[start[now]])||
-       dvec_has_negative(width[now]-1,&e1[start[now]])||
-       dvec_has_infinite(width[now]-1,&e1[start[now]])){
+    if(libis_dvec_has_negative(width[now],&q1[start[now]])||
+       libis_dvec_has_nonfinite(width[now],&q1[start[now]])||
+       libis_dvec_has_negative(width[now]-1,&e1[start[now]])||
+       libis_dvec_has_nonfinite(width[now]-1,&e1[start[now]])){
       // シフトを0に設定し直す
       dmu=0;
       if(debug>=1){
@@ -342,23 +344,23 @@ void deig_dqds(int m, double *lambda, double *b, double *a, int debug)
       }
     }
     // 更新
-    dvec_set_dvec(width[now],&q[start[now]],&q1[start[now]]);
-    dvec_set_dvec(width[now]-1,&e[start[now]],&e1[start[now]]);
+    libis_dvec_set_dvec(width[now],&q[start[now]],&q1[start[now]]);
+    libis_dvec_set_dvec(width[now]-1,&e[start[now]],&e1[start[now]]);
     // 固有値の原点シフトの総量を更新
     mu[now]=mu[now]+dmu;
     // 総反復回数の更新
     n=n+1;
   }
   // スケーリング
-  dvec_mul_dvec_dscalar(m0,lambda,lambda,scale);  // lambda=lambda*scale
+  libis_dvec_mul_dvec_dscalar(m0,lambda,lambda,scale);  // lambda=lambda*scale
   // done
-  q=dvec_free(q);
-  q1=dvec_free(q1);
-  e=dvec_free(e);
-  e1=dvec_free(e1);
-  d=dvec_free(d);
-  mu=dvec_free(mu);
-  W=dvec_free(W);
-  start=ivec_free(start);
-  width=ivec_free(width);
+  q=libis_dvec_free(q);
+  q1=libis_dvec_free(q1);
+  e=libis_dvec_free(e);
+  e1=libis_dvec_free(e1);
+  d=libis_dvec_free(d);
+  mu=libis_dvec_free(mu);
+  W=libis_dvec_free(W);
+  start=libis_ivec_free(start);
+  width=libis_ivec_free(width);
 }

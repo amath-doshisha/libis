@@ -28,18 +28,18 @@ int main(int argc, char **argv)
 {
   char *input=argc>1 ? argv[1] : "1234567890";
   printf("s=%s\n",input);
-  strings *list=strings_split_number(input);
+  strings *list=libis_strings_split_number(input);
   if(!list) return 1;
   int failed=argc==1 && (list->n!=1 || !list->str[0] || strcmp(list->str[0],input));
-  strings_print(list);
+  libis_strings_print(list);
   putchar('\n');
-  strings_del(list);
+  libis_strings_del(list);
 
   for(size_t i=0;i<sizeof cases/sizeof cases[0];i++){
     printf("s=%s\n",cases[i].input);
-    list=strings_split_str_to_irmulti(cases[i].input);
+    list=libis_strings_split_complex_interval_parts(cases[i].input);
     if(!list) return 1;
-    strings_print(list);
+    libis_strings_print(list);
     putchar('\n');
     if(list->n!=4) failed=1;
     else for(int j=0;j<4;j++){
@@ -49,7 +49,7 @@ int main(int argc, char **argv)
         failed=1;
       }
     }
-    strings_del(list);
+    libis_strings_del(list);
   }
   return failed;
 }

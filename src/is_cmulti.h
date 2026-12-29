@@ -25,7 +25,7 @@ typedef struct {
  */
 typedef cmulti_struct cmulti;
 /** Return a new scalar or NULL. Caller owns the stream. */
-cmulti *libis_complex_read_record(FILE *stream);
+cmulti *libis_complex_read_record(FILE *f);
 
 
 /**
@@ -41,70 +41,70 @@ cmulti *libis_complex_read_record(FILE *stream);
 /*
  * constructions and destruction
  */
-cmulti *callocate(void);
-cmulti *callocate_prec(int prec);
-cmulti *callocate_clone(cmulti *y);
-cmulti *callocate_clone_r(rmulti *y);
-cmulti *cmfree(cmulti *x);
-void cround(cmulti *x, int prec);
-void cclone_c(cmulti *y, cmulti *x);
-void cclone_r(cmulti *y, rmulti *x);
-void cclone_rr(cmulti *y, rmulti *x_r, rmulti *x_i);
-void cswap(cmulti *x, cmulti *y);
+cmulti *libis_callocate(void);
+cmulti *libis_callocate_prec(int prec);
+cmulti *libis_callocate_clone(cmulti *y);
+cmulti *libis_callocate_clone_r(rmulti *y);
+cmulti *libis_cmfree(cmulti *x);
+void libis_cround(cmulti *x, int prec);
+void libis_cclone_c(cmulti *y, cmulti *x);
+void libis_cclone_r(cmulti *y, rmulti *x);
+void libis_cclone_rr(cmulti *y, rmulti *x_r, rmulti *x_i);
+void libis_cswap(cmulti *x, cmulti *y);
 
 /*
  * I/O
  */
-void cbin_save(cmulti *x, FILE *fid);
-cmulti *cbin_load(FILE *fid);
+void libis_cbin_save(cmulti *x, FILE *fid);
+cmulti *libis_cbin_load(FILE *fid);
 
 /*
  * member variables
  */
-int cget_prec(cmulti *x); // max(x_r.prec,y_i.prec)
-int cget_exp(cmulti *x);  // max(x_r.exp,y_i.exp)
+int libis_cget_prec(cmulti *x); // max(x_r.prec,y_i.prec)
+int libis_cget_exp(cmulti *x);  // max(x_r.exp,y_i.exp)
 
 /*
  * query
  */
-int cis_nan(cmulti *x);              // x==nan
-int cis_inf(cmulti *x);              // x==inf
-int cis_zero(cmulti *x);             // x==0
-int cis_number(cmulti *x);           // number?
-int cis_finite(cmulti *x);           // finite?
-int cis_real(cmulti *x);             // real number?
-int cis_pure_imaginary(cmulti *x);   // pure imaginary number?
-int cis_imaginary(cmulti *x);        // imaginary number?
+int libis_cis_nan(cmulti *x);              // x==nan
+int libis_cis_inf(cmulti *x);              // x==inf
+int libis_cis_zero(cmulti *x);             // x==0
+int libis_cis_number(cmulti *x);           // number?
+int libis_cis_finite(cmulti *x);           // finite?
+int libis_cis_real(cmulti *x);             // real number?
+int libis_cis_pure_imaginary(cmulti *x);   // pure imaginary number?
+int libis_cis_imaginary(cmulti *x);        // imaginary number?
 
 /*
  * setting
  */
-void cset_nan(cmulti *x);                             // x=nan
-void cset_inf(cmulti *x, int sgn_r, int sgn_i);       // x=sgn_r*inf+i*sng_i*inf
-void cset_zero(cmulti *x);                            // x=0
-void cset_one(cmulti *x);                             // x=1
-void cset_one_neg(cmulti *x);                         // x=-1
-void cset_rand(cmulti *x);                            // x=rand()
-void cset_polar(cmulti *z, rmulti *r, rmulti *theta); // z=r*exp(i*theta)
-void cget_polar(rmulti *r, rmulti *theta, cmulti *z); // z=r*exp(i*theta)
+void libis_cset_nan(cmulti *x);                             // x=nan
+void libis_cset_inf(cmulti *x, int sgn_r, int sgn_i);       // x=sgn_r*inf+i*sng_i*inf
+void libis_cset_zero(cmulti *x);                            // x=0
+void libis_cset_one(cmulti *x);                             // x=1
+void libis_cset_one_neg(cmulti *x);                         // x=-1
+void libis_cset_rand(cmulti *x);                            // x=rand()
+void libis_cset_polar(cmulti *z, rmulti *r, rmulti *theta); // z=r*exp(i*theta)
+void libis_cget_polar(rmulti *r, rmulti *theta, cmulti *z); // z=r*exp(i*theta)
 
 /*
  * casting
  */
-void     cset_c(cmulti *y, cmulti *x);                 // cmulti <- cmulti
-void     cset_rr(cmulti *y, rmulti *x_r, rmulti *x_i); // cmulti <- (rmulti,rmulti)
-void     cset_z(cmulti *y, dcomplex x);                // cmulti <- dcomplex
-dcomplex cget_z(cmulti *x);                            // cmulti -> dcomplex
-void     cset_dd(cmulti *y, double xr, double xi);     // cmulti <- (double,double)
-void     cset_r(cmulti *y, rmulti *x);                 // cmulti <- rmulti
+void     libis_cset_c(cmulti *y, cmulti *x);                 // cmulti <- cmulti
+void     libis_cset_rr(cmulti *y, rmulti *x_r, rmulti *x_i); // cmulti <- (rmulti,rmulti)
+void     libis_cset_z(cmulti *x, dcomplex value);                // cmulti <- dcomplex
+dcomplex libis_cget_z(cmulti *x);                            // cmulti -> dcomplex
+void     libis_cset_dd(cmulti *x, double real, double imag);     // cmulti <- (double,double)
+void     libis_cset_r(cmulti *y, rmulti *x);                 // cmulti <- rmulti
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void     cget_r(rmulti *y, rmulti *x);                 // cmulti -> rmulti
 #endif
-void     cset_d(cmulti *y, double x);                  // cmulti <- double
-double   cget_d(cmulti *x);                            // cmulti -> double
-void     cset_i(cmulti *y, int x);                     // cmulti <- int
-int      cget_i(cmulti *x);                            // cmulti -> int
-void     cset_s(cmulti *y, char *x);                   // cmulti <- char
+void     libis_cset_d(cmulti *x, double real);                  // cmulti <- double
+double   libis_cget_d(cmulti *x);                            // cmulti -> double
+void     libis_cset_i(cmulti *x, int real);                     // cmulti <- int
+int      libis_cget_i(cmulti *x);                            // cmulti -> int
+void     libis_cset_s(cmulti *x, char *s);                   // cmulti <- char
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void     cget_s(char *y, cmulti *x);                   // cmulti -> char
 #endif
@@ -113,15 +113,15 @@ void     cget_s(char *y, cmulti *x);                   // cmulti -> char
  * y=f(x)
  */
 // y=intfloor(x)
-void cintfloor_c(cmulti *y, cmulti *x);
+void libis_cintfloor_c(cmulti *y, cmulti *x);
 // y=intceil(x)
-void cintceil_c(cmulti *y, cmulti *x);
+void libis_cintceil_c(cmulti *y, cmulti *x);
 // y=intround(x)
-void cintround_c(cmulti *y, cmulti *x);
+void libis_cintround_c(cmulti *y, cmulti *x);
 // y=inttrunc(x)
-void cinttrunc_c(cmulti *y, cmulti *x);
+void libis_cinttrunc_c(cmulti *y, cmulti *x);
 // y=conj(x)
-void cconj_c(cmulti *y, cmulti *x);
+void libis_cconj_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cconj_r(cmulti *y, rmulti *x);
 void cconj_z(cmulti *y, dcomplex x);
@@ -138,35 +138,35 @@ void rimag_c(rmulti *y, cmulti *x);
 void rimag_z(rmulti *y, dcomplex x);
 #endif
 // y=abs(x)
-void rabs_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws); // n_rws>=1
-void rabs_c(rmulti *y, cmulti *x);
+void libis_rabs_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws); // n_rws>=1
+void libis_rabs_c(rmulti *y, cmulti *x);
 // y=abs(x)^2
-void rabs2_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws); // n_rws>=1
-void rabs2_c(rmulti *y, cmulti *x);
+void libis_rabs2_c_ws(rmulti *y, cmulti *x, int n_rws, rmulti **rws); // n_rws>=1
+void libis_rabs2_c(rmulti *y, cmulti *x);
 // y=abs(x_r)+i*abs(x_i)
-void cabsc_c(cmulti *y, cmulti *x);
+void libis_cabsc_c(cmulti *y, cmulti *x);
 // y=max(abs(x_r),abs(x_i))
-void rmax_absc_c(rmulti *y, cmulti *x);
+void libis_rmax_absc_c(rmulti *y, cmulti *x);
 // y=-x
-void cneg_c(cmulti *y, cmulti *x);
-void cneg_r(cmulti *y, rmulti *x);
-void cneg_z(cmulti *y, dcomplex x);
-void cneg_d(cmulti *y, double x);
+void libis_cneg_c(cmulti *y, cmulti *x);
+void libis_cneg_r(cmulti *y, rmulti *x);
+void libis_cneg_z(cmulti *y, dcomplex x);
+void libis_cneg_d(cmulti *y, double x);
 // y=1/x
-void cinv_c_ws(cmulti *y, cmulti *x, int n_rws, rmulti **rws, int n_cws, cmulti **cws); // n_rws>=2,n_cws>=1
-void cinv_c(cmulti *y, cmulti *x);
-void cinv_r(cmulti *y, rmulti *x);
-void cinv_z(cmulti *y, dcomplex x);
-void cinv_d(cmulti *y, double x);
+void libis_cinv_c_ws(cmulti *z, cmulti *x, int n_rws, rmulti **rws, int n_cws, cmulti **cws); // n_rws>=2,n_cws>=1
+void libis_cinv_c(cmulti *z, cmulti *x);
+void libis_cinv_r(cmulti *z, rmulti *x);
+void libis_cinv_z(cmulti *z, dcomplex x);
+void libis_cinv_d(cmulti *z, double x);
 // y=x/abs(x)
-void cnormalize_c(cmulti *y, cmulti *x);
+void libis_cnormalize_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cnormalize_r(cmulti *y, rmulti *x);
 void cnormalize_z(cmulti *y, dcomplex x);
 void cnormalize_d(cmulti *y, double x);
 #endif
 // theta=arg(z)
-void rarg_c(rmulti *theta, cmulti *z);
+void libis_rarg_c(rmulti *theta, cmulti *z);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void rarg_z(rmulti *theta, dcomplex z);
 #endif
@@ -192,19 +192,19 @@ void ctrunc_z(cmulti *y, dcomplex x);
 void ctrunc_d(cmulti *y, double x);
 #endif
 // y=fix(x/a)*a, a=10^(floor(log10(abs(x)))-(digits-1))
-void ctrunc10_c(cmulti *y, cmulti *x, int digits);
+void libis_ctrunc10_c(cmulti *y, cmulti *x, int digits);
 // y=fix(x/a)*a, a=2^(floor(log2(abs(x)))-(digits-1))
-void ctrunc2_c(cmulti *y, cmulti *x, int digits);
+void libis_ctrunc2_c(cmulti *y, cmulti *x, int digits);
 // y=sqrt(x)
-void csqrt_c(cmulti *y, cmulti *x);
-void csqrt_r(cmulti *y, rmulti *x);
+void libis_csqrt_c(cmulti *y, cmulti *x);
+void libis_csqrt_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csqrt_z(cmulti *y, dcomplex x);
 void csqrt_d(cmulti *y, double x);
 #endif
 // y=exp(x)
-void cexp_c(cmulti *y, cmulti *x);
-void cexp_r(cmulti *y, rmulti *x);
+void libis_cexp_c(cmulti *y, cmulti *x);
+void libis_cexp_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cexp_z(cmulti *y, dcomplex x);
 void cexp_d(cmulti *y, double x);
@@ -224,201 +224,201 @@ void cexp10_z(cmulti *y, dcomplex x);
 void cexp10_d(cmulti *y, double x);
 #endif
 // y=log(x)
-void clog_c(cmulti *y, cmulti *x);
-void clog_r(cmulti *y, rmulti *x);
+void libis_clog_c(cmulti *y, cmulti *x);
+void libis_clog_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void clog_z(cmulti *y, dcomplex x);
 void clog_d(cmulti *y, double x);
 #endif
 // y=log2(x)
-void clog2_c(cmulti *y, cmulti *x);
-void clog2_r(cmulti *y, rmulti *x);
+void libis_clog2_c(cmulti *y, cmulti *x);
+void libis_clog2_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void clog2_z(cmulti *y, dcomplex x);
 void clog2_d(cmulti *y, double x);
 #endif
 // y=log10(x)
-void clog10_c(cmulti *y, cmulti *x);
-void clog10_r(cmulti *y, rmulti *x);
+void libis_clog10_c(cmulti *y, cmulti *x);
+void libis_clog10_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void clog10_z(cmulti *y, dcomplex x);
 void clog10_d(cmulti *y, double x);
 #endif
 // y=sin(x)
-void csin_c(cmulti *y, cmulti *x);
+void libis_csin_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csin_r(cmulti *y, rmulti *x);
 void csin_z(cmulti *y, dcomplex x);
 void csin_d(cmulti *y, double x);
 #endif
 // y=cos(x)
-void ccos_c(cmulti *y, cmulti *x);
+void libis_ccos_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void ccos_r(cmulti *y, rmulti *x);
 void ccos_z(cmulti *y, dcomplex x);
 void ccos_d(cmulti *y, double x);
 #endif
 // y=tan(x)
-void ctan_c(cmulti *y, cmulti *x);
+void libis_ctan_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void ctan_r(cmulti *y, rmulti *x);
 void ctan_z(cmulti *y, dcomplex x);
 void ctan_d(cmulti *y, double x);
 #endif
 // y=asin(x)
-void casin_r(cmulti *y, rmulti *x);
-void casin_r(cmulti *y, rmulti *x);
+void libis_casin_r(cmulti *y, rmulti *x);
+void libis_casin_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void casin_z(cmulti *y, dcomplex x);
 void casin_d(cmulti *y, double x);
 #endif
 // y=asin(x)
-void casin_c(cmulti *y, cmulti *x);
-void casin_r(cmulti *y, rmulti *x);
+void libis_casin_c(cmulti *y, cmulti *x);
+void libis_casin_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void casin_z(cmulti *y, dcomplex x);
 void casin_d(cmulti *y, double x);
 #endif
 // y=cos(x)
-void cacos_c(cmulti *y, cmulti *x);
-void cacos_r(cmulti *y, rmulti *x);
+void libis_cacos_c(cmulti *y, cmulti *x);
+void libis_cacos_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cacos_z(cmulti *y, dcomplex x);
 void cacos_d(cmulti *y, double x);
 #endif
 // y=tan(x)
-void catan_c(cmulti *y, cmulti *x);
-void catan_r(cmulti *y, rmulti *x);
+void libis_catan_c(cmulti *y, cmulti *x);
+void libis_catan_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void catan_z(cmulti *y, dcomplex x);
 void catan_d(cmulti *y, double x);
 #endif
 // y=sinh(x)
-void csinh_c(cmulti *y, cmulti *x);
+void libis_csinh_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csinh_r(cmulti *y, rmulti *x);
 void csinh_z(cmulti *y, dcomplex x);
 void csinh_d(cmulti *y, double x);
 #endif
 // y=cosh(x)
-void ccosh_c(cmulti *y, cmulti *x);
+void libis_ccosh_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void ccosh_r(cmulti *y, rmulti *x);
 void ccosh_z(cmulti *y, dcomplex x);
 void ccosh_d(cmulti *y, double x);
 #endif
 // y=tanh(x)
-void ctanh_c(cmulti *y, cmulti *x);
+void libis_ctanh_c(cmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void ctanh_r(cmulti *y, rmulti *x);
 void ctanh_z(cmulti *y, dcomplex x);
 void ctanh_d(cmulti *y, double x);
 #endif
 // y=asinh(x)
-void casinh_c(cmulti *y, cmulti *x);
-void casinh_r(cmulti *y, rmulti *x);
+void libis_casinh_c(cmulti *y, cmulti *x);
+void libis_casinh_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void casinh_z(cmulti *y, dcomplex x);
 void casinh_d(cmulti *y, double x);
 #endif
 // y=acosh(x)
-void cacosh_c(cmulti *y, cmulti *x);
-void cacosh_r(cmulti *y, rmulti *x);
+void libis_cacosh_c(cmulti *y, cmulti *x);
+void libis_cacosh_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cacosh_z(cmulti *y, dcomplex x);
 void cacosh_d(cmulti *y, double x);
 #endif
 // y=atanh(x)
-void catanh_c(cmulti *y, cmulti *x);
-void catanh_r(cmulti *y, rmulti *x);
+void libis_catanh_c(cmulti *y, cmulti *x);
+void libis_catanh_r(cmulti *y, rmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void catanh_z(cmulti *y, dcomplex x);
 void catanh_d(cmulti *y, double x);
 #endif
 // z=x^n
-void cpow_ci(cmulti *y, cmulti *x, int n);
+void libis_cpow_ci(cmulti *y, cmulti *x, int n);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cpow_ri(cmulti *y, rmulti *x, int n);
 void cpow_zi(cmulti *y, dcomplex x, int n);
 void cpow_di(cmulti *y, double x, int n);
 #endif
 // y=x*2^n
-void cmul_2exp(cmulti *y, cmulti *x, int nr, int ni);
+void libis_cmul_2exp(cmulti *y, cmulti *x, int nr, int ni);
 // y=x/2^n
-void cdiv_2exp(cmulti *y, cmulti *x, int nr, int ni);
+void libis_cdiv_2exp(cmulti *y, cmulti *x, int nr, int ni);
 
 /*
  * z=f(x,y)
  */
 // z=x+y
-void cadd_cc(cmulti *z, cmulti *x, cmulti *y);
-void cadd_cz(cmulti *z, cmulti *x, dcomplex y);
-void cadd_zc(cmulti *z, dcomplex x, cmulti *y);
-void cadd_cr(cmulti *z, cmulti *x, rmulti *y);
-void cadd_rc(cmulti *z, rmulti *x, cmulti *y);
-void cadd_cd(cmulti *z, cmulti *x, double y);
-void cadd_dc(cmulti *z, double x, cmulti *y);
-void cadd_rz(cmulti *z, rmulti *x, dcomplex y);
-void cadd_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_cadd_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cadd_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cadd_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cadd_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cadd_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_cadd_cd(cmulti *z, cmulti *x, double y);
+void libis_cadd_dc(cmulti *z, double x, cmulti *y);
+void libis_cadd_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_cadd_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=x-y
-void csub_cc(cmulti *z, cmulti *x, cmulti *y);
-void csub_cz(cmulti *z, cmulti *x, dcomplex y);
-void csub_zc(cmulti *z, dcomplex x, cmulti *y);
-void csub_cr(cmulti *z, cmulti *x, rmulti *y);
-void csub_rc(cmulti *z, rmulti *x, cmulti *y);
-void csub_cd(cmulti *z, cmulti *x, double y);
-void csub_dc(cmulti *z, double x, cmulti *y);
-void csub_rz(cmulti *z, rmulti *x, dcomplex y);
-void csub_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_csub_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_csub_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_csub_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_csub_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_csub_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_csub_cd(cmulti *z, cmulti *x, double y);
+void libis_csub_dc(cmulti *z, double x, cmulti *y);
+void libis_csub_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_csub_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=x*y
-void cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws);  // n_rws>=1,n_cws>=1
-void cmul_cc(cmulti *z, cmulti *x, cmulti *y);
-void cmul_cz(cmulti *z, cmulti *x, dcomplex y);
-void cmul_zc(cmulti *z, dcomplex x, cmulti *y);
-void cmul_cr(cmulti *z, cmulti *x, rmulti *y);
-void cmul_rc(cmulti *z, rmulti *x, cmulti *y);
-void cmul_cd(cmulti *z, cmulti *x, double y);
-void cmul_dc(cmulti *z, double x, cmulti *y);
-void cmul_rz(cmulti *z, rmulti *x, dcomplex y);
-void cmul_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_cmul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws);  // n_rws>=1,n_cws>=1
+void libis_cmul_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cmul_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cmul_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cmul_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cmul_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_cmul_cd(cmulti *z, cmulti *x, double y);
+void libis_cmul_dc(cmulti *z, double x, cmulti *y);
+void libis_cmul_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_cmul_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=conj(x)*y
-void cdot_cc(cmulti *z, cmulti *x, cmulti *y);
-void cdot_cz(cmulti *z, cmulti *x, dcomplex y);
-void cdot_zc(cmulti *z, dcomplex x, cmulti *y);
-void cdot_cr(cmulti *z, cmulti *x, rmulti *y);
-void cdot_rc(cmulti *z, rmulti *x, cmulti *y);
-void cdot_cd(cmulti *z, cmulti *x, double y);
-void cdot_dc(cmulti *z, double x, cmulti *y);
-void cdot_rz(cmulti *z, rmulti *x, dcomplex y);
-void cdot_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_cdot_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cdot_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cdot_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cdot_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cdot_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_cdot_cd(cmulti *z, cmulti *x, double y);
+void libis_cdot_dc(cmulti *z, double x, cmulti *y);
+void libis_cdot_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_cdot_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=x/y
-void cdiv_cc(cmulti *z, cmulti *x, cmulti *y);
-void cdiv_cz(cmulti *z, cmulti *x, dcomplex y);
-void cdiv_zc(cmulti *z, dcomplex x, cmulti *y);
-void cdiv_cr(cmulti *z, cmulti *x, rmulti *y);
-void cdiv_rc(cmulti *z, rmulti *x, cmulti *y);
-void cdiv_cd(cmulti *z, cmulti *x, double y);
-void cdiv_dc(cmulti *z, double x, cmulti *y);
-void cdiv_rz(cmulti *z, rmulti *x, dcomplex y);
-void cdiv_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_cdiv_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cdiv_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cdiv_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cdiv_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cdiv_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_cdiv_cd(cmulti *z, cmulti *x, double y);
+void libis_cdiv_dc(cmulti *z, double x, cmulti *y);
+void libis_cdiv_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_cdiv_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=x^y
-void cpow_cc(cmulti *z, cmulti *x, cmulti *y);
-void cpow_cz(cmulti *z, cmulti *x, dcomplex y);
-void cpow_zc(cmulti *z, dcomplex x, cmulti *y);
-void cpow_cr(cmulti *z, cmulti *x, rmulti *y);
-void cpow_rc(cmulti *z, rmulti *x, cmulti *y);
-void cpow_rr(cmulti *z, rmulti *x, rmulti *y);
-void cpow_cd(cmulti *z, cmulti *x, double y);
-void cpow_dc(cmulti *z, double x, cmulti *y);
-void cpow_rz(cmulti *z, rmulti *x, dcomplex y);
-void cpow_zr(cmulti *z, dcomplex x, rmulti *y);
+void libis_cpow_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cpow_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cpow_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cpow_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cpow_rc(cmulti *z, rmulti *x, cmulti *y);
+void libis_cpow_rr(cmulti *z, rmulti *x, rmulti *y);
+void libis_cpow_cd(cmulti *z, cmulti *x, double y);
+void libis_cpow_dc(cmulti *z, double x, cmulti *y);
+void libis_cpow_rz(cmulti *z, rmulti *x, dcomplex y);
+void libis_cpow_zr(cmulti *z, dcomplex x, rmulti *y);
 // z=abs(x-y)
-void rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y);
+void libis_rabs_sub_cc(rmulti *z, cmulti *x, cmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void rabs_sub_cz(rmulti *z, cmulti *x, dcomplex y);
 void rabs_sub_zc(rmulti *z, dcomplex x, cmulti *y);
 #endif
-void rabs_sub_cr(rmulti *z, cmulti *x, rmulti *y);
+void libis_rabs_sub_cr(rmulti *z, cmulti *x, rmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void rabs_sub_rc(rmulti *z, rmulti *x, cmulti *y);
 void rabs_sub_cd(rmulti *z, cmulti *x, double y);
@@ -439,24 +439,24 @@ void radd_abs_abs_rz(rmulti *z, rmulti *x, dcomplex y);
 void radd_abs_abs_zr(rmulti *z, dcomplex x, rmulti *y);
 #endif
 // z=10^(floor(log10(abs(x))-y))
-void cexp10_floor_log10_abs_sub(cmulti *z, cmulti *x, double y);
+void libis_cexp10_floor_log10_abs_sub_cd(cmulti *z, cmulti *x, double y);
 // z=2^(floor(log2(abs(x))-y))
-void cexp2_floor_log2_abs_sub(cmulti *z, cmulti *x, double y);
+void libis_cexp2_floor_log2_abs_sub_cd(cmulti *z, cmulti *x, double y);
 // z=max2(x,y)
-void cmax2_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cmax2_cc(cmulti *z, cmulti *x, cmulti *y);
 // z=min2(x,y)
-void cmin2_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cmin2_cc(cmulti *z, cmulti *x, cmulti *y);
 
 /*
  * y=y+f(x)
  */
 // y=y+abs(x)
-void radd_abs_c(rmulti *y, cmulti *x);
+void libis_radd_abs_c(rmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void radd_abs_z(rmulti *y, dcomplex x);
 #endif
 // y=y+abs(x)^2
-void radd_abs2_c(rmulti *y, cmulti *x);
+void libis_radd_abs2_c(rmulti *y, cmulti *x);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void radd_abs2_z(rmulti *y, dcomplex x);
 #endif
@@ -465,46 +465,46 @@ void radd_abs2_z(rmulti *y, dcomplex x);
  * z=z+f(x,y)
  */
 // z=z+x*y
-void cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y);
-void cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_cadd_mul_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cadd_mul_cr(cmulti *z, cmulti *x, rmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cadd_mul_rc(cmulti *z, rmulti *x, cmulti *y);
 #endif
-void cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cadd_mul_cz(cmulti *z, cmulti *x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cadd_mul_zc(cmulti *z, dcomplex x, cmulti *y);
 #endif
-void cadd_mul_cd(cmulti *z, cmulti *x, double y);
+void libis_cadd_mul_cd(cmulti *z, cmulti *x, double y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cadd_mul_dc(cmulti *z, double x, cmulti *y);
 void cadd_mul_rz(cmulti *z, rmulti *x, dcomplex y);
 void cadd_mul_zr(cmulti *z, dcomplex x, rmulti *y);
 #endif
 // z=z-x*y
-void csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws);  // n_rws>=1,n_cws>=2
-void csub_mul_cc(cmulti *z, cmulti *x, cmulti *y);
-void csub_mul_cr(cmulti *z, cmulti *x, rmulti *y);
+void libis_csub_mul_cc_ws(cmulti *z, cmulti *x, cmulti *y, int n_rws, rmulti **rws, int n_cws, cmulti **cws);  // n_rws>=1,n_cws>=2
+void libis_csub_mul_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_csub_mul_cr(cmulti *z, cmulti *x, rmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csub_mul_rc(cmulti *z, rmulti *x, cmulti *y);
 #endif
-void csub_mul_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_csub_mul_cz(cmulti *z, cmulti *x, dcomplex y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csub_mul_zc(cmulti *z, dcomplex x, cmulti *y);
 #endif
-void csub_mul_cd(cmulti *z, cmulti *x, double y);
+void libis_csub_mul_cd(cmulti *z, cmulti *x, double y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csub_mul_dc(cmulti *z, double x, cmulti *y);
 void csub_mul_rz(cmulti *z, rmulti *x, dcomplex y);
 void csub_mul_zr(cmulti *z, dcomplex x, rmulti *y);
 #endif
 // z=z+conj(x)*y
-void cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_cadd_dot_cc(cmulti *z, cmulti *x, cmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cadd_dot_cr(cmulti *z, cmulti *x, rmulti *y);
 void cadd_dot_rc(cmulti *z, rmulti *x, cmulti *y);
 #endif
-void cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y);
-void cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_cadd_dot_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_cadd_dot_zc(cmulti *z, dcomplex x, cmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void cadd_dot_cd(cmulti *z, cmulti *x, double y);
 void cadd_dot_dc(cmulti *z, double x, cmulti *y);
@@ -512,13 +512,13 @@ void cadd_dot_rz(cmulti *z, rmulti *x, dcomplex y);
 void cadd_dot_zr(cmulti *z, dcomplex x, rmulti *y);
 #endif
 // z=z-conj(x)*y
-void csub_dot_cc(cmulti *z, cmulti *x, cmulti *y);
+void libis_csub_dot_cc(cmulti *z, cmulti *x, cmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csub_dot_cr(cmulti *z, cmulti *x, rmulti *y);
 void csub_dot_rc(cmulti *z, rmulti *x, cmulti *y);
 #endif
-void csub_dot_cz(cmulti *z, cmulti *x, dcomplex y);
-void csub_dot_zc(cmulti *z, dcomplex x, cmulti *y);
+void libis_csub_dot_cz(cmulti *z, cmulti *x, dcomplex y);
+void libis_csub_dot_zc(cmulti *z, dcomplex x, cmulti *y);
 #ifdef LIBIS_DECLARE_UNIMPLEMENTED
 void csub_dot_cd(cmulti *z, cmulti *x, double y);
 void csub_dot_dc(cmulti *z, double x, cmulti *y);
@@ -529,92 +529,92 @@ void csub_dot_zr(cmulti *z, dcomplex x, rmulti *y);
 /*
  * x<=>y
  */
-void ccmp_set_real_imag(void);
-void ccmp_set_abs_arg(void);
-int ccmp_get_type(void);
+void libis_ccmp_set_real_imag(void);
+void libis_ccmp_set_abs_arg(void);
+int libis_ccmp_get_type(void);
 // x<=>y
-int cmp_cc(cmulti *x, cmulti *y);
-int cmp_cz(cmulti *x, dcomplex y);
-int cmp_zc(dcomplex x, cmulti *y);
-int cmp_cr(cmulti *x, rmulti *y);
-int cmp_rc(rmulti *x, cmulti *y);
-int cmp_cd(cmulti *x, double y);
-int cmp_dc(double x, cmulti *y);
-int cmp_rz(rmulti *x, dcomplex y);
-int cmp_zr(dcomplex x, rmulti *y);
+int libis_cmp_cc(cmulti *x, cmulti *y);
+int libis_cmp_cz(cmulti *x, dcomplex y);
+int libis_cmp_zc(dcomplex x, cmulti *y);
+int libis_cmp_cr(cmulti *x, rmulti *y);
+int libis_cmp_rc(rmulti *x, cmulti *y);
+int libis_cmp_cd(cmulti *x, double y);
+int libis_cmp_dc(double x, cmulti *y);
+int libis_cmp_rz(rmulti *x, dcomplex y);
+int libis_cmp_zr(dcomplex x, rmulti *y);
 // x==y
-int eq_cc(cmulti *x, cmulti *y);
-int eq_cz(cmulti *x, dcomplex y);
-int eq_zc(dcomplex x, cmulti *y);
-int eq_cr(cmulti *x, rmulti *y);
-int eq_rc(rmulti *x, cmulti *y);
-int eq_cd(cmulti *x, double y);
-int eq_dc(double x, cmulti *y);
-int eq_rz(rmulti *x, dcomplex y);
-int eq_zr(dcomplex x, rmulti *y);
+int libis_eq_cc(cmulti *x, cmulti *y);
+int libis_eq_cz(cmulti *x, dcomplex y);
+int libis_eq_zc(dcomplex x, cmulti *y);
+int libis_eq_cr(cmulti *x, rmulti *y);
+int libis_eq_rc(rmulti *x, cmulti *y);
+int libis_eq_cd(cmulti *x, double y);
+int libis_eq_dc(double x, cmulti *y);
+int libis_eq_rz(rmulti *x, dcomplex y);
+int libis_eq_zr(dcomplex x, rmulti *y);
 // x!=y
-int ne_cc(cmulti *x, cmulti *y);
-int ne_cz(cmulti *x, dcomplex y);
-int ne_zc(dcomplex x, cmulti *y);
-int ne_cr(cmulti *x, rmulti *y);
-int ne_rc(rmulti *x, cmulti *y);
-int ne_cd(cmulti *x, double y);
-int ne_dc(double x, cmulti *y);
-int ne_rz(rmulti *x, dcomplex y);
-int ne_zr(dcomplex x, rmulti *y);
+int libis_ne_cc(cmulti *x, cmulti *y);
+int libis_ne_cz(cmulti *x, dcomplex y);
+int libis_ne_zc(dcomplex x, cmulti *y);
+int libis_ne_cr(cmulti *x, rmulti *y);
+int libis_ne_rc(rmulti *x, cmulti *y);
+int libis_ne_cd(cmulti *x, double y);
+int libis_ne_dc(double x, cmulti *y);
+int libis_ne_rz(rmulti *x, dcomplex y);
+int libis_ne_zr(dcomplex x, rmulti *y);
 // x>y
-int gt_cc(cmulti *x, cmulti *y);
-int gt_rc(rmulti *x, cmulti *y);
-int gt_cr(cmulti *x, rmulti *y);
-int gt_zc(dcomplex x, cmulti *y);
-int gt_cz(cmulti *x, dcomplex y);
-int gt_dc(double x, cmulti *y);
-int gt_cd(cmulti *x, double y);
-int gt_rz(rmulti *x, dcomplex y);
-int gt_zr(dcomplex x, rmulti *y);
+int libis_gt_cc(cmulti *x, cmulti *y);
+int libis_gt_rc(rmulti *x, cmulti *y);
+int libis_gt_cr(cmulti *x, rmulti *y);
+int libis_gt_zc(dcomplex x, cmulti *y);
+int libis_gt_cz(cmulti *x, dcomplex y);
+int libis_gt_dc(double x, cmulti *y);
+int libis_gt_cd(cmulti *x, double y);
+int libis_gt_rz(rmulti *x, dcomplex y);
+int libis_gt_zr(dcomplex x, rmulti *y);
 // x>=y
-int ge_cc(cmulti *x, cmulti *y);
-int ge_rc(rmulti *x, cmulti *y);
-int ge_cr(cmulti *x, rmulti *y);
-int ge_zc(dcomplex x, cmulti *y);
-int ge_cz(cmulti *x, dcomplex y);
-int ge_dc(double x, cmulti *y);
-int ge_cd(cmulti *x, double y);
-int ge_rz(rmulti *x, dcomplex y);
-int ge_zr(dcomplex x, rmulti *y);
+int libis_ge_cc(cmulti *x, cmulti *y);
+int libis_ge_rc(rmulti *x, cmulti *y);
+int libis_ge_cr(cmulti *x, rmulti *y);
+int libis_ge_zc(dcomplex x, cmulti *y);
+int libis_ge_cz(cmulti *x, dcomplex y);
+int libis_ge_dc(double x, cmulti *y);
+int libis_ge_cd(cmulti *x, double y);
+int libis_ge_rz(rmulti *x, dcomplex y);
+int libis_ge_zr(dcomplex x, rmulti *y);
 // x<y
-int lt_cc(cmulti *x, cmulti *y);
-int lt_rc(rmulti *x, cmulti *y);
-int lt_cr(cmulti *x, rmulti *y);
-int lt_zc(dcomplex x, cmulti *y);
-int lt_cz(cmulti *x, dcomplex y);
-int lt_dc(double x, cmulti *y);
-int lt_cd(cmulti *x, double y);
-int lt_rz(rmulti *x, dcomplex y);
-int lt_zr(dcomplex x, rmulti *y);
+int libis_lt_cc(cmulti *x, cmulti *y);
+int libis_lt_rc(rmulti *x, cmulti *y);
+int libis_lt_cr(cmulti *x, rmulti *y);
+int libis_lt_zc(dcomplex x, cmulti *y);
+int libis_lt_cz(cmulti *x, dcomplex y);
+int libis_lt_dc(double x, cmulti *y);
+int libis_lt_cd(cmulti *x, double y);
+int libis_lt_rz(rmulti *x, dcomplex y);
+int libis_lt_zr(dcomplex x, rmulti *y);
 // x<=y
-int le_cc(cmulti *x, cmulti *y);
-int le_rc(rmulti *x, cmulti *y);
-int le_cr(cmulti *x, rmulti *y);
-int le_zc(dcomplex x, cmulti *y);
-int le_cz(cmulti *x, dcomplex y);
-int le_dc(double x, cmulti *y);
-int le_cd(cmulti *x, double y);
-int le_rz(rmulti *x, dcomplex y);
-int le_zr(dcomplex x, rmulti *y);
+int libis_le_cc(cmulti *x, cmulti *y);
+int libis_le_rc(rmulti *x, cmulti *y);
+int libis_le_cr(cmulti *x, rmulti *y);
+int libis_le_zc(dcomplex x, cmulti *y);
+int libis_le_cz(cmulti *x, dcomplex y);
+int libis_le_dc(double x, cmulti *y);
+int libis_le_cd(cmulti *x, double y);
+int libis_le_rz(rmulti *x, dcomplex y);
+int libis_le_zr(dcomplex x, rmulti *y);
 // others
-int cmp_abs_cc(cmulti *x, cmulti *y); // abs(x)<=>abs(y)
-int eq_abs_cc(cmulti *x, cmulti *y);  // abs(x)==abs(y)
-int gt_abs_cc(cmulti *x, cmulti *y);  // abs(x)>abs(y)
-int ge_abs_cc(cmulti *x, cmulti *y);  // abs(x)>=abs(y)
-int lt_abs_cc(cmulti *x, cmulti *y);  // abs(x)<abs(y)
-int le_abs_cc(cmulti *x, cmulti *y);  // abs(x)<=abs(y)
-int ceq_cc(cmulti *x, cmulti *y);     // x.r==y.r && x.i==y.i
-int cgt_cc(cmulti *x, cmulti *y);     // x.r> y.r && x.i> y.i
-int cge_cc(cmulti *x, cmulti *y);     // x.r>=y.r && x.i>=y.i
-int clt_cc(cmulti *x, cmulti *y);     // x.r< y.r && x.i< y.i
-int cle_cc(cmulti *x, cmulti *y);     // x.r<=y.r && x.i<=y.i
+int libis_cmp_abs_cc(cmulti *x, cmulti *y); // abs(x)<=>abs(y)
+int libis_eq_abs_cc(cmulti *x, cmulti *y);  // abs(x)==abs(y)
+int libis_gt_abs_cc(cmulti *x, cmulti *y);  // abs(x)>abs(y)
+int libis_ge_abs_cc(cmulti *x, cmulti *y);  // abs(x)>=abs(y)
+int libis_lt_abs_cc(cmulti *x, cmulti *y);  // abs(x)<abs(y)
+int libis_le_abs_cc(cmulti *x, cmulti *y);  // abs(x)<=abs(y)
+int libis_ceq_cc(cmulti *x, cmulti *y);     // x.r==y.r && x.i==y.i
+int libis_cgt_cc(cmulti *x, cmulti *y);     // x.r> y.r && x.i> y.i
+int libis_cge_cc(cmulti *x, cmulti *y);     // x.r>=y.r && x.i>=y.i
+int libis_clt_cc(cmulti *x, cmulti *y);     // x.r< y.r && x.i< y.i
+int libis_cle_cc(cmulti *x, cmulti *y);     // x.r<=y.r && x.i<=y.i
 
-void cconj_clone(cmulti *y, cmulti *x);
+void libis_cconj_c_clone(cmulti *y, cmulti *x);
 #endif
 

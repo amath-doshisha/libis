@@ -32,9 +32,9 @@ void multi_horzcat(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   y=multi_allocate(type,m,n,l);
   // concat
   for(i=0, n=0; i<num; i++){
-         if(_T(y)=='r' && _T(x[i])=='r'){ rmat3_copy      (_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_R(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_R(x[i]),_LD1(x[i]),_LD2(x[i])); }
-    else if(_T(y)=='c' && _T(x[i])=='r'){ cmat3_copy_rmat3(_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_C(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_R(x[i]),_LD1(x[i]),_LD2(x[i])); }
-    else if(_T(y)=='c' && _T(x[i])=='c'){ cmat3_copy      (_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_C(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_C(x[i]),_LD1(x[i]),_LD2(x[i])); }
+         if(_T(y)=='r' && _T(x[i])=='r'){ libis_rmat3_copy      (_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_R(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_R(x[i]),_LD1(x[i]),_LD2(x[i])); }
+    else if(_T(y)=='c' && _T(x[i])=='r'){ libis_cmat3_copy_rmat3(_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_C(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_R(x[i]),_LD1(x[i]),_LD2(x[i])); }
+    else if(_T(y)=='c' && _T(x[i])=='c'){ libis_cmat3_copy      (_M(x[i]),_N(x[i]),_L(x[i]),&MAT3(_C(y),0,n,0,_LD1(x[i]),_LD2(x[i])),_LD1(y),_LD2(y),_C(x[i]),_LD1(x[i]),_LD2(x[i])); }
     else{ MATLAB_ERROR("multi_horzcat: Unkown type"); }
     n=n+_N(x[i]);    
   }

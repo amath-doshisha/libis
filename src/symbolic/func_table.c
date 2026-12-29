@@ -1,12 +1,13 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include <limits.h>
 #include<stdio.h>
 #include<stdlib.h>
 #include"is_macros.h"
 #include"is_func.h"
 #include"GeneralHashFunctions.h"
 
-#define FR(f) func_retain(f)
+#define FR(f) libis_func_retain(f)
 
 #define TABLE_SIZE_LIST_NUM 12
 int __func_table_size[]={ 97,241,397,499,743,997,1499,1999,3989,4999,7499,9973 };
@@ -20,199 +21,198 @@ static char *__func_table="@T";
  @brief Test for table.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `func_is(f,__func_table)`.
  @code{.c}
- int result = func_is_table(f);
+ int result = libis_func_is_table(f);
  @endcode
  @see func_table.c
  @else
  @brief 記号表かどうかを判定。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `func_is(f,__func_table)`。
  @code{.c}
- int result = func_is_table(f);
+ int result = libis_func_is_table(f);
  @endcode
  @see func_table.c
  @endif
  */
-int func_is_table(func_t *f)
+int libis_func_is_table(func_t *f)
 {
-  return func_is(f,__func_table);
+  return libis_func_is(f,__func_table);
 }
 
 /////////////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: table find.
+ @brief Borrow the entry named by name, or return NULL if absent.
  @param[in] f Expression node f.
  @param[in] name Lookup or registration name.
  @return Borrowed node. Retain it before releasing its owner.
- @details Invalid arguments enter the expression error handler. Return expressions include `func_aget(f,i)`, `NULL`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_t * result = func_table_find(f, name);
+ func_t * result = libis_func_table_find(f, name);
  @endcode
- @see func_is_table(), func_table_key_index(), func_asize()
+ @see libis_func_is_table(), libis_func_table_key_index(), libis_func_asize()
  @else
- @brief 数式処理の記号表・検索。
+ @brief name に対応する項目を借用する。見つからない場合は NULL を返す。
  @param[in] f 式ノード f。
  @param[in] name 検索名または登録名。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `func_aget(f,i)`, `NULL`。
+ @return 借用ノード。所有元を解放した後も使う場合は事前に libis_func_retain() する。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_t * result = func_table_find(f, name);
+ func_t * result = libis_func_table_find(f, name);
  @endcode
- @see func_is_table(), func_table_key_index(), func_asize()
+ @see libis_func_is_table(), libis_func_table_key_index(), libis_func_asize()
  @endif
  */
-func_t *func_table_find(func_t *f, char *name)
+func_t *libis_func_table_find(func_t *f, char *name)
 {
   int i;
-  if(f==NULL || !func_is_table(f)){ FUNC_ERROR_ARG1("func_table_find",f); }
-  i=func_table_key_index(f,name);
-  if(i>=0 && i<func_asize(f)){ return func_aget(f,i); }
+  if(f==NULL || !libis_func_is_table(f)){ FUNC_ERROR_ARG1("libis_func_table_find",f); }
+  i=libis_func_table_key_index(f,name);
+  if(i>=0 && i<libis_func_asize(f)){ return libis_func_aget(f,i); }
   return NULL;
 }
 
 /**
  @if en
- @brief Symbolic expressions: table set.
+ @brief Store g under its own key, replacing any entry with that key.
  @param[in,out] f Expression to update.
- @param[in] g Expression node g.
+ @param[in] g Transfer an owned reference to a named built-in operator or definition. Retain a separate reference before reuse.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_table_set(f, g);
+ libis_func_table_set(f, g);
  @endcode
- @see func_is_table(), func_key_name(), func_table_key_index(), func_asize(), func_table_grow()
+ @see libis_func_is_table(), libis_func_key_name(), libis_func_table_key_index(), libis_func_asize(), libis_func_table_grow()
  @else
- @brief 数式処理の記号表・設定。
+ @brief g のキーで項目を登録し、同じキーの項目があれば置き換える。
  @param[in,out] f 更新対象の式。
- @param[in] g 式ノード g。
+ @param[in] g 名前を持つ組み込み演算子または定義の参照を一つ渡す。再利用する場合は別に参照を保持する。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_table_set(f, g);
+ libis_func_table_set(f, g);
  @endcode
- @see func_is_table(), func_key_name(), func_table_key_index(), func_asize(), func_table_grow()
+ @see libis_func_is_table(), libis_func_key_name(), libis_func_table_key_index(), libis_func_asize(), libis_func_table_grow()
  @endif
  */
-void func_table_set(func_t *f, func_t *g)
+void libis_func_table_set(func_t *f, func_t *g)
 {
   int i;
-  if(f==NULL || !func_is_table(f) || func_key_name(g)==NULL){ FUNC_ERROR_ARG2("func_table_set",f,g); }
-  i=func_table_key_index(f,func_key_name(g));
-  if(i<0 || i>=func_asize(f)){
-    func_table_grow(f);
-    i=func_table_key_index(f,func_key_name(g));
+  if(f==NULL || !libis_func_is_table(f) || libis_func_key_name(g)==NULL){ FUNC_ERROR_ARG2("libis_func_table_set",f,g); }
+  i=libis_func_table_key_index(f,libis_func_key_name(g));
+  if(i<0 || i>=libis_func_asize(f)){
+    libis_func_table_grow(f);
+    i=libis_func_table_key_index(f,libis_func_key_name(g));
   }
-  func_aset(f,i,g);
+  libis_func_aset(f,i,g);
 }
 
 /////////////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: table grow.
+ @brief Enlarge the table and reinsert its entries.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_table_grow(f);
+ libis_func_table_grow(f);
  @endcode
- @see func_is_table(), func_table_bigger(), func_asize(), func_aget(), func_key_name()
+ @see libis_func_is_table(), libis_func_table_new_bigger(), libis_func_asize(), libis_func_aget(), libis_func_key_name()
  @else
- @brief 数式処理の記号表・拡張。
+ @brief 記号表を拡張し、各項目を再配置する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_table_grow(f);
+ libis_func_table_grow(f);
  @endcode
- @see func_is_table(), func_table_bigger(), func_asize(), func_aget(), func_key_name()
+ @see libis_func_is_table(), libis_func_table_new_bigger(), libis_func_asize(), libis_func_aget(), libis_func_key_name()
  @endif
  */
-void func_table_grow(func_t *f)
+void libis_func_table_grow(func_t *f)
 {
   int i,k;
   func_t *g=NULL;
-  if(f==NULL || !func_is_table(f)){ FUNC_ERROR_ARG1("func_table_grow",f); }
-  g=func_table_bigger(f);
-  for(i=0; i<func_asize(f); i++){
-    if(func_aget(f,i)!=NULL && func_key_name(func_aget(f,i))!=NULL){
-      k=func_table_key_index(g,func_key_name(func_aget(f,i)));
-      if(k<0 || k>=func_asize(g)){ FUNC_ERROR_ARG1("func_table_grow",f); }
-      func_aset(g,k,FR(func_aget(f,i)));
+  if(f==NULL || !libis_func_is_table(f)){ FUNC_ERROR_ARG1("libis_func_table_grow",f); }
+  g=libis_func_table_new_bigger(f);
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_aget(f,i)!=NULL && libis_func_key_name(libis_func_aget(f,i))!=NULL){
+      k=libis_func_table_key_index(g,libis_func_key_name(libis_func_aget(f,i)));
+      if(k<0 || k>=libis_func_asize(g)){ FUNC_ERROR_ARG1("libis_func_table_grow",f); }
+      libis_func_aset(g,k,FR(libis_func_aget(f,i)));
     }
   }
-  func_a_swap(f,g);
-  g=func_del(g);
+  libis_func_a_swap(f,g);
+  g=libis_func_del(g);
 }
 
 /**
  @if en
- @brief Symbolic expressions: table bigger size.
+ @brief Return the next table capacity, using twice the size minus one beyond the preset sizes.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `__func_table_size[i]`, `2*(func_asize(f))-1`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_table_bigger_size(f);
+ int result = libis_func_table_bigger_size(f);
  @endcode
- @see func_is_table(), func_asize()
+ @see libis_func_is_table(), libis_func_asize()
  @else
- @brief 数式処理の記号表・拡大後・要素数。
+ @brief 次の記号表の容量を返す。用意された容量を超える場合は現在の容量の 2 倍から 1 を引く。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `__func_table_size[i]`, `2*(func_asize(f))-1`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_table_bigger_size(f);
+ int result = libis_func_table_bigger_size(f);
  @endcode
- @see func_is_table(), func_asize()
+ @see libis_func_is_table(), libis_func_asize()
  @endif
  */
-int func_table_bigger_size(func_t *f)
+int libis_func_table_bigger_size(func_t *f)
 {
   int i;
-  if(!func_is_table(f)){ FUNC_ERROR_ARG1("func_table_bigger_size",f); }
+  if(!libis_func_is_table(f)){ FUNC_ERROR_ARG1("libis_func_table_bigger_size",f); }
   for(i=0; i<TABLE_SIZE_LIST_NUM; i++){
-    if(func_asize(f)<__func_table_size[i]){ return __func_table_size[i]; }
+    if(libis_func_asize(f)<__func_table_size[i]){ return __func_table_size[i]; }
   }
-  return 2*(func_asize(f))-1;
+  if(libis_func_asize(f)>INT_MAX/2) LIBIS_FAIL();
+  return 2*libis_func_asize(f)-1;
 }
 
 /////////////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: table key index.
+ @brief Find the key or an empty slot by linear probing, returning -1 if neither is available.
  @param[in] f Expression node f.
  @param[in] name Lookup or registration name.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `i`, `-1`.
+ @return Zero-based index of the key or an available slot, or −1 when the table is full and the key is absent.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_table_key_index(f, name);
+ int result = libis_func_table_key_index(f, name);
  @endcode
- @see func_is_table(), func_asize(), PJWHash(), char_eq(), func_key_name()
+ @see libis_func_is_table(), libis_func_asize(), libis_pjw_hash(), libis_char_eq(), libis_func_key_name()
  @else
- @brief 数式処理の記号表・キー・添字。
+ @brief 線形探索でキーまたは空き位置の添字を返す。どちらもなければ -1。
  @param[in] f 式ノード f。
  @param[in] name 検索名または登録名。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `i`, `-1`。
+ @return キーまたは空き位置の 0 始まりの添字。満杯でキーもなければ −1。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_table_key_index(f, name);
+ int result = libis_func_table_key_index(f, name);
  @endcode
- @see func_is_table(), func_asize(), PJWHash(), char_eq(), func_key_name()
+ @see libis_func_is_table(), libis_func_asize(), libis_pjw_hash(), libis_char_eq(), libis_func_key_name()
  @endif
  */
-int func_table_key_index(func_t *f, char *name)
+int libis_func_table_key_index(func_t *f, char *name)
 {
   int i,k,n;
-  if(f==NULL || !func_is_table(f) || func_asize(f)<=0 || name==NULL){ FUNC_ERROR_ARG1("func_table_key_index",f); }
-  n=PJWHash(name);
-  i=(n % func_asize(f));
-  if(f->a[i]==NULL || char_eq(func_key_name(f->a[i]),name)){ return i; }
+  if(f==NULL || !libis_func_is_table(f) || libis_func_asize(f)<=0 || name==NULL){ FUNC_ERROR_ARG1("libis_func_table_key_index",f); }
+  n=libis_pjw_hash(name);
+  i=(n % libis_func_asize(f));
+  if(f->a[i]==NULL || libis_char_eq(libis_func_key_name(f->a[i]),name)){ return i; }
   k=i;
   do{
-    if(++i>=func_asize(f)){ i=0; }
-    if(f->a[i]==NULL || char_eq(func_key_name(f->a[i]),name)){ return i; }
+    if(++i>=libis_func_asize(f)){ i=0; }
+    if(f->a[i]==NULL || libis_char_eq(libis_func_key_name(f->a[i]),name)){ return i; }
   }while(k!=i);
   return -1;
 }
@@ -221,30 +221,28 @@ int func_table_key_index(func_t *f, char *name)
 
 /**
  @if en
- @brief Symbolic expressions: key name.
+ @brief Borrow the key name associated with an entry.
  @param[in] f Expression node f.
- @return Borrowed char *. Do not free separately.
- @details Return expressions include `NULL`, `func_builtin_name(f)`, `func_def_name(f)`.
+ @return Borrowed name of a built-in operator or definition, or NULL if unavailable.
  @code{.c}
- char * result = func_key_name(f);
+ char * result = libis_func_key_name(f);
  @endcode
- @see func_is_builtin(), func_is_def()
+ @see libis_func_is_builtin(), libis_func_is_def()
  @else
- @brief 数式処理のキー・名前。
+ @brief 項目のキー名を借用する。
  @param[in] f 式ノード f。
- @return 借用する char *。単独では解放しない。
- @details 戻り式の例は `NULL`, `func_builtin_name(f)`, `func_def_name(f)`。
+ @return 組み込み演算子または定義の名前を借用する。取得できなければ NULL。
  @code{.c}
- char * result = func_key_name(f);
+ char * result = libis_func_key_name(f);
  @endcode
- @see func_is_builtin(), func_is_def()
+ @see libis_func_is_builtin(), libis_func_is_def()
  @endif
  */
-char *func_key_name(func_t *f)
+char *libis_func_key_name(func_t *f)
 {
   if     (f==NULL)           { return NULL; }
-  else if(func_is_builtin(f)){ return func_builtin_name(f); }
-  else if(func_is_def(f))    { return func_def_name(f); }
+  else if(libis_func_is_builtin(f)){ return libis_func_builtin_name(f); }
+  else if(libis_func_is_def(f))    { return libis_func_def_name(f); }
   else                       { return NULL; }
 }
 
@@ -252,57 +250,53 @@ char *func_key_name(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: table.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @brief Create an empty symbol table.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_table();
+ func_t * result = libis_func_table();
  @endcode
- @see func_new(), func_a_resize()
+ @see libis_func_new(), libis_func_a_resize()
  @else
- @brief 数式処理の記号表。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @brief 空の記号表を作る。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_table();
+ func_t * result = libis_func_table();
  @endcode
- @see func_new(), func_a_resize()
+ @see libis_func_new(), libis_func_a_resize()
  @endif
  */
-func_t *func_table(void)
+func_t *libis_func_table(void)
 {
   func_t *f=NULL;
-  f=func_new(__func_table);
-  func_a_resize(f,__func_table_size[0]);
+  f=libis_func_new(__func_table);
+  libis_func_a_resize(f,__func_table_size[0]);
   return f;
 }
 
 /**
  @if en
- @brief Symbolic expressions: table bigger.
+ @brief Create a larger empty table without copying entries from g.
  @param[in] g Expression node g.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_table_bigger(g);
+ func_t * result = libis_func_table_new_bigger(g);
  @endcode
- @see func_new(), func_a_resize(), func_table_bigger_size()
+ @see libis_func_new(), libis_func_a_resize(), libis_func_table_bigger_size()
  @else
- @brief 数式処理の記号表・拡大後。
+ @brief g より大きい空の表を作る。項目はコピーしない。
  @param[in] g 式ノード g。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_table_bigger(g);
+ func_t * result = libis_func_table_new_bigger(g);
  @endcode
- @see func_new(), func_a_resize(), func_table_bigger_size()
+ @see libis_func_new(), libis_func_a_resize(), libis_func_table_bigger_size()
  @endif
  */
-func_t *func_table_bigger(func_t *g)
+func_t *libis_func_table_new_bigger(func_t *g)
 {
   func_t *f=NULL;
-  f=func_new(__func_table);
-  func_a_resize(f,func_table_bigger_size(g));
+  f=libis_func_new(__func_table);
+  libis_func_a_resize(f,libis_func_table_bigger_size(g));
   return f;
 }
 
@@ -311,34 +305,34 @@ func_t *func_table_bigger(func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: print table.
+ @brief Print the entries of a symbol table.
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_print_table(f);
+ libis_func_print_table(f);
  @endcode
- @see func_asize(), func_aget(), func_print()
+ @see libis_func_asize(), libis_func_aget(), libis_func_print()
  @else
- @brief 数式処理の表示・記号表。
+ @brief 記号表の項目を表示する。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_print_table(f);
+ libis_func_print_table(f);
  @endcode
- @see func_asize(), func_aget(), func_print()
+ @see libis_func_asize(), libis_func_aget(), libis_func_print()
  @endif
  */
-void func_print_table(func_t *f)
+void libis_func_print_table(func_t *f)
 {
   int i;
   printf("{\n");
-  for(i=0; i<func_asize(f); i++){
-    if(func_aget(f,i)!=NULL){      
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_aget(f,i)!=NULL){
       printf("[%d] ",i);
-      //      if(func_key_name(func_aget(f,i))==NULL){ printf("NULL"); }
-      //      else{ printf("%s",func_key_name(func_aget(f,i))); }
+      //      if(libis_func_key_name(libis_func_aget(f,i))==NULL){ printf("NULL"); }
+      //      else{ printf("%s",libis_func_key_name(libis_func_aget(f,i))); }
       //      printf(" => ");
-      func_print(func_aget(f,i));
+      libis_func_print(libis_func_aget(f,i));
       printf("\n");
     }
   }
@@ -350,28 +344,28 @@ void func_print_table(func_t *f)
 /**
  @if en
  @brief Build the operator descriptor for table.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Registered fields: `order = FUNC_ORDER_TABLE`, `amax = FUNC_NOLIMIT`, `print = func_print_table`. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Registered fields: `order = FUNC_ORDER_TABLE`, `amax = FUNC_NOLIMIT`, `print = libis_func_print_table`.
  @code{.c}
- func_t * result = func_op_table_new();
+ func_t * result = libis_func_op_table_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @else
  @brief table の演算子情報を生成。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 登録する属性は `order = FUNC_ORDER_TABLE`, `amax = FUNC_NOLIMIT`, `print = func_print_table`。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 登録する属性は `order = FUNC_ORDER_TABLE`, `amax = FUNC_NOLIMIT`, `print = libis_func_print_table`。
  @code{.c}
- func_t * result = func_op_table_new();
+ func_t * result = libis_func_op_table_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @endif
  */
-func_t *func_op_table_new(void)
+func_t *libis_func_op_table_new(void)
 {
-  func_t *f=func_builtin_new(__func_table);
-  func_builtin_p(f)->order=FUNC_ORDER_TABLE;
-  func_builtin_p(f)->amax=FUNC_NOLIMIT;
-  func_builtin_p(f)->print=func_print_table;
+  func_t *f=libis_func_builtin_new(__func_table);
+  libis_func_builtin_p(f)->order=FUNC_ORDER_TABLE;
+  libis_func_builtin_p(f)->amax=FUNC_NOLIMIT;
+  libis_func_builtin_p(f)->print=libis_func_print_table;
   return f;
 }
 

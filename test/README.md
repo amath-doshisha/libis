@@ -25,7 +25,7 @@ The `matlab_setup_mock` test exercises recovery without starting MATLAB. On Wind
 |---|---|---|
 |unit/|unit|mt19937_sequence with single and array seeds and core arithmetic|
 |numerical/|numerical|MPFR references, intervals and numerical residuals|
-|regression/|regression, diagnostic|Baseline output and diagnostics|
+|regression/|regression, diagnostic, numerical|18 C regression tests. test_strings also checks each split field and the position of the NULL terminator.|
 |integration/|integration, api, cli|Application linkage and command-line behavior|
 |api/|api, integration, package, standalone|[API compatibility](../docs/guides/api.md) and public headers|
 |package/|package, integration|Notices, dependencies, installation and packaging|
@@ -84,7 +84,7 @@ Run `python3 -B test/docs/check.py` with Python 3 to check links, AI guide refer
 
 docs_ai_example builds the guide program after installed_package with Python 3.
 
-With Doxygen and make available at configuration, run `ctest --test-dir build/tests -L docs --output-on-failure` or `make docs`.
+With Doxygen and make available at configuration, run `ctest --test-dir build/tests -L docs --output-on-failure` to validate both editions, the language selector and both symbol lists. Run `make docs` to generate local HTML.
 
 Generation logs the Doxygen version before processing input. Version 1.18.0 can crash in the comment scanner (SIGBUS) and is rejected even if a previous run succeeded. Use a fixed build such as [upstream revision 26e90877](https://github.com/doxygen/doxygen/commit/26e908779f448574c6b8918aff21a40565a89a57), a development snapshot reporting 1.19.0. The version string alone does not identify the snapshot.
 
@@ -113,7 +113,7 @@ Match OS, architecture and compiler. In a fresh directory run `python /path/to/l
 - interval_operations.c checks real and complex midpoint comparisons, mixed endpoints, modes, binary exponents, integer conversion and scaling.
 - complex_qr.c tests eigenvalues and multiplicities, Schur form, Frobenius norm, preserved input and column padding at 53, 128 and 256 bits.
 - interval_bounds.c compares directed rounding with 1/3 and checks zero endpoints in division, singleton integer powers and unsupported non-singleton exponents. See Moore, Kearfott and Cloud, *Introduction to Interval Analysis*.
-- lu.c and eigenpairs.c use infinity norms for backward errors and normalized residuals. For repeated eigenvalues compare projectors after deig_sort. dhpeig returns k converged real pairs. For diag(2,2,5) and diag(5,2,2) allow 0 ≤ k ≤ 3 and check nonzero vectors and residuals for only the first k pairs. See Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed.
+- lu.c and eigenpairs.c use infinity norms for backward errors and normalized residuals. For repeated eigenvalues compare projectors after libis_deig_sort. libis_dhpeig returns k converged real pairs. For diag(2,2,5) and diag(5,2,2) allow 0 ≤ k ≤ 3 and check nonzero vectors and residuals for only the first k pairs. See Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed.
 - newton.py recomputes trigonometric and polynomial residuals. Expect proof failure for the former and success for the latter even if both residuals are small.
 
 ## MATLAB gateway layout

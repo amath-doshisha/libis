@@ -8,7 +8,7 @@ int multi_s_isreal(multi *x)
   for(k=0; k<_L(x); k++){
     for(j=0; j<_N(x); j++){
       for(i=0; i<_M(x); i++){
-	if(str_has_any_char(MAT3(_S(x),i,j,k,_LD1(x),_LD2(x)),"iIjJ")){ ret=0; };
+	if(libis_str_has_any_char(MAT3(_S(x),i,j,k,_LD1(x),_LD2(x)),"iIjJ")){ ret=0; };
       }
     }
   }
@@ -29,8 +29,8 @@ void multi_set_s(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   if(multi_s_isreal(x)){ y=multi_allocate('r',_M(x),_N(x),_L(x)); }
   else                 { y=multi_allocate('c',_M(x),_N(x),_L(x)); }
   // set_s
-       if(_T(y)=='r'){ rmat3_set_s(_M(y),_N(y),_L(y),_R(y),_LD1(y),_LD2(y),_S(x),_LD1(x),_LD2(x)); }
-  else if(_T(y)=='c'){ cmat3_set_s(_M(y),_N(y),_L(y),_C(y),_LD1(y),_LD2(y),_S(x),_LD1(x),_LD2(x)); }
+       if(_T(y)=='r'){ libis_rmat3_set_s(_M(y),_N(y),_L(y),_R(y),_LD1(y),_LD2(y),_S(x),_LD1(x),_LD2(x)); }
+  else if(_T(y)=='c'){ libis_cmat3_set_s(_M(y),_N(y),_L(y),_C(y),_LD1(y),_LD2(y),_S(x),_LD1(x),_LD2(x)); }
   else               { MATLAB_ERROR("multi_set_s: Unkown type"); }
   // done
   plhs[0]=mxCreateStructMulti(y);

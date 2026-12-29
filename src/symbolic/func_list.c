@@ -10,8 +10,8 @@
 #include"is_rmulti.h"
 #include"is_cmulti.h"
 
-#define FR(F)      func_retain(F)
-#define FGET_SP(f) (func_get_split_part(f))
+#define FR(F)      libis_func_retain(F)
+#define FGET_SP(f) (libis_func_get_split_part(f))
 #define FGET_NB(f) (func_evalf_part(f))
 
 
@@ -27,64 +27,65 @@
  @if en
  @brief Parse list syntax.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_list_script(f);
+ func_t * result = libis_func_list_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), strings_split_mask()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_strings_split_mask()
  @else
  @brief リストの構文を解析。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_list_script(f);
+ func_t * result = libis_func_list_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), strings_split_mask()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_strings_split_mask()
  @endif
  */
-func_t *func_list_script(func_t *f)
+func_t *libis_func_list_script(func_t *f)
 {
   int i,j;
   strings *a=NULL,*b=NULL;
   func_t *g=NULL;
-  if(func_is_strings(f) && func_strings_size(f)==1){
-    if(str_match(func_strings_at(f,0),"^{%m+}$",BLK0,BLK1)){
-      a=strings_split_mask(func_strings_at(f,0),BLK0,BLK1,SPC);
-      if(strings_size(a)==1){
-	b=strings_split(strings_at(a,0),",",BLK0,BLK1,SPC);
-	g=func_list(strings_size(b));
-	for(i=0; i<func_asize(g); i++){
-	  func_aset(g,i,func_script(strings_at(b,i)));
+  if(libis_func_is_strings(f) && libis_func_strings_size(f)==1){
+    if(libis_str_match(libis_func_strings_at(f,0),"^{%m+}$",BLK0,BLK1)){
+      a=libis_strings_split_mask(libis_func_strings_at(f,0),BLK0,BLK1,SPC);
+      if(libis_strings_size(a)==1){
+	b=libis_strings_split(libis_strings_at(a,0),",",BLK0,BLK1,SPC);
+	g=libis_func_list(libis_strings_size(b));
+	for(i=0; i<libis_func_asize(g); i++){
+	  libis_func_aset(g,i,libis_func_script(libis_strings_at(b,i)));
 	}
       }
-    }else if(str_match(func_strings_at(f,0),"^[%m+]$",BLK0,BLK1)){
-      a=strings_split_mask(func_strings_at(f,0),N0,N1,SPC);
-      if(strings_size(a)==1){
-	strings_item_replace(a,0,strings_split(strings_at(a,0),";",N0,N1,SPC));
-	if(strings_size(a)==1){
-	  b=strings_split(strings_at(a,0),", ",NULL,NULL,SPC);
-	  g=func_list(strings_size(b));
-	  for(i=0; i<func_asize(g); i++){
-	    func_aset(g,i,func_script(strings_at(b,i)));
+    }else if(libis_str_match(libis_func_strings_at(f,0),"^[%m+]$",BLK0,BLK1)){
+      a=libis_strings_split_mask(libis_func_strings_at(f,0),N0,N1,SPC);
+      if(libis_strings_size(a)==1){
+	libis_strings_item_replace(a,0,libis_strings_split(libis_strings_at(a,0),";",N0,N1,SPC));
+	if(libis_strings_size(a)==1){
+	  b=libis_strings_split(libis_strings_at(a,0),", ",BLK0,BLK1,SPC);
+	  g=libis_func_list(libis_strings_size(b));
+	  for(i=0; i<libis_func_asize(g); i++){
+	    libis_func_aset(g,i,libis_func_script(libis_strings_at(b,i)));
 	  }
-	}else if(strings_size(a)>1){
-	  g=func_list(strings_size(a));
-	  for(i=0; i<strings_size(a); i++){
-	    b=strings_split(strings_at(a,i),", ",NULL,NULL,SPC);
-	    func_aset(g,i,func_list(strings_size(b)));	    
-	    for(j=0; j<strings_size(b); j++){
-	      func_aset(func_aget(g,i),j,func_script(strings_at(b,j)));
+	}else if(libis_strings_size(a)>1){
+	  g=libis_func_list(libis_strings_size(a));
+	  for(i=0; i<libis_strings_size(a); i++){
+	    b=libis_strings_del(b);
+            b=libis_strings_split(libis_strings_at(a,i),", ",BLK0,BLK1,SPC);
+	    libis_func_aset(g,i,libis_func_list(libis_strings_size(b)));
+	    for(j=0; j<libis_strings_size(b); j++){
+	      libis_func_aset(libis_func_aget(g,i),j,libis_func_script(libis_strings_at(b,j)));
 	    }
 	  }
 	}
       }
     }
   }
-  if(g==NULL){ g=f; }else{ f=func_del(f); }
-  a=strings_del(a);
-  b=strings_del(b);
+  if(g==NULL){ g=f; }else{ f=libis_func_del(f); }
+  a=libis_strings_del(a);
+  b=libis_strings_del(b);
   return g;
 }
 
@@ -97,26 +98,26 @@ func_t *func_list_script(func_t *f)
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_list_print(f);
+ libis_func_list_print(f);
  @endcode
- @see func_asize(), func_print(), func_aget()
+ @see libis_func_asize(), libis_func_print(), libis_func_aget()
  @else
  @brief リストを表示。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_list_print(f);
+ libis_func_list_print(f);
  @endcode
- @see func_asize(), func_print(), func_aget()
+ @see libis_func_asize(), libis_func_print(), libis_func_aget()
  @endif
  */
-void func_list_print(func_t *f)
+void libis_func_list_print(func_t *f)
 {
   int i;
   printf("{");
-  for(i=0; i<func_asize(f); i++){
-    func_print(func_aget(f,i));
-    if(i<(func_asize(f))-1) printf(", ");
+  for(i=0; i<libis_func_asize(f); i++){
+    libis_func_print(libis_func_aget(f,i));
+    if(i<(libis_func_asize(f))-1) printf(", ");
   }
   printf("}");
 }
@@ -125,32 +126,30 @@ void func_list_print(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: var1 list.
- @param[in] n Integer count, index or exponent for this operation.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @brief List variables numbered 0 through n−1 with exponent one.
+ @param[in] n Number of elements in the list.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_var1_list(n);
+ func_t * result = libis_func_var1_list(n);
  @endcode
- @see func_list(), func_aset(), func_var1()
+ @see libis_func_list(), libis_func_aset(), libis_func_var1()
  @else
- @brief 数式処理の単一変数・リスト。
- @param[in] n 処理対象の個数、添字または指数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @brief 番号 0 から n−1 の変数を指数 1 で並べたリストを作る。
+ @param[in] n リストの要素数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_var1_list(n);
+ func_t * result = libis_func_var1_list(n);
  @endcode
- @see func_list(), func_aset(), func_var1()
+ @see libis_func_list(), libis_func_aset(), libis_func_var1()
  @endif
  */
-func_t *func_var1_list(int n)
+func_t *libis_func_var1_list(int n)
 {
   int i=0;
   func_t *f=NULL;
-  f=func_list(n);
+  f=libis_func_list(n);
   for(i=0; i<n; i++){
-    func_aset(f,i,func_var1(i,1));
+    libis_func_aset(f,i,libis_func_var1(i,1));
   }
   return f;
 }
@@ -159,41 +158,41 @@ func_t *func_var1_list(int n)
 
 /**
  @if en
- @brief Symbolic expressions: list real array size.
+ @brief Return the common entry width. Scalars have width one. Return zero for an empty list or inconsistent widths.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `0`, `c`.
+ @return Common width of compatible real scalars, vectors and nested rows. Zero for incompatible entries.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_list_real_array_size(f);
+ int result = libis_func_list_real_array_size(f);
  @endcode
- @see func_is_list(), func_asize(), func_aget(), func_in_real(), func_is_rvec()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_aget(), libis_func_in_real(), libis_func_is_rvec()
  @else
- @brief 数式処理のリスト・多倍長実数・array・要素数。
+ @brief 各要素の共通の幅を返す。スカラーは幅 1。空または幅が不一致なら 0。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `0`, `c`。
+ @return 対応する実スカラー、ベクトル、入れ子の行の共通の幅。互換性がない場合は 0。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_list_real_array_size(f);
+ int result = libis_func_list_real_array_size(f);
  @endcode
- @see func_is_list(), func_asize(), func_aget(), func_in_real(), func_is_rvec()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_aget(), libis_func_in_real(), libis_func_is_rvec()
  @endif
  */
-int func_list_real_array_size(func_t *f)
+int libis_func_list_real_array_size(func_t *f)
 {
   int i,c;
   func_t *g=NULL;
-  if(f==NULL || !func_is_list(f)){ FUNC_ERROR_ARG1("func_list_real_array_size",f); }
-  if(func_asize(f)<=0){ return 0; }
-  g=func_aget(f,0);
-  if     (func_in_real(g)){ c=1; }
-  else if(func_is_rvec(g)){ c=func_rvec_size(g); }
-  else if(func_is_list(g) && func_list_real_array_size(g)==1){ c=func_asize(g); }
+  if(f==NULL || !libis_func_is_list(f)){ FUNC_ERROR_ARG1("libis_func_list_real_array_size",f); }
+  if(libis_func_asize(f)<=0){ return 0; }
+  g=libis_func_aget(f,0);
+  if     (libis_func_in_real(g)){ c=1; }
+  else if(libis_func_is_rvec(g)){ c=libis_func_rvec_size(g); }
+  else if(libis_func_is_list(g) && libis_func_list_real_array_size(g)==1){ c=libis_func_asize(g); }
   else                    { c=0; }
-  for(i=1; i<func_asize(f); i++){
-    g=func_aget(f,i);
-    if     (func_in_real(g) && c==1){}
-    else if(func_is_rvec(g) && func_rvec_size(g)==c){}
-    else if(func_is_list(g) && func_list_real_array_size(g)==1 && func_asize(g)==c){}
+  for(i=1; i<libis_func_asize(f); i++){
+    g=libis_func_aget(f,i);
+    if     (libis_func_in_real(g) && c==1){}
+    else if(libis_func_is_rvec(g) && libis_func_rvec_size(g)==c){}
+    else if(libis_func_is_list(g) && libis_func_list_real_array_size(g)==1 && libis_func_asize(g)==c){}
     else{ return 0; }
   }
   return c;
@@ -201,43 +200,43 @@ int func_list_real_array_size(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: list complex array size.
+ @brief Return the common entry width. Scalars have width one. Return zero for an empty list or inconsistent widths.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `0`, `c`.
+ @return Common width of compatible real or complex scalars, vectors and nested rows. Zero for incompatible entries.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_list_complex_array_size(f);
+ int result = libis_func_list_complex_array_size(f);
  @endcode
- @see func_is_list(), func_asize(), func_aget(), func_in_complex(), func_is_rvec()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_aget(), libis_func_in_complex(), libis_func_is_rvec()
  @else
- @brief 数式処理のリスト・多倍長複素数・array・要素数。
+ @brief 各要素の共通の幅を返す。スカラーは幅 1。空または幅が不一致なら 0。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `0`, `c`。
+ @return 対応する実または複素スカラー、ベクトル、入れ子の行の共通の幅。互換性がない場合は 0。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_list_complex_array_size(f);
+ int result = libis_func_list_complex_array_size(f);
  @endcode
- @see func_is_list(), func_asize(), func_aget(), func_in_complex(), func_is_rvec()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_aget(), libis_func_in_complex(), libis_func_is_rvec()
  @endif
  */
-int func_list_complex_array_size(func_t *f)
+int libis_func_list_complex_array_size(func_t *f)
 {
   int i,c;
   func_t *g=NULL;
-  if(f==NULL || !func_is_list(f)){ FUNC_ERROR_ARG1("func_list_complex_array_size",f); }
-  if(func_asize(f)<=0){ return 0; }
-  g=func_aget(f,0);
-  if     (func_in_complex(g)){ c=1; }
-  else if(func_is_rvec(g))   { c=func_rvec_size(g); }
-  else if(func_is_cvec(g))   { c=func_cvec_size(g); }
-  else if(func_is_list(g) && func_list_complex_array_size(g)==1){ c=func_asize(g); }
+  if(f==NULL || !libis_func_is_list(f)){ FUNC_ERROR_ARG1("libis_func_list_complex_array_size",f); }
+  if(libis_func_asize(f)<=0){ return 0; }
+  g=libis_func_aget(f,0);
+  if     (libis_func_in_complex(g)){ c=1; }
+  else if(libis_func_is_rvec(g))   { c=libis_func_rvec_size(g); }
+  else if(libis_func_is_cvec(g))   { c=libis_func_cvec_size(g); }
+  else if(libis_func_is_list(g) && libis_func_list_complex_array_size(g)==1){ c=libis_func_asize(g); }
   else                       { c=0; }
-  for(i=1; i<func_asize(f); i++){
-    g=func_aget(f,i);
-    if     (func_in_complex(g) && c==1){}
-    else if(func_is_rvec(g) && func_rvec_size(g)==c){}
-    else if(func_is_cvec(g) && func_cvec_size(g)==c){}
-    else if(func_is_list(g) && func_list_complex_array_size(g)==1 && func_asize(g)==c){}
+  for(i=1; i<libis_func_asize(f); i++){
+    g=libis_func_aget(f,i);
+    if     (libis_func_in_complex(g) && c==1){}
+    else if(libis_func_is_rvec(g) && libis_func_rvec_size(g)==c){}
+    else if(libis_func_is_cvec(g) && libis_func_cvec_size(g)==c){}
+    else if(libis_func_is_list(g) && libis_func_list_complex_array_size(g)==1 && libis_func_asize(g)==c){}
     else{ return 0; }
   }
   return c;
@@ -248,51 +247,51 @@ int func_list_complex_array_size(func_t *f)
 
 /**
  @if en
- @brief Evaluate or simplify list.
+ @brief Convert eligible numeric lists to vectors for width one and matrices for larger widths. Otherwise return g unchanged.
  @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_list_eval(g);
+ func_t * result = libis_func_list_eval(g);
  @endcode
- @see func_a_has_op(), func_list_real_array_size(), func_rvec(), func_asize(), func_rvec_set()
+ @see libis_func_a_has_op(), libis_func_list_real_array_size(), libis_func_rvec(), libis_func_asize(), libis_func_rvec_set()
  @else
- @brief リストを評価・簡約。
+ @brief 変換可能な数値リストを幅 1 ならベクトル、幅 2 以上なら行列にする。それ以外は g をそのまま返す。
  @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_list_eval(g);
+ func_t * result = libis_func_list_eval(g);
  @endcode
- @see func_a_has_op(), func_list_real_array_size(), func_rvec(), func_asize(), func_rvec_set()
+ @see libis_func_a_has_op(), libis_func_list_real_array_size(), libis_func_rvec(), libis_func_asize(), libis_func_rvec_set()
  @endif
  */
-func_t *func_list_eval(func_t *g)
+func_t *libis_func_list_eval(func_t *g)
 {
   int i,k;
   func_t *f=NULL;
-  if(func_a_has_op(g,func_is_real) || func_a_has_op(g,func_is_rvec)){
-    k=func_list_real_array_size(g);
+  if(libis_func_a_has_op(g,libis_func_is_real) || libis_func_a_has_op(g,libis_func_is_rvec)){
+    k=libis_func_list_real_array_size(g);
     if(k==1){
-      f=func_rvec(func_asize(g));
-      for(i=0; i<func_asize(g); i++){ func_rvec_set(f,i,func_aget(g,i)); }
+      f=libis_func_rvec(libis_func_asize(g));
+      for(i=0; i<libis_func_asize(g); i++){ libis_func_rvec_set(f,i,libis_func_aget(g,i)); }
     }else if(k>1){
-      f=func_rmat(func_asize(g),k);
-      for(i=0; i<func_asize(g); i++){ func_rmat_set_row(f,i,func_aget(g,i)); }
+      f=libis_func_rmat(libis_func_asize(g),k);
+      for(i=0; i<libis_func_asize(g); i++){ libis_func_rmat_set_row(f,i,libis_func_aget(g,i)); }
     }
   }
-  if(f==NULL && (func_a_has_op(g,func_is_complex) || func_a_has_op(g,func_is_cvec))){
-    k=func_list_complex_array_size(g);
+  if(f==NULL && (libis_func_a_has_op(g,libis_func_is_complex) || libis_func_a_has_op(g,libis_func_is_cvec))){
+    k=libis_func_list_complex_array_size(g);
     if(k==1){
-      f=func_cvec(func_asize(g));
-      for(i=0; i<func_asize(g); i++){ func_cvec_set(f,i,func_aget(g,i)); }
+      f=libis_func_cvec(libis_func_asize(g));
+      for(i=0; i<libis_func_asize(g); i++){ libis_func_cvec_set(f,i,libis_func_aget(g,i)); }
     }else if(k>1){
-      f=func_cmat(func_asize(g),k);
-      for(i=0; i<func_asize(g); i++){ func_cmat_set_row(f,i,func_aget(g,i)); }
+      f=libis_func_cmat(libis_func_asize(g),k);
+      for(i=0; i<libis_func_asize(g); i++){ libis_func_cmat_set_row(f,i,libis_func_aget(g,i)); }
     }
   }
   if(f==NULL){ f=FR(g); }
-  g=func_del(g);
+  g=libis_func_del(g);
   return f;
 }
 
@@ -300,63 +299,59 @@ func_t *func_list_eval(func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: list zeros.
- @param[in] n Integer count, index or exponent for this operation.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @brief Construct a list of n zeros.
+ @param[in] n Number of elements in the list.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_list_zeros(n);
+ func_t * result = libis_func_list_zeros(n);
  @endcode
- @see func_list(), func_aset(), func_zero()
+ @see libis_func_list(), libis_func_aset(), libis_func_zero()
  @else
- @brief 数式処理のリスト・ゼロ列。
- @param[in] n 処理対象の個数、添字または指数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @brief 零を n 個並べたリストを作る。
+ @param[in] n リストの要素数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_list_zeros(n);
+ func_t * result = libis_func_list_zeros(n);
  @endcode
- @see func_list(), func_aset(), func_zero()
+ @see libis_func_list(), libis_func_aset(), libis_func_zero()
  @endif
  */
-func_t *func_list_zeros(int n)
+func_t *libis_func_list_zeros(int n)
 {
   int i;
   func_t *f=NULL;
-  f=func_list(n);
-  for(i=0; i<n; i++){ func_aset(f,i,func_zero()); }
+  f=libis_func_list(n);
+  for(i=0; i<n; i++){ libis_func_aset(f,i,libis_func_zero()); }
   return f;
 }
 
 /**
  @if en
- @brief Symbolic expressions: list zeros2.
- @param[in] m First dimension.
- @param[in] n Integer count, index or exponent for this operation.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @brief Construct m rows of n zeros each.
+ @param[in] m Row count.
+ @param[in] n Number of entries per row.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_list_zeros2(m, n);
+ func_t * result = libis_func_list_zeros2(m, n);
  @endcode
- @see func_list(), func_aset(), func_list_zeros()
+ @see libis_func_list(), libis_func_aset(), libis_func_list_zeros()
  @else
- @brief 数式処理のリスト・ゼロ行列。
- @param[in] m 第1次元。
- @param[in] n 処理対象の個数、添字または指数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @brief 零を n 個並べた行を m 行持つリストを作る。
+ @param[in] m 行数。
+ @param[in] n 各行の要素数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_list_zeros2(m, n);
+ func_t * result = libis_func_list_zeros2(m, n);
  @endcode
- @see func_list(), func_aset(), func_list_zeros()
+ @see libis_func_list(), libis_func_aset(), libis_func_list_zeros()
  @endif
  */
-func_t *func_list_zeros2(int m, int n)
+func_t *libis_func_list_zeros2(int m, int n)
 {
   int i;
   func_t *f=NULL;
-  f=func_list(m);
-  for(i=0; i<m; i++){ func_aset(f,i,func_list_zeros(n)); }
+  f=libis_func_list(m);
+  for(i=0; i<m; i++){ libis_func_aset(f,i,libis_func_list_zeros(n)); }
   return f;
 }
 
@@ -371,82 +366,78 @@ static char *__func_list="@L";
  @brief Test for list.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `func_is(f,__func_list)`.
  @code{.c}
- int result = func_is_list(f);
+ int result = libis_func_is_list(f);
  @endcode
  @see func_list.c
  @else
  @brief リストかどうかを判定。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `func_is(f,__func_list)`。
  @code{.c}
- int result = func_is_list(f);
+ int result = libis_func_is_list(f);
  @endcode
  @see func_list.c
  @endif
  */
-int func_is_list(func_t *f)
+int libis_func_is_list(func_t *f)
 {
-  return func_is(f,__func_list);
+  return libis_func_is(f,__func_list);
 }
 
 /**
  @if en
- @brief Symbolic expressions: list.
- @param[in] n Integer count, index or exponent for this operation.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @brief Create a list with n empty slots.
+ @param[in] n Number of elements in the list.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_list(n);
+ func_t * result = libis_func_list(n);
  @endcode
- @see func_new(), func_a_resize()
+ @see libis_func_new(), libis_func_a_resize()
  @else
- @brief 数式処理のリスト。
- @param[in] n 処理対象の個数、添字または指数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @brief 空の格納位置を n 個持つリストを作る。
+ @param[in] n リストの要素数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_list(n);
+ func_t * result = libis_func_list(n);
  @endcode
- @see func_new(), func_a_resize()
+ @see libis_func_new(), libis_func_a_resize()
  @endif
  */
-func_t *func_list(int n)
+func_t *libis_func_list(int n)
 {
   func_t *f=NULL;
-  f=func_new(__func_list);
-  func_a_resize(f,n);
+  f=libis_func_new(__func_list);
+  libis_func_a_resize(f,n);
   return f;
 }
 
 /**
  @if en
  @brief Build the operator descriptor for list.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Registered fields: `order = FUNC_ORDER_LIST`, `amax = FUNC_NOLIMIT`, `eval = func_list_eval`, `print = func_list_print`. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Registered fields: `order = FUNC_ORDER_LIST`, `amax = FUNC_NOLIMIT`, `eval = libis_func_list_eval`, `print = libis_func_list_print`.
  @code{.c}
- func_t * result = func_op_list_new();
+ func_t * result = libis_func_op_list_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @else
  @brief list の演算子情報を生成。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 登録する属性は `order = FUNC_ORDER_LIST`, `amax = FUNC_NOLIMIT`, `eval = func_list_eval`, `print = func_list_print`。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 登録する属性は `order = FUNC_ORDER_LIST`, `amax = FUNC_NOLIMIT`, `eval = libis_func_list_eval`, `print = libis_func_list_print`。
  @code{.c}
- func_t * result = func_op_list_new();
+ func_t * result = libis_func_op_list_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @endif
  */
-func_t *func_op_list_new(void)
+func_t *libis_func_op_list_new(void)
 {
-  func_t *f=func_builtin_new(__func_list);
-  func_builtin_p(f)->order=FUNC_ORDER_LIST;
-  func_builtin_p(f)->amax=FUNC_NOLIMIT;
-  func_builtin_p(f)->eval=func_list_eval;
-  func_builtin_p(f)->print=func_list_print;
+  func_t *f=libis_func_builtin_new(__func_list);
+  libis_func_builtin_p(f)->order=FUNC_ORDER_LIST;
+  libis_func_builtin_p(f)->amax=FUNC_NOLIMIT;
+  libis_func_builtin_p(f)->eval=libis_func_list_eval;
+  libis_func_builtin_p(f)->print=libis_func_list_print;
   return f;
 }
 
@@ -455,68 +446,67 @@ func_t *func_op_list_new(void)
 //１変数多項式を見つける 式出力
 /**
  @if en
- @brief Symbolic expressions: list find var1n.
+ @brief Consume the input reference and return the last polynomial for which libis_func_poly_var1n is not −1, or NULL if none matches.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `a`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_list_find_var1n(f);
+ func_t * result = libis_func_list_find_last_var1n(f);
  @endcode
- @see func_is_poly_list(), func_asize(), func_poly_var1n(), func_del()
+ @see libis_func_is_poly_list(), libis_func_asize(), libis_func_poly_var1n(), libis_func_del()
  @else
- @brief 数式処理のリスト・検索・単一変数番号。
+ @brief 多項式リスト中、libis_func_poly_var1n が −1 以外となる最後の式を返す。該当なしは NULL。入力参照を消費する。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `a`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_list_find_var1n(f);
+ func_t * result = libis_func_list_find_last_var1n(f);
  @endcode
- @see func_is_poly_list(), func_asize(), func_poly_var1n(), func_del()
+ @see libis_func_is_poly_list(), libis_func_asize(), libis_func_poly_var1n(), libis_func_del()
  @endif
  */
-func_t *func_list_find_var1n(func_t *f)
+func_t *libis_func_list_find_last_var1n(func_t *f)
 {
   int i;
   func_t *a=NULL;
-  if(func_is_poly_list(f)){
-    for(i=0;i<func_asize(f);i++){
-      if(func_poly_var1n(f->a[i]) != -1){
-	a=FR(f->a[i]);
+  if(libis_func_is_poly_list(f) && libis_func_asize(f)>0){
+    for(i=0;i<libis_func_asize(f);i++){
+      if(libis_func_poly_var1n(f->a[i]) != -1){
+	a=libis_func_del(a);
+        a=FR(f->a[i]);
       }
     }
   }
-  f=func_del(f);
+  f=libis_func_del(f);
   return a;
 }
 
 /**
  @if en
- @brief Symbolic expressions: list degree max.
+ @brief Return the maximum degree in a list of polynomials.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Return expressions include `a`, `0`.
+ @return Maximum degree, or zero for an empty list or an input other than a polynomial list.
  @code{.c}
- int result = func_list_degree_max(f);
+ int result = libis_func_list_degree_max(f);
  @endcode
- @see func_is_poly_list(), func_poly_degree_max(), func_asize()
+ @see libis_func_is_poly_list(), libis_func_poly_degree_max(), libis_func_asize()
  @else
- @brief 数式処理のリスト・次数・最大。
+ @brief 多項式リストの次数の最大値を返す。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 戻り式の例は `a`, `0`。
+ @return 次数の最大値。空リストまたは多項式リストでない入力なら 0。
  @code{.c}
- int result = func_list_degree_max(f);
+ int result = libis_func_list_degree_max(f);
  @endcode
- @see func_is_poly_list(), func_poly_degree_max(), func_asize()
+ @see libis_func_is_poly_list(), libis_func_poly_degree_max(), libis_func_asize()
  @endif
  */
-int func_list_degree_max(func_t *f)
+int libis_func_list_degree_max(func_t *f)
 {
   int a,b,i;
-  if(func_is_poly_list(f)){
-    a=func_poly_degree_max(f->a[0]);
-    for(i=1; i<func_asize(f); i++){
-      b=func_poly_degree_max(f->a[i]);
+  if(libis_func_is_poly_list(f) && libis_func_asize(f)>0){
+    a=libis_func_poly_degree_max(f->a[0]);
+    for(i=1; i<libis_func_asize(f); i++){
+      b=libis_func_poly_degree_max(f->a[i]);
       if(a<b) a=b;
     }
     return a;
@@ -528,48 +518,48 @@ int func_list_degree_max(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: list concat.
+ @brief Concatenate f and g in order, treating each non-list operand as a single entry.
  @param[in] f Transfer one owned reference.
  @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `a`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_list_concat(f, g);
+ func_t * result = libis_func_list_concat(f, g);
  @endcode
- @see func_is_list(), func_asize(), func_list(), func_aset(), func_del()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_list(), libis_func_aset(), libis_func_del()
  @else
- @brief 数式処理のリスト・連結。
+ @brief f、g の順に連結する。リスト以外は一つの要素として扱う。
  @param[in] f 所有する参照を一つ渡す。
  @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `a`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_list_concat(f, g);
+ func_t * result = libis_func_list_concat(f, g);
  @endcode
- @see func_is_list(), func_asize(), func_list(), func_aset(), func_del()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_list(), libis_func_aset(), libis_func_del()
  @endif
  */
-func_t *func_list_concat(func_t *f, func_t *g)
+func_t *libis_func_list_concat(func_t *f, func_t *g)
 {
   int i,k;
   func_t *a=NULL;
   k=0;
-  if(func_is_list(f)){ k+=func_asize(f); }else{ k+=1; }
-  if(func_is_list(g)){ k+=func_asize(g); }else{ k+=1; }
-  a=func_list(k);
+  if(libis_func_is_list(f)){ k+=libis_func_asize(f); }else{ k+=1; }
+  if(libis_func_is_list(g)){ k+=libis_func_asize(g); }else{ k+=1; }
+  a=libis_func_list(k);
   k=0;
-  if(func_is_list(f)){
-    for(i=0; i<func_asize(f); i++){ func_aset(a,k++,FR(f->a[i])); }
+  if(libis_func_is_list(f)){
+    for(i=0; i<libis_func_asize(f); i++){ libis_func_aset(a,k++,FR(f->a[i])); }
   }else{
-    func_aset(a,k++,FR(f));
+    libis_func_aset(a,k++,FR(f));
   }
-  if(func_is_list(g)){
-    for(i=0; i<func_asize(g); i++){ func_aset(a,k++,FR(g->a[i])); }
+  if(libis_func_is_list(g)){
+    for(i=0; i<libis_func_asize(g); i++){ libis_func_aset(a,k++,FR(g->a[i])); }
   }else{
-    func_aset(a,k++,FR(g));
+    libis_func_aset(a,k++,FR(g));
   }
-  f=func_del(f);
-  g=func_del(g);
+  f=libis_func_del(f);
+  g=libis_func_del(g);
   return a;
 }
 
@@ -577,67 +567,53 @@ func_t *func_list_concat(func_t *f, func_t *g)
  
 /**
  @if en
- @brief Symbolic expressions: list sol convert tree.
- @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `a`.
+ @brief Convert a solution tree to lists of variables and values.
+ @param[in] f Transfer the list of (variable, value, children) triples. NULL children denote a leaf.
+ @return One pair of variable and value lists per path, ordered from leaf to root. NULL for NULL input. Release with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_list_sol_convert_tree(f);
+ func_t * result = libis_func_list_sol_convert_tree(f);
  @endcode
- @see func_list(), func_asize(), func_list_concat(), func_a_append(), func_del()
+ @see libis_func_list(), libis_func_asize(), libis_func_list_concat(), libis_func_a_append(), libis_func_del()
  @else
- @brief 数式処理のリスト・解・変換・木構造。
- @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `a`。
+ @brief 解の木構造を変数と値のリストに変換する。
+ @param[in] f 変数、値、子のリストの 3 項からなる節点のリストを渡し、所有権を移す。子が NULL なら葉。
+ @return 各経路について葉から根の順に変数と値を並べたリストの対を返す。入力が NULL なら NULL。使用後は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_list_sol_convert_tree(f);
+ func_t * result = libis_func_list_sol_convert_tree(f);
  @endcode
- @see func_list(), func_asize(), func_list_concat(), func_a_append(), func_del()
+ @see libis_func_list(), libis_func_asize(), libis_func_list_concat(), libis_func_a_append(), libis_func_del()
  @endif
  */
-func_t *func_list_sol_convert_tree(func_t *f)
+func_t *libis_func_list_sol_convert_tree(func_t *f)
 {
-  int i,j,k;
-  func_t *a=NULL,*b=NULL,*c=NULL,*g=NULL,*h=NULL;
-  if(f!=NULL){
-    a=func_list(0);
-    for(i=0; i<func_asize(f); i++){
-      g=FR(f->a[i]->a[2]);
-      if(g!=NULL){
-	for(j=0; j<func_asize(g); j++){
-	  h=FR(g->a[j]->a[2]);
-	  if(h!=NULL){
-	    b=func_list_sol_convert_tree(FR(g));
-	    for(k=0; k<func_asize(b); k++){
-	      c=func_list(2);
-	      c->a[0]=func_list_concat(FR(b->a[k]->a[0]),FR(f->a[i]->a[0]) );
-	      c->a[1]=func_list_concat(FR(b->a[k]->a[1]),FR(f->a[i]->a[1]) );
-	      func_a_append(a,FR(c));
-	      c=func_del(c);
-	    }
-	    b=func_del(b);
-	    h=func_del(h);
-	    break;
-	  }else{
-	    b=func_list(2);
-	    b->a[0]=func_list_concat(FR(g->a[j]->a[0]),FR(f->a[i]->a[0]));
-	    b->a[1]=func_list_concat(FR(g->a[j]->a[1]),FR(f->a[i]->a[1]));
-	    func_a_append(a,FR(b));
-	    b=func_del(b); 
-	  }
-	  h=func_del(h);
-	}
+  if(f==NULL) return NULL;
+  func_t *paths=libis_func_list(0);
+  for(int i=0; i<libis_func_asize(f); i++){
+    func_t *node=libis_func_aget(f,i);
+    func_t *children=libis_func_aget(node,2);
+    if(children==NULL){
+      func_t *pair=libis_func_list(2);
+      for(int j=0; j<2; j++){
+        pair->a[j]=libis_func_list(1);
+        pair->a[j]->a[0]=FR(node->a[j]);
       }
-      g=func_del(g);
+      libis_func_a_append(paths,pair);
+    }else{
+      func_t *subpaths=libis_func_list_sol_convert_tree(FR(children));
+      for(int k=0; k<libis_func_asize(subpaths); k++){
+        func_t *pair=libis_func_aget(subpaths,k);
+        for(int j=0; j<2; j++){
+          libis_func_a_append(pair->a[j],FR(node->a[j]));
+        }
+        libis_func_a_append(paths,FR(pair));
+      }
+      libis_func_del(subpaths);
     }
   }
-  f=func_del(f);
-  b=func_del(b);
-  c=func_del(c);
-  g=func_del(g);
-  h=func_del(h);
-  return a;
+  libis_func_del(f);
+  return paths;
 }
 
 //EOF

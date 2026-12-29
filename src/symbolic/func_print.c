@@ -13,41 +13,41 @@
 #include"is_rvec.h"
 #include"is_cvec.h"
 
-#define FR(F) func_retain(F)
+#define FR(F) libis_func_retain(F)
 
 ////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: put.
+ @brief Print the bracketed structure of the expression.
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_put(f);
+ libis_func_put(f);
  @endcode
- @see func_op(), func_has_power(), func_power(), func_asize(), func_aget()
+ @see libis_func_op(), libis_func_has_power(), libis_func_power(), libis_func_asize(), libis_func_aget()
  @else
- @brief 数式処理の出力。
+ @brief 式の構造を角括弧で囲んで表示する。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_put(f);
+ libis_func_put(f);
  @endcode
- @see func_op(), func_has_power(), func_power(), func_asize(), func_aget()
+ @see libis_func_op(), libis_func_has_power(), libis_func_power(), libis_func_asize(), libis_func_aget()
  @endif
  */
-void func_put(func_t *f)
+void libis_func_put(func_t *f)
 {  
   int i;
   if(f==NULL){ printf("[NULL]"); return; }
-  printf("[%s",func_op(f));
-  if(func_has_power(f)){
-    printf("^%d",func_power(f));
+  printf("[%s",libis_func_op(f));
+  if(libis_func_has_power(f)){
+    printf("^%d",libis_func_power(f));
   }
-  if((func_asize(f))>0){
-    for(i=0; i<func_asize(f); i++){
+  if((libis_func_asize(f))>0){
+    for(i=0; i<libis_func_asize(f); i++){
       printf(" ");
-      func_put(func_aget(f,i));
+      libis_func_put(libis_func_aget(f,i));
     }
   }
   printf("]");
@@ -55,24 +55,24 @@ void func_put(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: print hat.
+ @brief Print the exponent suffix, omitting one and enclosing negative exponents in parentheses.
  @param[in] pow Exponent.
  @details No return value.
  @code{.c}
- func_print_hat(pow);
+ libis_func_print_hat(pow);
  @endcode
  @see func_print.c
  @else
- @brief 数式処理の表示・ハット記号。
+ @brief 指数 1 は省略し、負の指数には括弧を付けてべき乗の記号と指数を表示する。
  @param[in] pow 指数。
  @details 戻り値なし。
  @code{.c}
- func_print_hat(pow);
+ libis_func_print_hat(pow);
  @endcode
  @see func_print.c
  @endif
  */
-void func_print_hat(int pow)
+void libis_func_print_hat(int pow)
 {
   if(pow<0){
     printf("^(%d)",pow);
@@ -87,33 +87,33 @@ void func_print_hat(int pow)
 
 /**
  @if en
- @brief Symbolic expressions: print args.
+ @brief Print the operator name, exponent and arguments.
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_print_args(f);
+ libis_func_print_args(f);
  @endcode
- @see func_op(), func_has_power(), func_print_hat(), func_power(), func_asize()
+ @see libis_func_op(), libis_func_has_power(), libis_func_print_hat(), libis_func_power(), libis_func_asize()
  @else
- @brief 数式処理の表示・引数列。
+ @brief 演算子名、指数、引数列を表示する。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_print_args(f);
+ libis_func_print_args(f);
  @endcode
- @see func_op(), func_has_power(), func_print_hat(), func_power(), func_asize()
+ @see libis_func_op(), libis_func_has_power(), libis_func_print_hat(), libis_func_power(), libis_func_asize()
  @endif
  */
-void func_print_args(func_t *f)
+void libis_func_print_args(func_t *f)
 {
   int i;
-  printf("%s",func_op(f));
-  if(func_has_power(f)){ func_print_hat(func_power(f)); }
-  if(func_asize(f)>0){
+  printf("%s",libis_func_op(f));
+  if(libis_func_has_power(f)){ libis_func_print_hat(libis_func_power(f)); }
+  if(libis_func_asize(f)>0){
     printf("(");
-    for(i=0; i<func_asize(f); i++){
-      func_print(func_aget(f,i));
-      if(i<func_asize(f)-1){ printf(","); }
+    for(i=0; i<libis_func_asize(f); i++){
+      libis_func_print(libis_func_aget(f,i));
+      if(i<libis_func_asize(f)-1){ printf(","); }
     }
     printf(")");
   }
@@ -123,34 +123,34 @@ void func_print_args(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: print.
+ @brief Print f using its operator’s display callback when available.
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_print(f);
+ libis_func_print(f);
  @endcode
- @see func_is(), func_find_print(), func_print_args(), func_ptype()
+ @see libis_func_is(), libis_func_find_print(), libis_func_print_args(), libis_func_ptype()
  @else
- @brief 数式処理の表示。
+ @brief 演算子の表示関数があればそれを使って式 f を表示する。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_print(f);
+ libis_func_print(f);
  @endcode
- @see func_is(), func_find_print(), func_print_args(), func_ptype()
+ @see libis_func_is(), libis_func_find_print(), libis_func_print_args(), libis_func_ptype()
  @endif
  */
-void func_print(func_t *f)
+void libis_func_print(func_t *f)
 {
   func_set_t *print=NULL;
   if     (f==NULL)          { printf("NULL"); }
-  else if(func_is(f,"null")){ printf("null"); }
+  else if(libis_func_is(f,"null")){ printf("null"); }
   else{
-    print=func_find_print(f);
+    print=libis_func_find_print(f);
     if(print!=NULL){ print(f); }
     else{
-      func_print_args(f);
-      if(func_ptype(f)!=FUNC_P_NULL){ printf("_%d",func_ptype(f)); }
+      libis_func_print_args(f);
+      if(libis_func_ptype(f)!=FUNC_P_NULL){ printf("_%d",libis_func_ptype(f)); }
     }
   }
 }
@@ -159,30 +159,30 @@ void func_print(func_t *f)
 
 /**
  @if en
- @brief Evaluate or simplify print.
+ @brief Print the single argument of a print expression and release the expression.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Return expressions include `NULL`.
+ @return NULL.
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler.
  @code{.c}
- func_t * result = func_print_eval(f);
+ func_t * result = libis_func_print_eval(f);
  @endcode
- @see func_is(), func_asize(), func_print(), func_aget(), func_del()
+ @see libis_func_is(), libis_func_asize(), libis_func_print(), libis_func_aget(), libis_func_del()
  @else
- @brief 表示を評価・簡約。
+ @brief print 式の唯一の引数を表示して式を解放する。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `NULL`。
+ @return NULL。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_t * result = func_print_eval(f);
+ func_t * result = libis_func_print_eval(f);
  @endcode
- @see func_is(), func_asize(), func_print(), func_aget(), func_del()
+ @see libis_func_is(), libis_func_asize(), libis_func_print(), libis_func_aget(), libis_func_del()
  @endif
  */
-func_t *func_print_eval(func_t *f)
+func_t *libis_func_print_eval(func_t *f)
 {
-  if(f==NULL || !func_is(f,"print") || func_asize(f)!=1){ FUNC_ERROR_ARG1("func_print_eval",f); }
-  func_print(func_aget(f,0));
-  f=func_del(f);
+  if(f==NULL || !libis_func_is(f,"print") || libis_func_asize(f)!=1){ FUNC_ERROR_ARG1("libis_func_print_eval",f); }
+  libis_func_print(libis_func_aget(f,0));
+  f=libis_func_del(f);
   return NULL;
 }
 

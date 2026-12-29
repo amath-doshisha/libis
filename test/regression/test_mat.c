@@ -20,29 +20,29 @@ int main(void)
   double *A=NULL,*B=NULL;
 
   m=10; n=10;
-  LDA=m; A=dmat_allocate(LDA,n);
-  LDB=m; B=dmat_allocate(LDB,n);
+  LDA=m; A=libis_dmat_allocate(LDA,n);
+  LDB=m; B=libis_dmat_allocate(LDB,n);
 
-  dmat_set_all_d(m,n,A,LDA,0);
+  libis_dmat_set_all_d(m,n,A,LDA,0);
   printf("A=zeros(10,10)=\n");
   show_matrix(m,n,A,LDA);
 
-  dmat_set_all_d(5,5,A,LDA,-1);
+  libis_dmat_set_all_d(5,5,A,LDA,-1);
   printf("A(1:5,1:5)=-1*ones(5,5);\n");
-  dmat_set_all_d(5,5,&MAT(A,5,5,LDA),LDA,-2);
+  libis_dmat_set_all_d(5,5,&MAT(A,5,5,LDA),LDA,-2);
   printf("A(6:10,6:10)=-2*ones(5,5)\n");
   printf("A=\n");
   show_matrix(m,n,A,LDA);
 
-  dmat_set_all_d(m,n,B,LDB,1);
+  libis_dmat_set_all_d(m,n,B,LDB,1);
   printf("B=ones(10,10)=\n");
   show_matrix(m,n,B,LDA);
 
-  dmat_add(m,n,B,LDB,A,LDA);
+  libis_dmat_add(m,n,B,LDB,A,LDA);
   printf("B=B+A=\n");
   show_matrix(m,n,B,LDB);
 
-  dmat_add(5,5,B,LDB,&MAT(B,5,5,LDB),LDB);
+  libis_dmat_add(5,5,B,LDB,&MAT(B,5,5,LDB),LDB);
   printf("B(1:5,1:5)=B(1:5,1:5)+B(6:10,6:10);\n");
   printf("B=\n");
   show_matrix(m,n,B,LDB);
@@ -52,7 +52,7 @@ int main(void)
     double expected=(i<5)==(j<5)?-1:1;
     if(MAT(B,i,j,LDB)!=expected) failed=1;
   }
-  A=dmat_free(A);
-  B=dmat_free(B);
+  A=libis_dmat_free(A);
+  B=libis_dmat_free(B);
   return failed;
 }

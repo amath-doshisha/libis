@@ -45,17 +45,17 @@ char *set_filename(char *matname, int m, int n, int offset, int k, double *entry
 {
   int i;
   char *fname=NULL;
-  if(char_eq(matname,"toeplitz")){
-    fname=char_renew_sprintf(NULL,NULL,"%s{%s|offset=%d|entry=",MATTYPE,matname,offset);
+  if(libis_char_eq(matname,"toeplitz")){
+    fname=libis_char_renew_sprintf(NULL,NULL,"%s{%s|offset=%d|entry=",MATTYPE,matname,offset);
     for(i=0; i<k; i++){
-      if(i!=0){ fname=char_renew_sprintf(fname,NULL,"%s,%g",fname,entry[i]); }
-      else    { fname=char_renew_sprintf(fname,NULL,"%s%g",fname,entry[i]); }
+      if(i!=0){ fname=libis_char_renew_sprintf(fname,NULL,"%s,%g",fname,entry[i]); }
+      else    { fname=libis_char_renew_sprintf(fname,NULL,"%s%g",fname,entry[i]); }
     }
-    fname=char_renew_sprintf(fname,NULL,"%s|size=%04dx%04d}%s",fname,m,n,DATA_SUFFIX);
-  }else if(char_eq(matname,"frank")){
-    fname=char_renew_sprintf(NULL,NULL,"%s{%s|param=%1d|size=%04dx%04d}%s",MATTYPE,matname,param,m,n,DATA_SUFFIX);
-  }else if(char_eq(matname,"ipjfact")){
-    fname=char_renew_sprintf(NULL,NULL,"%s{%s|param=%1d|size=%04dx%04d}%s",MATTYPE,matname,param,m,n,DATA_SUFFIX);
+    fname=libis_char_renew_sprintf(fname,NULL,"%s|size=%04dx%04d}%s",fname,m,n,DATA_SUFFIX);
+  }else if(libis_char_eq(matname,"frank")){
+    fname=libis_char_renew_sprintf(NULL,NULL,"%s{%s|param=%1d|size=%04dx%04d}%s",MATTYPE,matname,param,m,n,DATA_SUFFIX);
+  }else if(libis_char_eq(matname,"ipjfact")){
+    fname=libis_char_renew_sprintf(NULL,NULL,"%s{%s|param=%1d|size=%04dx%04d}%s",MATTYPE,matname,param,m,n,DATA_SUFFIX);
   }else{ printf("Error in set_filename()\n"); exit(EXIT_FAILURE); }
   return fname;
 }
@@ -63,7 +63,7 @@ char *set_filename(char *matname, int m, int n, int offset, int k, double *entry
 void begin(char *matname, int m, int n, int k, double *entry, int offset, int param)
 {
   int i;
-  if(char_eq(matname,"toeplitz")){
+  if(libis_char_eq(matname,"toeplitz")){
     printf("Generating the %d-by-%d Toeplitz matrix with offset=%d, entry={ ",m,n,offset);
     if(entry!=NULL){
       for(i=0; i<k; i++){
@@ -73,8 +73,8 @@ void begin(char *matname, int m, int n, int k, double *entry, int offset, int pa
     }
     printf(" }...\n");
   }
-  else if(char_eq(matname,"frank"))  { printf("Generating the %d-by-%d Frank matrix with pram=%d...\n",m,n,param); }
-  else if(char_eq(matname,"ipjfact")){ printf("Generating the %d-by-%d ipjfact matrix with param=%d...\n",m,n,param); }
+  else if(libis_char_eq(matname,"frank"))  { printf("Generating the %d-by-%d Frank matrix with pram=%d...\n",m,n,param); }
+  else if(libis_char_eq(matname,"ipjfact")){ printf("Generating the %d-by-%d ipjfact matrix with param=%d...\n",m,n,param); }
   else{ printf("Error in begin()\n"); exit(EXIT_FAILURE); }
 }
 
@@ -88,11 +88,11 @@ int main(int argc, char *argv[])
   char *fname=NULL,*matname=NULL;
 
   // init
-  fname=char_new("",NULL);
-  matname=char_new(MATNAME_DEFAULT,NULL);
+  fname=libis_char_new("",NULL);
+  matname=libis_char_new(MATNAME_DEFAULT,NULL);
   LIBIS_FORMAT(dir,"%s","");
-  entry=dvec_allocate(ENTRY_DEFAULT_SIZE);
-  dvec_set_dvec(ENTRY_DEFAULT_SIZE,entry,ENTRY_DEFAULT);
+  entry=libis_dvec_allocate(ENTRY_DEFAULT_SIZE);
+  libis_dvec_set_dvec(ENTRY_DEFAULT_SIZE,entry,ENTRY_DEFAULT);
 
   // options
   i=1;
@@ -103,19 +103,19 @@ int main(int argc, char *argv[])
     else if(STR_EQ(argv[i],"-vv"))                { debug=2; }
     else if(STR_EQ(argv[i],"-n") && i+1<argc)     { ++i; n=cli_integer("-n",argv[i],1,INT_MAX); m=n; }
     else if(STR_EQ(argv[i],"-size") && i+2<argc)  { ++i; m=cli_integer("-size",argv[i],1,INT_MAX); ++i; n=cli_integer("-size",argv[i],1,INT_MAX); }
-    else if(STR_EQ(argv[i],"-o") && i+1<argc)     { ++i; fname=char_renew(fname,argv[i],NULL); }
+    else if(STR_EQ(argv[i],"-o") && i+1<argc)     { ++i; fname=libis_char_renew(fname,argv[i],NULL); }
     else if(STR_EQ(argv[i],"-O"))                 { autoname=1; }
     else if(STR_EQ(argv[i],"-d") && i+1<argc)     { ++i; size_t len=strlen(argv[i]); LIBIS_FORMAT(dir,"%s%s",argv[i],len && argv[i][len-1]!='/'?"/":""); }
-    else if(STR_EQ(argv[i],"-toeplitz"))          { matname=char_renew(matname,"toeplitz",NULL); }
-    else if(STR_EQ(argv[i],"-frank"))             { matname=char_renew(matname,"frank",NULL); }
-    else if(STR_EQ(argv[i],"-ipjfact"))           { matname=char_renew(matname,"ipjfact",NULL); }
+    else if(STR_EQ(argv[i],"-toeplitz"))          { matname=libis_char_renew(matname,"toeplitz",NULL); }
+    else if(STR_EQ(argv[i],"-frank"))             { matname=libis_char_renew(matname,"frank",NULL); }
+    else if(STR_EQ(argv[i],"-ipjfact"))           { matname=libis_char_renew(matname,"ipjfact",NULL); }
     else if(STR_EQ(argv[i],"-entry") && i+1<argc){
       char *p=argv[++i],*end;
       size_t count=1;
       for(char *q=p;*q;q++) if(*q==',') count++;
       if(count>INT_MAX) usage(EXIT_FAILURE);
-      entry=dvec_free(entry);
-      entry=dvec_allocate((int)count);
+      entry=libis_dvec_free(entry);
+      entry=libis_dvec_allocate((int)count);
       for(k=0;k<(int)count;k++){
         entry[k]=strtod(p,&end);
         if(end==p || !isfinite(entry[k]) || (*end && *end!=',')) usage(EXIT_FAILURE);
@@ -130,33 +130,33 @@ int main(int argc, char *argv[])
 
   // check
   if(m>0 && n>INT_MAX/m){ fprintf(stderr,"Matrix dimensions exceed the index range.\n"); return EXIT_FAILURE; }
-  if(offset<-(INT_MAX-k) || k<=0 || m<=0 || n<=0 || entry==NULL){ begin(matname,m,n,k,entry,offset,param); print_red(); printf("Error!\n\n"); print_reset(); usage(EXIT_FAILURE); }
+  if(offset<-(INT_MAX-k) || k<=0 || m<=0 || n<=0 || entry==NULL){ begin(matname,m,n,k,entry,offset,param); libis_print_red(); printf("Error!\n\n"); libis_print_reset(); usage(EXIT_FAILURE); }
   if(debug>0){ begin(matname,m,n,k,entry,offset,param); }
 
   // autoname
-  if(autoname){ char_del(fname); fname=set_filename(matname,m,n,offset,k,entry,param); }
+  if(autoname){ libis_char_del(fname); fname=set_filename(matname,m,n,offset,k,entry,param); }
 
   // generator
-  A=dmat_allocate(m,n);
-  if     (char_eq(matname,"toeplitz")){ dmat_toeplitz(m,n,A,m,k,entry,offset); }
-  else if(char_eq(matname,"frank"))   { dmat_frank(m,n,A,m,param); }
-  else if(char_eq(matname,"ipjfact")) { dmat_ipjfact(m,n,A,m,param); }
+  A=libis_dmat_allocate(m,n);
+  if     (libis_char_eq(matname,"toeplitz")){ libis_dmat_toeplitz(m,n,A,m,k,entry,offset); }
+  else if(libis_char_eq(matname,"frank"))   { libis_dmat_frank(m,n,A,m,param); }
+  else if(libis_char_eq(matname,"ipjfact")) { libis_dmat_ipjfact(m,n,A,m,param); }
   else{ printf("Error!\n"); exit(EXIT_FAILURE); }
 
   // show
-  if(debug>1 || strlen(fname)<=0){ dmat_print(m,n,A,m,"A=",'f',2); }
+  if(debug>1 || strlen(fname)<=0){ libis_dmat_print(m,n,A,m,"A=",'f',2); }
 
   // save
   if(strlen(fname)>0){
-    dmat_bin_save(m,n,A,m,"%s%s",dir,fname);
+    libis_dmat_bin_save(m,n,A,m,"%s%s",dir,fname);
     if(debug>0){ printf("Saved in %s%s\n",dir,fname); }
   }
 
   // done
-  A=dmat_free(A);
-  entry=dvec_free(entry);
-  fname=char_del(fname);
-  matname=char_del(matname);
+  A=libis_dmat_free(A);
+  entry=libis_dvec_free(entry);
+  fname=libis_char_del(fname);
+  matname=libis_char_del(matname);
   return 0;
 }
 

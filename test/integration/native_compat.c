@@ -35,32 +35,32 @@ int main(int argc,char **argv)
          CHAR_BIT,*(unsigned char *)&one?"little":"big",sizeof(int),sizeof(mpfr_prec_t),
          sizeof(mpfr_sign_t),sizeof(mpfr_exp_t),sizeof(mp_limb_t),GMP_NUMB_BITS);
   CHECK(argc==1 || (argc==2 && (!strcmp(argv[1],"write") || !strcmp(argv[1],"read"))));
-  rmulti **r=rvec_allocate(N);
-  cmulti **c=cvec_allocate(N);
+  rmulti **r=libis_rvec_allocate(N);
+  cmulti **c=libis_cvec_allocate(N);
   for(int i=0;i<N;i++){
     initialize(r[i],i);
     initialize(C_R(c[i]),i);
     initialize(C_I(c[i]),N-i-1);
   }
   if(argc==1 || !strcmp(argv[1],"write")){
-    rvec_bin_save(N,r,"native-rvec.bin");
-    cvec_bin_save(N,c,"native-cvec.bin");
-    rmat_bin_save(ROWS,COLS,r,ROWS,"native-rmat.bin");
-    cmat_bin_save(ROWS,COLS,c,ROWS,"native-cmat.bin");
+    libis_rvec_bin_save(N,r,"native-rvec.bin");
+    libis_cvec_bin_save(N,c,"native-cvec.bin");
+    libis_rmat_bin_save(ROWS,COLS,r,ROWS,"native-rmat.bin");
+    libis_cmat_bin_save(ROWS,COLS,c,ROWS,"native-cmat.bin");
   }
   if(argc==1 || !strcmp(argv[1],"read")){
     for(int matrix=0;matrix<=1;matrix++){
       int m=1,n=0;
-      rmulti **a=matrix?rmat_bin_load(&m,&n,"native-rmat.bin"):rvec_bin_load(&n,"native-rvec.bin");
+      rmulti **a=matrix?libis_rmat_bin_load(&m,&n,"native-rmat.bin"):libis_rvec_bin_load(&n,"native-rvec.bin");
       CHECK(a && m==(matrix?ROWS:1) && n==(matrix?COLS:N));
       m=1; n=0;
-      cmulti **b=matrix?cmat_bin_load(&m,&n,"native-cmat.bin"):cvec_bin_load(&n,"native-cvec.bin");
+      cmulti **b=matrix?libis_cmat_bin_load(&m,&n,"native-cmat.bin"):libis_cvec_bin_load(&n,"native-cvec.bin");
       CHECK(b && m==(matrix?ROWS:1) && n==(matrix?COLS:N));
       for(int i=0;i<N;i++){
         CHECK(same(r[i],a[i]));
         CHECK(same(C_R(c[i]),C_R(b[i])) && same(C_I(c[i]),C_I(b[i])));
       }
-      rvec_free(N,a); cvec_free(N,b);
+      libis_rvec_free(N,a); libis_cvec_free(N,b);
     }
     puts("4 containers, 462 MPFR records PASS");
   }
@@ -68,6 +68,6 @@ int main(int argc,char **argv)
     CHECK(!remove("native-rvec.bin") && !remove("native-cvec.bin"));
     CHECK(!remove("native-rmat.bin") && !remove("native-cmat.bin"));
   }
-  rvec_free(N,r); cvec_free(N,c);
+  libis_rvec_free(N,r); libis_cvec_free(N,c);
   return 0;
 }

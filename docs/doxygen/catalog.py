@@ -16,7 +16,7 @@ def catalog(html, english):
     functions = {}
     callers = defaultdict(set)
     sources = {p.name: p for p in Path("../src").rglob("*.c")}
-    for xml in (html.parent / "xml").glob("*_8c.xml"):
+    for xml in (html.parent / "xml" / html.name).glob("*_8c.xml"):
         tree = ET.parse(xml)
         source = sources.get(Path(tree.findtext("compounddef/compoundname")).name)
         if source is None:
@@ -35,7 +35,7 @@ def catalog(html, english):
                 callers[called].add(name)
             signature = node.findtext("definition") + node.findtext("argsstring")
             anchor = node.get("id")[len(xml.stem) + 2:]
-            tokens = set(re.findall(r'\b(?:MPFR_RND[A-Z]+|mpfr_\w+|get_round_mode|LIBIS_FAIL|NULL_EXC\d+|malloc|calloc|free)\b', body))
+            tokens = set(re.findall(r'\b(?:MPFR_RND[A-Z]+|mpfr_\w+|libis_get_round_mode|LIBIS_FAIL|NULL_EXC\d+|malloc|calloc|free)\b', body))
             functions[name] = (signature, xml.stem, anchor, tokens)
     if symbols != functions.keys():
         raise ValueError(f"Missing public definitions: {sorted(symbols-functions.keys())[:10]}")

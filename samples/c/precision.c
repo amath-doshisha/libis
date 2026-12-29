@@ -3,7 +3,7 @@
 #include <isys.h>
 int main(void)
 {
-  rmulti *x=rallocate_prec(128);
+  rmulti *x=libis_rallocate_prec(128);
   mpfr_set_ui(x,1,MPFR_RNDN);
   mpfr_div_ui(x,x,3,MPFR_RNDN);
   mpfr_printf("%.36Rg\n",x);
@@ -16,6 +16,6 @@ int main(void)
   int ok=mpfr_get_prec(x)==128 && mpfr_number_p(x) &&
          mpfr_cmp_ui_2exp(error,1,-129)==0;
   mpfr_clear(error);
-  rmfree(x);
+  libis_rmfree(x);
   return !ok;
 }

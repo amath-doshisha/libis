@@ -32,8 +32,8 @@ static int saved_prec;
 static mpfr_rnd_t saved_mode;
 static void restore_numeric_state(void){
   libis_set_error_handler(saved_handler);
-  set_default_prec(saved_prec);
-  set_round_mode(saved_mode);
+  libis_set_default_prec(saved_prec);
+  libis_set_round_mode(saved_mode);
 }
 static void gateway_failure(const char *function,int line){
   restore_numeric_state();
@@ -281,8 +281,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   int prec=64,rnd_mode=0;
   char cmd[64];
   saved_handler=libis_set_error_handler(gateway_failure);
-  saved_prec=get_default_prec();
-  saved_mode=get_round_mode();
+  saved_prec=libis_get_default_prec();
+  saved_mode=libis_get_round_mode();
   if(nrhs<=N0 || !mxIsChar(prhs[0]) || !IS_NUMR(nrhs,prhs,1) || !IS_NUMR(nrhs,prhs,2) ||
      mxIsComplex(prhs[1]) || mxIsComplex(prhs[2])) MATLAB_ERROR("Invalid command arguments.");
   for(int i=1;i<nrhs;i++) validate_input(prhs[i]);
@@ -312,10 +312,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
        !strchr("rcRC",mxGetChars(prhs[N0])[0])))
       MATLAB_ERROR("Expected a two-dimensional multi identity matrix.");
   }
-  set_default_prec(prec);
-  if(rnd_mode>0){ set_round_mode(MPFR_RNDU); }
-  else if(rnd_mode<0){ set_round_mode(MPFR_RNDD); }
-  else               { set_round_mode(MPFR_RNDN); }
+  libis_set_default_prec(prec);
+  if(rnd_mode>0){ libis_set_round_mode(MPFR_RNDU); }
+  else if(rnd_mode<0){ libis_set_round_mode(MPFR_RNDD); }
+  else               { libis_set_round_mode(MPFR_RNDN); }
   entry->call(nlhs,plhs,nrhs,prhs);
   restore_numeric_state();
   return;

@@ -18,7 +18,7 @@ Retain the MIT grant, third-party notices and both GPL and LGPL texts. Check the
 Use route III for any target missing from the supplied list, including Windows and Linux in a macOS-only package.
 ### macOS Universal dependencies
 
-On Apple Silicon avoid GMP builds using Apple's reserved x18 in arithmetic loops. GMP 6.2.1 previously crashed during real eigenvalue computation. Relink executables with the replacement dependencies. MPFR can also pull in the old GMP.
+On Apple Silicon avoid GMP builds using Apple's reserved x18 in arithmetic loops. Relink executables with the replacement dependencies. MPFR can also pull in the old GMP.
 
 Tests targeted macOS 13.0 with [GMP 6.3.0 sources](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz) and Universal MPFR 4.2.0 headers and archive. Run from the root with the MPFR prefix as argument two. The [setup script](../cmake/macos-universal.sh) checks the GMP SHA-256 and uses a separate directory without altering system libraries.
 

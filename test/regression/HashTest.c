@@ -57,17 +57,17 @@ int main(void)
    printf("General Purpose Hash Function Algorithms Test\n");
    printf("By Arash Partow - 2002         \n");
    printf("Key:                         %s\n",key);
-   printf(" 1. RS-Hash Function Value:   %u\n",RSHash(key));
-   printf(" 2. JS-Hash Function Value:   %u\n",JSHash(key));
-   printf(" 3. PJW-Hash Function Value:  %u\n",PJWHash(key));
-   printf(" 4. ELF-Hash Function Value:  %u\n",ELFHash(key));
-   printf(" 5. BKDR-Hash Function Value: %u\n",BKDRHash(key));
-   printf(" 6. SDBM-Hash Function Value: %u\n",SDBMHash(key));
-   printf(" 7. DJB-Hash Function Value:  %u\n",DJBHash(key));
-   printf(" 8. DEK-Hash Function Value:  %u\n",DEKHash(key));
-   printf(" 9. BP-Hash Function Value:   %u\n",BPHash(key));
-   printf("10. FNV-Hash Function Value:  %u\n",FNVHash(key));
-   printf("11. AP-Hash Function Value:   %u\n",APHash(key));
+   printf(" 1. RS-Hash Function Value:   %u\n",libis_rs_hash(key));
+   printf(" 2. JS-Hash Function Value:   %u\n",libis_js_hash(key));
+   printf(" 3. PJW-Hash Function Value:  %u\n",libis_pjw_hash(key));
+   printf(" 4. ELF-Hash Function Value:  %u\n",libis_elf_hash(key));
+   printf(" 5. BKDR-Hash Function Value: %u\n",libis_bkdr_hash(key));
+   printf(" 6. SDBM-Hash Function Value: %u\n",libis_sdbm_hash(key));
+   printf(" 7. DJB-Hash Function Value:  %u\n",libis_djb_hash(key));
+   printf(" 8. DEK-Hash Function Value:  %u\n",libis_dek_hash(key));
+   printf(" 9. BP-Hash Function Value:   %u\n",libis_bp_hash(key));
+   printf("10. FNV-Hash Function Value:  %u\n",libis_fnv_hash(key));
+   printf("11. AP-Hash Function Value:   %u\n",libis_ap_hash(key));
 
    return 0;
 }

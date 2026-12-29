@@ -7,7 +7,7 @@
 /* Each rejected input is followed by a successful read in the same process. */
 static int records(int bits)
 {
-  rmulti *x=rallocate_prec(bits),*y=NULL;
+  rmulti *x=libis_rallocate_prec(bits),*y=NULL;
   for(int i=0;i<7;i++){
     FILE *f=tmpfile();
     CHECK(f);
@@ -19,11 +19,11 @@ static int records(int bits)
     rewind(f);
     CHECK(!libis_real_read(f,&y) && mpfr_get_prec(y)==bits);
     CHECK(mpfr_nan_p(x)?mpfr_nan_p(y):(mpfr_equal_p(x,y) && mpfr_signbit(x)==mpfr_signbit(y)));
-    rmfree(y); y=NULL;
+    libis_rmfree(y); y=NULL;
     CHECK(libis_real_read(f,&y) && !y);
     fclose(f);
   }
-  rmfree(x);
+  libis_rmfree(x);
   return 0;
 }
 
@@ -47,7 +47,7 @@ static int raw_record(mpfr_prec_t p,mpfr_sign_t sign,mpfr_exp_t exp,
     else if(exp==__MPFR_EXP_NAN) CHECK(mpfr_nan_p(y));
     else CHECK(mpfr_regular_p(y) && mpfr_get_exp(y)==exp);
     CHECK(!!mpfr_signbit(y)==(sign<0));
-    rmfree(y);
+    libis_rmfree(y);
   }
   CHECK(!fclose(f));
   return 0;
@@ -84,8 +84,8 @@ static int invalid_writes(void)
 {
   FILE *f=tmpfile();
   CHECK(f);
-  rmulti *x=rallocate_prec(GMP_NUMB_BITS+1);
-  rset_d(x,1);
+  rmulti *x=libis_rallocate_prec(GMP_NUMB_BITS+1);
+  libis_rset_d(x,1);
   rmulti bad=*x;
   bad._mpfr_sign=0;
   CHECK(libis_real_write(f,&bad));
@@ -99,7 +99,7 @@ static int invalid_writes(void)
   limbs[0]=limbs[1]=0;
   CHECK(libis_real_write(f,&bad));
   CHECK(ftell(f)==0 && !libis_real_write(f,x));
-  rmfree(x);
+  libis_rmfree(x);
   CHECK(!fclose(f));
   return 0;
 }
@@ -140,13 +140,13 @@ int main(void)
   free(data);
   f=fopen(path,"wb"); CHECK(f);
   fwrite("cvec",1,4,f); fwrite(&n,sizeof n,1,f);
-  cmulti *z=callocate_prec(128); cset_dd(z,4,-3);
-  cbin_save(z,f); rbin_save(C_R(z),f); fclose(f);
+  cmulti *z=libis_callocate_prec(128); libis_cset_dd(z,4,-3);
+  libis_cbin_save(z,f); libis_rbin_save(C_R(z),f); fclose(f);
   CHECK(libis_binary_load(path,'c',0,&m,&n,&data)==2 && !data && !m && !n);
-  cvec_bin_save(1,&z,"%s",path);
-  cmulti **v=cvec_bin_load(&n,"%s",path);
+  libis_cvec_bin_save(1,&z,"%s",path);
+  cmulti **v=libis_cvec_bin_load(&n,"%s",path);
   CHECK(n==1 && v && mpfr_equal_p(C_I(v[0]),C_I(z)));
-  cvec_free(n,v); cmfree(z);
+  libis_cvec_free(n,v); libis_cmfree(z);
   CHECK(!remove(path));
   return 0;
 }

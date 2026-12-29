@@ -3,8 +3,8 @@
 #ifndef IS_DEIG_DQDS_H
 #define IS_DEIG_DQDS_H
 
-void deig_sym2x2(double *lambda1, double *lambda2, double x1, double x2, double x3);
-double deig_Johnson_shift(int m0, int k, int m, double *q, double *e, double *W);
-void deig_dqds(int m, double *lambda, double *b, double *a, int debug);
+void libis_deig_sym2x2(double *lambda1, double *lambda2, double x1, double x2, double x3);
+double libis_deig_johnson_shift(int m0, int k, int m, double *q, double *e, double *W);
+void libis_deig_dqds(int m, double *lambda, double *b, double *a, int debug);
 
 #endif

@@ -7,7 +7,7 @@ endif()
 execute_process(COMMAND "${PROGRAM}" ${args} RESULT_VARIABLE code
   OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 30)
 if(CASE STREQUAL "array")
-  if(NOT "${code}" STREQUAL "1" OR NOT err MATCHES "array_mul returned NULL for x[(]2x1x2[)] and y[(]1x2x1[)]")
+  if(NOT "${code}" STREQUAL "1" OR NOT err MATCHES "libis_array_mul returned NULL for x[(]2x1x2[)] and y[(]1x2x1[)]")
     message(FATAL_ERROR "Unexpected array result (${code}): ${out} ${err}")
   endif()
 elseif(CASE STREQUAL "newton")

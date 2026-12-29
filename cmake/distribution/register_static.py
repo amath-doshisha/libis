@@ -16,7 +16,7 @@ from zipfile import ZipFile
 from master import ROOT, check, digest, ignored
 
 SCHEMA = 'libis-static-v1'
-COUNTS = dict(samples=7, client=2, regression=14)
+COUNTS = dict(samples=7, client=2, regression=17)
 LEDGERS = {'MASTER.json', 'TESTS.json', 'SHA256SUMS'}
 BASE = {'README.md', 'README.ja.md', 'legacy.mk'}
 
@@ -122,15 +122,17 @@ def inspect(root=ROOT, lib=None):
     previous = inputs(root, previous_docs=True)
     for t, item in rows.items():
         proof = tests['targets'][t]
+        match = any(all(item[k] == v for k, v in fp.items()) for fp in (current, previous))
+        # Only stale entries may retain evidence from the smaller suite.
+        valid_counts = proof['tests']==COUNTS or (not match and proof['tests']==dict(COUNTS, regression=14))
         check(proof['target']==item['target']==t and proof['status']=='passed' and
-              proof['tests']==COUNTS and set(item['logs'])==transport_keys(t) and
+              valid_counts and set(item['logs'])==transport_keys(t) and
               all(re.fullmatch('[0-9a-f]{64}', v) for v in [*item['logs'].values(),item['inventory']]) and
               proof['configuration']=='Release static' and proof['bundled_dependencies']==[] and
               proof['archive']=='lib/'+filename(t) and re.fullmatch('[0-9a-f]{40}',item['source']) and
               all(proof[k]==item[k] for k in ('source','compiler','GMP','MPFR')) and
               digest(lib/t/filename(t))==proof['sha256']==proof['archive_sha256']==item['binary_sha256'],
               'INVALID '+t)
-        match = any(all(item[k] == v for k, v in fp.items()) for fp in (current, previous))
         states[t] = 'PASS' if match else 'STALE'
     return states, rows, tests['targets']
 

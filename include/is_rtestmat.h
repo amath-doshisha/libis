@@ -6,9 +6,9 @@
 #include<is_rmulti.h>
 
 // Toeplitz matrix
-void rmat_toeplitz(int m, int n, rmulti **A, int LDA, int k, double *a, int offset);
+void libis_rmat_toeplitz(int m, int n, rmulti **A, int LDA, int k, double *a, int offset);
 
 // Cauchy matrix
-void rmat_cauchy(int m, int n, rmulti **A, int LDA);
+void libis_rmat_hilbert(int m, int n, rmulti **A, int LDA);
 
 #endif

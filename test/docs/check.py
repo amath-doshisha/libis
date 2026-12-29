@@ -59,7 +59,7 @@ def check_readme_steps():
 
 
 def check_doxygen_versions():
-    validate = runpy.run_path(str(ROOT / "docs/check_doxygen.py"))["validate"]
+    validate = runpy.run_path(str(ROOT / "docs/doxygen/check_doxygen.py"))["validate"]
     for version in ("1.9.8", "1.18.1", "1.19.0 (development)"):
         validate(version)
     for version in ("1.18.0", "1.18.0 (packaged)", "1.18.0-1", "", "unknown"):
@@ -76,19 +76,21 @@ def check_index():
     check_readme_steps()
     docs = ROOT / "docs"
     parser = GuideLinks()
-    parser.feed((docs / "index.html").read_text(encoding="utf-8"))
+    parser.feed((docs / "pages/index.html").read_text(encoding="utf-8"))
     parser.close()
     guides = docs / "guides"
     pages = {name + suffix for name in ("manual","api","ai","binary","license")
              for suffix in (".md",".ja.md")}
     if pages != {p.relative_to(guides).as_posix() for p in guides.rglob("*.md")}:
         raise ValueError("English and Japanese guides differ in scope")
-    expected = {"guides/" + name for name in pages}
-    if not expected or parser.links != expected:
-        raise ValueError(f"Missing or unexpected guide links: {parser.links ^ expected}")
-    for link in parser.links:
-        if not (docs / link).read_text(encoding="utf-8").strip():
-            raise ValueError(f"Empty guide: {link}")
+    if parser.links != {"./ja/index.html", "./en/index.html"}:
+        raise ValueError(f"Invalid language selector: {parser.links}")
+    for suffix in (".md", ".ja.md"):
+        index = (docs / ("README" + suffix)).read_text(encoding="utf-8")
+        for name in ("manual", "api", "ai", "binary", "license"):
+            guide = "guides/" + name + suffix
+            if f"]({guide})" not in index or not (docs / guide).read_text(encoding="utf-8").strip():
+                raise ValueError(f"Missing or empty guide: {guide}")
     return check_ai_guides(guides)
 
 
@@ -125,9 +127,9 @@ def check_commands(page, blocks):
 
 def check_roles(page, text):
     roles = [
-        (("スカラー", "Scalar"), ["rallocate_prec", "rset_d", "rallocate_clone", "rmfree"]),
-        (("ベクトル", "Vector"), ["rvec_allocate_prec", "rvec_set_dvec", "rvec_copy_rvec", "rvec_free"]),
-        (("行列", "Matrix"), ["rmat_allocate_prec", "rmat_set_d", "rmat_copy_rmat", "rmat_free"]),
+        (("スカラー", "Scalar"), ["libis_rallocate_prec", "libis_rset_d", "libis_rallocate_clone", "libis_rmfree"]),
+        (("ベクトル", "Vector"), ["libis_rvec_allocate_prec", "libis_rvec_set_dvec", "libis_rvec_copy_rvec", "libis_rvec_free"]),
+        (("行列", "Matrix"), ["libis_rmat_allocate_prec", "libis_rmat_set_d", "libis_rmat_copy_rmat", "libis_rmat_free"]),
     ]
     for labels, names in roles:
         row = next((line for line in text.splitlines()
@@ -262,9 +264,11 @@ def function_docs(folder, symbols):
 
 
 def generate(tree, make, doxygen):
-    for pattern in (*REFERENCES, "Makefile", "docs/Makefile", "docs/doxygen.config",
-                    "docs/check_doxygen.py", "docs/finish.py", "docs/catalog.py", "docs/guides/*.md",
-                    "docs/guides/unavailable.txt", "cmake/public-symbols.txt",
+    for pattern in (*REFERENCES, "Makefile", "docs/Makefile", "docs/doxygen/Doxyfile",
+                    "docs/doxygen/check_doxygen.py", "docs/doxygen/finish.py", "docs/doxygen/catalog.py",
+                    "docs/pages/index.html", "docs/guides/*.md",
+                    "cmake/unavailable-symbols.txt", "cmake/public-symbols.txt",
+                    "src/Makefile", "src/check_mpfr.sh", "src/compile.sh",
                     "src/README.md", "src/sources.txt", "src/**/*.[ch]", "samples/c/*.c", "samples/examples.cmake",
                     "CMakePresets.json", "cmake/public-headers.txt",
                     "lib/README.md", "samples/README.md", "test/README.md"):
@@ -281,25 +285,35 @@ def generate(tree, make, doxygen):
     subprocess.run([make, "docs", f"DOXYGEN={doxygen}", f"PYTHON={sys.executable}"], cwd=tree, check=True)
     if list(protected.iterdir()) != [sentinel] or sentinel.read_bytes() != b"preserve":
         raise ValueError("Existing docs/html was modified")
+    validate_output(tree)
+
+
+def validate_output(tree):
+    """Check the complete bilingual build before publishing any HTML."""
     symbols = set((tree / "cmake/public-symbols.txt").read_text().split())
     root = tree / "build/docs"
-    for log in (root / "warnings.log", root / "en/warnings.log"):
+    if (root / "index.html").read_bytes() != (tree / "docs/pages/index.html").read_bytes():
+        raise ValueError("Language selector differs from Pages")
+    for log in (root / "warnings-ja.log", root / "warnings-en.log"):
         warnings = log.read_text(encoding="utf-8").strip()
         if warnings:
             raise ValueError(f"Doxygen warnings in {log}:\n{warnings[:2000]}")
-    japanese = function_docs(root / "xml", symbols)
-    english = function_docs(root / "en/xml", symbols)
+    japanese = function_docs(root / "xml/ja", symbols)
+    english = function_docs(root / "xml/en", symbols)
     unchanged = sorted(name for name in symbols if japanese[name] == english[name])
     if unchanged:
         raise ValueError(f"Identical Japanese and English descriptions: {unchanged[:10]}")
     for directory, title, phrase in (
-        ("html", "libis 利用ガイド", "精度を指定しての新規生成"),
-        ("en/html", "libis user guide", "Allocate a real initialized to NaN"),
+        ("ja", "libis 利用ガイド", "精度を指定しての新規生成"),
+        ("en", "libis user guide", "Allocate a real initialized to NaN"),
     ):
         html = tree / "build/docs" / directory
         index = unescape((html / "index.html").read_text(encoding="utf-8"))
         if title not in index:
             raise ValueError(f"Missing {title}")
+        for inventory in ("public-symbols.txt", "unavailable-symbols.txt"):
+            if (html / inventory).read_bytes() != (tree / "cmake" / inventory).read_bytes():
+                raise ValueError(f"Incorrect symbol list in {title}: {inventory}")
         catalog = (html / "api-index.html").read_text(encoding="utf-8")
         if 'href="api-index.html"' not in index or set(re.findall(r'<dt id="(\w+)">', catalog)) != symbols:
             raise ValueError(f"Incomplete public index in {title}")
@@ -308,7 +322,7 @@ def generate(tree, make, doxygen):
                 raise ValueError(f"Example differs from {sample} in {title}")
         if phrase not in (html / "rmulti_8c.html").read_text(encoding="utf-8"):
             raise ValueError(f"Incorrect function language in {title}")
-        suffix = "" if directory.startswith("en/") else ".ja"
+        suffix = "" if directory == "en" else ".ja"
         ai = next(html.glob("md_*ai*.html")).read_text(encoding="utf-8")
         for name in ("README" + suffix + ".md", "sources.txt"):
             copy = html / "references/src" / (name + ".txt")

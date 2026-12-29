@@ -5,7 +5,7 @@
 
 #include<is_cmulti.h>
 
-void ceig_ii(int n, cmulti **X, int LDX, cmulti **A, int LDA, cmulti **lambda, int debug);
-void ceig_ii_1pair(int n, cmulti **X, cmulti **A, int LDA, cmulti *lambda, int debug);
+void libis_ceig_ii(int n, cmulti **X, int LDX, cmulti **A, int LDA, cmulti **lambda, int debug);
+void libis_ceig_ii_1pair(int n, cmulti **x, cmulti **A, int LDA, cmulti *lambda, int debug);
 
 #endif

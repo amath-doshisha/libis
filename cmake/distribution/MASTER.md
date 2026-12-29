@@ -144,7 +144,7 @@ cmake -S project -B app @opt "-DLIBIS_INCLUDE=$work/copy/include" "-DLIBIS_ARCHI
 
 ### III. Build from source
 
-Keep the source tree intact, including CMakeLists.txt, cmake/ with licenses/, samples/, LICENSE, both NOTICE and THIRD-PARTY editions, src/ and include/. Method III needs no prebuilt libraries. Keep the lib/ directory for source-only verification. Use a fresh destination. The Release static build stages a CMake installation and checks public headers before moving it into place. Legacy make -C src install does not install a CMake package.
+Keep the source tree intact, including CMakeLists.txt, cmake/ with licenses/, samples/, LICENSE, both NOTICE and THIRD-PARTY editions, src/ and include/. Method III needs no prebuilt libraries. Keep the lib/ directory for source-only verification. Use a fresh destination. The Release static build stages a CMake installation and checks public headers before moving it into place.
 
 ```sh
 python3 -B "$tool" build "$work/installed" --cmake-arg=-GNinja &&

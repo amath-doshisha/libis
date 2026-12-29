@@ -1,0 +1,67 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+name: Publish Doxygen manuals
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libis-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+      - name: Generate and validate both manuals
+        run: |
+          python3 -B - <<'PY'
+          import shutil
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          sys.path.insert(0, "test/docs")
+          from check import check_index, generate
+
+          # Publish the exact HTML trees verified by the documentation tests.
+          check_index()
+          site = Path("_site")
+          site.mkdir()
+          with tempfile.TemporaryDirectory() as tmp:
+              tree = Path(tmp)
+              generate(tree, "make", "doxygen")
+              docs = tree / "build/docs"
+              shutil.copytree(docs / "ja", site / "ja")
+              shutil.copytree(docs / "en", site / "en")
+              shutil.copyfile(docs / "index.html", site / "index.html")
+          PY
+          test -s _site/ja/index.html
+          test -s _site/en/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -17,14 +17,14 @@ static void multi_eig_verify(int nlhs,mxArray **out,int nrhs,const mxArray **in)
   }
   array *a=mxArray_to_array(arg);
   if(ARRAY_TYPE(a)!='r' && ARRAY_TYPE(a)!='c'){
-    array_free(a);
+    libis_array_free(a);
     MATLAB_ERROR("Expected point entries.");
   }
   int n=ARRAY_M(a), matrix[]={n,n},vector[]={n,1},prec,kprec;
-  array *ca=array_get_complex(a);
-  array *v=array_allocate('c',2,matrix),*d=array_allocate('c',2,vector);
-  array *ev=array_allocate('c',2,matrix),*ed=array_allocate('c',2,vector);
-  int count=chpeig_verify(n,ARRAY_P0_C(v),n,ARRAY_P0_C(d),ARRAY_P0_C(ev),n,
+  array *ca=libis_array_get_complex(a);
+  array *v=libis_array_allocate('c',2,matrix),*d=libis_array_allocate('c',2,vector);
+  array *ev=libis_array_allocate('c',2,matrix),*ed=libis_array_allocate('c',2,vector);
+  int count=libis_chpeig_verify(n,ARRAY_P0_C(v),n,ARRAY_P0_C(d),ARRAY_P0_C(ev),n,
                           ARRAY_P0_C(ed),ARRAY_P0_C(ca),n,options[0],&prec,&kprec,options[1]);
   if(count==n){
     if(nlhs>1) out[0]=array_to_mxArray(v);
@@ -32,6 +32,6 @@ static void multi_eig_verify(int nlhs,mxArray **out,int nrhs,const mxArray **in)
     if(nlhs>=3) out[2]=array_to_mxArray(ev);
     if(nlhs==4) out[3]=array_to_mxArray(ed);
   }
-  array_free(a); array_free(ca); array_free(v); array_free(d); array_free(ev); array_free(ed);
+  libis_array_free(a); libis_array_free(ca); libis_array_free(v); libis_array_free(d); libis_array_free(ev); libis_array_free(ed);
   if(count!=n) MATLAB_ERROR("Not all eigenpairs were verified.");
 }

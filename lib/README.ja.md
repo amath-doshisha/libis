@@ -18,7 +18,7 @@ libis.a または libis.lib は GMP・MPFR の実装を含みません。両方�
 提供一覧にない構成は方式 III を使います。macOS 限定の配布では Windows・Linux が該当します。
 ### macOS Universal 版の依存ライブラリ
 
-Apple Silicon では、Apple が予約する x18 を演算ループに使う GMP を避ける。旧環境の GMP 6.2.1 で実固有値の計算中に異常終了を確認した。libis.a は GMP と MPFR を含まないため、既存の実行ファイルは依存先を変更して再リンクする。MPFR 経由で旧 GMP が読み込まれる場合もある。
+Apple Silicon では、Apple が予約する x18 を演算ループに使う GMP を避ける。libis.a は GMP と MPFR を含まないため、既存の実行ファイルは依存先を変更して再リンクする。MPFR 経由で旧 GMP が読み込まれる場合もある。
 
 検証時は macOS 13.0 を対象に、[GMP 6.3.0 のソース](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz) とインストール済みの Universal 版 MPFR 4.2.0（静的ライブラリとヘッダー）を使用した。次はリポジトリ直下での例。第2引数は MPFR のインストール先を指定する。[準備スクリプト](../cmake/macos-universal.sh) は GMP の SHA-256 を確認し、システムのライブラリを変更せずに専用のディレクトリを作る。
 

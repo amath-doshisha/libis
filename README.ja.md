@@ -1,13 +1,13 @@
 # iSystem Library (libis)
 
-[English](README.md) · [マニュアル](docs/guides/manual.ja.md) · [AI 用ガイド](docs/guides/ai.ja.md)
+[English](README.md) · [マニュアル](docs/README.ja.md) · [AI 用ガイド](docs/guides/ai.ja.md) · [オンライン C API](https://amath-doshisha.github.io/libis/)
 
 libis は多倍長計算、区間演算、連立一次方程式、固有値計算のための C・MATLAB ライブラリです。
 
 <!-- LIBIS:SELECTION -->
 **Release**
 
-提供対象 · `a446a0706438e37c9f1b7fcb0648fd4de7bc289a`
+提供対象 · `b718f42e76b90f16683cd33d1edabf830802a1ce`
 
 [C ZIP 一覧](lib/PACKAGES.ja.md) · macos/arm64/appleclang, macos/arm64/gcc, macos/arm64/llvm, macos/universal2/appleclang
 MEX は手元の MATLAB で生成します。
@@ -89,6 +89,8 @@ C11 コンパイラ、CMake 3.21 以降、同じ CPU・コンパイラ向けの 
 <a id="step-3-1"></a>
 
 ### 3.1 macOS
+
+配布する C 静的ライブラリの試験環境は Apple シリコン搭載の macOS 27.3.1 です。x86_64 版は Rosetta で試験しています。これより古い macOS と Intel Mac 実機は未確認です。お使いの環境に合わせてビルドする場合は方式 III を選んでください。
 
 <a id="step-3-1-1"></a>
 
@@ -286,11 +288,11 @@ cmake --install build --config Release --prefix "$PWD/out"
 ```c
 #include <isys.h>
 int main(void) {
-    rmulti *x = rallocate_prec(128);
+    rmulti *x = libis_rallocate_prec(128);
     mpfr_set_ui(x, 3, MPFR_RNDN);
     mpfr_sub_ui(x, x, 2, MPFR_RNDN);
     mpfr_printf("difference = %.0Rf\n", x);
-    rmfree(x);
+    libis_rmfree(x);
     return 0;
 }
 ```
@@ -514,7 +516,7 @@ libis('copy')
 libis('install')
 ```
 
-[旧コマンドからの移行と名前の競合](matlab/README.ja.md#compatibility)
+[名前の競合](matlab/README.ja.md#compatibility)
 
 `libis('start')` と `libis('build',...)` の有効化処理では、今回一時的に追加した `setup/` を終了時に検索パスから外します。計算用のパスは残ります。
 

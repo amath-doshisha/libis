@@ -5,9 +5,9 @@
 
 #include<is_rmulti.h>
 
-void reig_sym2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmulti *x3);
-void reig_Johnson_shift(rmulti *dmu, int m0, int k, int m, rmulti **q, rmulti **e, rmulti **W);
-void reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug);
+void libis_reig_sym2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmulti *x3);
+void libis_reig_johnson_shift(rmulti *dmu, int m0, int k, int m, rmulti **q, rmulti **e, rmulti **W);
+void libis_reig_dqds(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug);
 
 #endif
 

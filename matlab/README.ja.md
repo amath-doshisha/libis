@@ -141,13 +141,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 
 <a id="compatibility"></a>
 
-**旧コマンドからの移行と名前の競合**
+**名前の競合**
 
-ソース直下で `libis('help')` を実行すると操作一覧を表示します。旧スクリプトの `libis_start` は `libis('start')`、`libis_install_user` と `libis_setup_user` はそれぞれ `libis('install',...)` と `libis('setup',...)` に変更します。他の操作も `libis_` を除いた操作名を先頭に置き、後続の引数の順序を維持します。
-
-旧10コマンドを使う場合だけ、ソース直下で `addpath(fullfile(pwd,'setup','compat'))` を実行し、ソース直下を現在のフォルダにしたまま旧スクリプトを実行します。不要になったら `rmpath(fullfile(pwd,'setup','compat'))` で解除します。内部関数 `libis_command` は廃止しました。
-
-旧関数の `libis_copy`、`libis_enable`、`libis_install_user`、`libis_uninstall`、`libis_setup_user`、`libis_update` では、末尾のコピー先に `''` または `""` を指定すると省略扱いになります。新しい `libis` では空文字列を渡さず、引数自体を省略します。例えば `libis_copy('macos-brew','')` は `libis('copy','macos-brew')` に相当します。
+ソース直下で `libis('help')` を実行すると操作一覧を確認できます。コピー先を指定しない場合は `libis('copy','macos-brew')` のように引数を省略します。
 
 `which libis -all` と `whos libis` で同名関数や変数を確認します。変数は必要に応じて別名で保存し、使用するソース直下の `libis.m` が選ばれていることを確認します。
 
@@ -189,7 +185,9 @@ libis('uninstall','macos-brew')
 - 自動設定にはホーム配下でソース外の個人用 userpath が1つ必要です。手動の設定や複数の startup.m は先に整理します。既存の UTF-8 ファイルを変更する前に同じ場所に startup-*.bak を保存します。再起動検査に失敗すると元に戻します。競合時はバックアップと現状を比較し、自分の変更を残して復元します。設定できない場合は明示した新規のコピー先と `libis('start',destination)` を使います。
 - ログは ~/.libis/logs、コピーの照合記録は ~/.libis に保存します。削除は自動化で作成した未変更のコピーだけが対象です。他のセッションを閉じ、解除後に実行します。自動起動を確認できない場合は手順7.9.4で実際の検索先を確認します。GUI とコンソールの初期化通知を最大120秒待ちます。時間超過時は開いたウィンドウを確認し、重複起動を避けます。
 
-`libis('start')` と `libis('build',...)` の有効化処理では、今回一時的に追加した `setup/` を終了時に検索パスから外します。計算用のパスは残ります。既に検索パスにある `setup/` と、利用者が追加した `setup/compat/` は維持します。有効化に失敗した場合は、開始前の検索パスと有効化情報を復元します。別の版に切り替える前に、現在の版で `libis_unsetup` を実行します。旧版の互換用パスを追加していた場合は、そのパスも手動で外してください。
+`libis('start')` と `libis('build',...)` の有効化処理では、今回一時的に追加した `setup/` を終了時に検索パスから外します。計算用のパスは残ります。既に検索パスにある `setup/` と、利用者が追加した `setup/compat/` は維持します。有効化に失敗した場合は、開始前の検索パスと有効化情報を復元します。別の版に切り替える前に、現在の版で `libis_unsetup` を実行します。
+
+任意の補助関数（`libis_status` など）を使うには、ソース直下で `addpath(fullfile(pwd,'setup','compat'))` を実行します。今回追加した場合は、使用後に同じ場所で `rmpath(fullfile(pwd,'setup','compat'))` を実行します。
 
 **移行と復元**
 

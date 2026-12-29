@@ -15,98 +15,98 @@ int main()
   cmulti **cF=NULL,**cF0=NULL,**cF1=NULL,**cFc=NULL,**cFr=NULL,**cJ=NULL,**cJ0=NULL,**cJ1=NULL,**cJc=NULL,**cJr=NULL,**cx=NULL;
 
   // vars
-  func_eval(func_script(begin));
+  libis_func_eval(libis_func_script(begin));
 
   // F
-  fF=func_eval(func_script(str));
-  n=func_asize(fF);
+  fF=libis_func_eval(libis_func_script(str));
+  n=libis_func_asize(fF);
   printf("n=%d\n",n);
-  rF=rvec_allocate(n);
-  rF0=rvec_allocate(n);
-  rF1=rvec_allocate(n);
-  cF=cvec_allocate(n);
-  cF0=cvec_allocate(n);
-  cF1=cvec_allocate(n);
-  cFc=cvec_allocate(n);
-  cFr=cvec_allocate(n);
+  rF=libis_rvec_allocate(n);
+  rF0=libis_rvec_allocate(n);
+  rF1=libis_rvec_allocate(n);
+  cF=libis_cvec_allocate(n);
+  cF0=libis_cvec_allocate(n);
+  cF1=libis_cvec_allocate(n);
+  cFc=libis_cvec_allocate(n);
+  cFr=libis_cvec_allocate(n);
 
   // x
-  rx=rvec_allocate(n);
-  cx=cvec_allocate(n);
+  rx=libis_rvec_allocate(n);
+  cx=libis_cvec_allocate(n);
   //  rvec_set_s(n,rx,sx);
-  rvec_set_rand(n,rx,2,-1);
+  libis_rvec_set_rand(n,rx,2,-1);
   //  cvec_set_s(n,cx,sx);
-  cvec_set_rand(n,cx,2,-1);
+  libis_cvec_set_rand(n,cx,2,-1);
 
   // J
-  fJ=func_eval(func_grad(func_retain(fF),func_var1_list(n)));
+  fJ=libis_func_eval(libis_func_grad(libis_func_retain(fF),libis_func_var1_list(n)));
   LDJ=n;
-  rJ=rmat_allocate(LDJ,n);
-  rJ0=rmat_allocate(LDJ,n);
-  rJ1=rmat_allocate(LDJ,n);
-  cJ=cmat_allocate(LDJ,n);
-  cJ0=cmat_allocate(LDJ,n);
-  cJ1=cmat_allocate(LDJ,n);
-  cJc=cmat_allocate(LDJ,n);
-  cJr=cmat_allocate(LDJ,n);
+  rJ=libis_rmat_allocate(LDJ,n);
+  rJ0=libis_rmat_allocate(LDJ,n);
+  rJ1=libis_rmat_allocate(LDJ,n);
+  cJ=libis_cmat_allocate(LDJ,n);
+  cJ0=libis_cmat_allocate(LDJ,n);
+  cJ1=libis_cmat_allocate(LDJ,n);
+  cJc=libis_cmat_allocate(LDJ,n);
+  cJr=libis_cmat_allocate(LDJ,n);
 
   // map
-  rvec_func_list(n,rF,fF,n,rx);
-  irvec_func_list(n,rF0,rF1,fF,n,rx,rx);
-  rmat_func_list2(n,n,rJ,LDJ,fJ,n,rx);
-  irmat_func_list2(n,n,rJ0,rJ1,LDJ,fJ,n,rx,rx);
-  cvec_func_list(n,cF,fF,n,cx);
-  icvec_func_list(n,cF0,cF1,fF,n,cx,cx);
-  icvec_mid_rad_icvec(n,cFc,cFr,cF0,cF1);
-  cmat_func_list2(n,n,cJ,LDJ,fJ,n,cx);
-  icmat_func_list2(n,n,cJ0,cJ1,LDJ,fJ,n,cx,cx);
-  icmat_center_radius(n,n,cJc,LDJ,cJr,LDJ,cJ0,LDJ,cJ1,LDJ);
+  libis_rvec_func_list(n,rF,fF,n,rx);
+  libis_irvec_func_list(n,rF0,rF1,fF,n,rx,rx);
+  libis_rmat_func_list2(n,n,rJ,LDJ,fJ,n,rx);
+  libis_irmat_func_list2(n,n,rJ0,rJ1,LDJ,fJ,n,rx,rx);
+  libis_cvec_func_list(n,cF,fF,n,cx);
+  libis_icvec_func_list(n,cF0,cF1,fF,n,cx,cx);
+  libis_icvec_mid_rad_icvec(n,cFc,cFr,cF0,cF1);
+  libis_cmat_func_list2(n,n,cJ,LDJ,fJ,n,cx);
+  libis_icmat_func_list2(n,n,cJ0,cJ1,LDJ,fJ,n,cx,cx);
+  libis_icmat_center_radius(n,n,cJc,LDJ,cJr,LDJ,cJ0,LDJ,cJ1,LDJ);
 
 
   // output
-  printf("fF="); func_print(fF); printf("\n");
-  printf("fJ="); func_print(fJ); printf("\n");
+  printf("fF="); libis_func_print(fF); printf("\n");
+  printf("fJ="); libis_func_print(fJ); printf("\n");
   printf("------- real \n");
-  rvec_print(n,rx,"x=",'f',digits);
-  rvec_print(n,rF,"F=",'f',digits);
-  irvec_print(n,rF0,rF1,"[F]=",'f',digits);
-  rmat_print(n,n,rJ,LDJ,"J=",'f',digits);
-  irmat_print(n,n,rJ0,LDJ,rJ1,LDJ,"[J]=",'f',digits);
+  libis_rvec_print(n,rx,"x=",'f',digits);
+  libis_rvec_print(n,rF,"F=",'f',digits);
+  libis_irvec_print(n,rF0,rF1,"[F]=",'f',digits);
+  libis_rmat_print(n,n,rJ,LDJ,"J=",'f',digits);
+  libis_irmat_print(n,n,rJ0,LDJ,rJ1,LDJ,"[J]=",'f',digits);
   printf("------- complex \n");
-  cvec_print(n,cx,"x=",'f',digits);
-  cvec_print(n,cF,"F=",'f',digits);
-  icvec_print(n,cF0,cF1,"[F]=",'f',digits);
-  cvec_print(n,cFc,"Fc=",'f',3);
-  cvec_print(n,cFr,"Fr=",'e',3);
-  cmat_print(n,n,cJ,LDJ,"J=",'f',digits);
-  icmat_print(n,n,cJ0,LDJ,cJ1,LDJ,"[J]=",'f',digits);
-  cmat_print(n,n,cJc,LDJ,"Jc=",'f',3);
-  cmat_print(n,n,cJr,LDJ,"Jr=",'e',3);
+  libis_cvec_print(n,cx,"x=",'f',digits);
+  libis_cvec_print(n,cF,"F=",'f',digits);
+  libis_icvec_print(n,cF0,cF1,"[F]=",'f',digits);
+  libis_cvec_print(n,cFc,"Fc=",'f',3);
+  libis_cvec_print(n,cFr,"Fr=",'e',3);
+  libis_cmat_print(n,n,cJ,LDJ,"J=",'f',digits);
+  libis_icmat_print(n,n,cJ0,LDJ,cJ1,LDJ,"[J]=",'f',digits);
+  libis_cmat_print(n,n,cJc,LDJ,"Jc=",'f',3);
+  libis_cmat_print(n,n,cJr,LDJ,"Jr=",'e',3);
 
 
   // free
-  fF=func_del(fF);
-  fJ=func_del(fJ);
-  rx=rvec_free(n,rx);
-  rF=rvec_free(n,rF);
-  rF0=rvec_free(n,rF0);
-  rF1=rvec_free(n,rF1);
-  rJ=rmat_free(LDJ,n,rJ);
-  rJ0=rmat_free(LDJ,n,rJ0);
-  rJ1=rmat_free(LDJ,n,rJ1);
-  cx=cvec_free(n,cx);
-  cF=cvec_free(n,cF);
-  cF0=cvec_free(n,cF0);
-  cF1=cvec_free(n,cF1);
-  cJ=cmat_free(LDJ,n,cJ);
-  cJ0=cmat_free(LDJ,n,cJ0);
-  cJ1=cmat_free(LDJ,n,cJ1);
-  cvec_free(n,cFc);
-  cvec_free(n,cFr);
-  cmat_free(LDJ,n,cJc);
-  cmat_free(LDJ,n,cJr);
-  func_clear();
-  int balance=func_new_del_check_sum();
+  fF=libis_func_del(fF);
+  fJ=libis_func_del(fJ);
+  rx=libis_rvec_free(n,rx);
+  rF=libis_rvec_free(n,rF);
+  rF0=libis_rvec_free(n,rF0);
+  rF1=libis_rvec_free(n,rF1);
+  rJ=libis_rmat_free(LDJ,n,rJ);
+  rJ0=libis_rmat_free(LDJ,n,rJ0);
+  rJ1=libis_rmat_free(LDJ,n,rJ1);
+  cx=libis_cvec_free(n,cx);
+  cF=libis_cvec_free(n,cF);
+  cF0=libis_cvec_free(n,cF0);
+  cF1=libis_cvec_free(n,cF1);
+  cJ=libis_cmat_free(LDJ,n,cJ);
+  cJ0=libis_cmat_free(LDJ,n,cJ0);
+  cJ1=libis_cmat_free(LDJ,n,cJ1);
+  libis_cvec_free(n,cFc);
+  libis_cvec_free(n,cFr);
+  libis_cmat_free(LDJ,n,cJc);
+  libis_cmat_free(LDJ,n,cJr);
+  libis_func_clear();
+  int balance=libis_func_new_del_check_sum();
   printf("check sum: %d\n",balance);
   return balance!=0;
 }

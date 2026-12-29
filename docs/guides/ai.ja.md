@@ -32,7 +32,7 @@ macOS arm64 で「Unsafe arm64 GMP uses reserved x18」と表示されたら、�
 ## 2. API を確認する
 
 1. [公開ヘッダー一覧](../../cmake/public-headers.txt)から対象を特定し、[isys.h](../../src/isys.h) と該当ヘッダーで型、引数順、所有権を確認する。[公開シンボル一覧](../../cmake/public-symbols.txt)で関数名を照合し、対象ライブラリへのリンクも試す。
-2. [API ガイド](api.ja.md)の推奨名を優先する。例として `libis_dvec_clone` の戻り値は `dvec_free` で解放する。互換名 `dvec_allocate_clone` は既存コード用。[未実装一覧](unavailable.txt)の名前や調査用の `LIBIS_DECLARE_UNIMPLEMENTED` に依存しない。
+2. [API ガイド](api.ja.md)の推奨名を優先する。例として `libis_dvec_clone` の戻り値は `libis_dvec_free` で解放する。[未実装一覧](../../cmake/unavailable-symbols.txt)の名前や調査用の `LIBIS_DECLARE_UNIMPLEMENTED` に依存しない。
 3. 本体の公開ヘッダーは `src/` の原本を編集し、CMake 再構成または `make headers` で再生成する。`include/` は直接編集しない。`make check-headers` で照合する。新しい外部関数は `libis_` で始まる小文字の snake_case、ファイル内限定の補助関数は `static` とする。既存名と呼出規約を保つ。
 
 ### 本体の実装を探す
@@ -67,28 +67,28 @@ macOS arm64 で「Unsafe arm64 GMP uses reserved x18」と表示されたら、�
 
 | 多倍長実数 | 確保 | 値の設定 | 複製 | 解放 |
 |---|---|---|---|---|
-| スカラー | `rallocate_prec` | `rset_d` | `rallocate_clone` | `rmfree` |
-| ベクトル | `rvec_allocate_prec` | `rvec_set_dvec` | `rvec_copy_rvec` | `rvec_free` |
-| 行列 | `rmat_allocate_prec` | `rmat_set_d` | `rmat_copy_rmat` | `rmat_free` |
+| スカラー | `libis_rallocate_prec` | `libis_rset_d` | `libis_rallocate_clone` | `libis_rmfree` |
+| ベクトル | `libis_rvec_allocate_prec` | `libis_rvec_set_dvec` | `libis_rvec_copy_rvec` | `libis_rvec_free` |
+| 行列 | `libis_rmat_allocate_prec` | `libis_rmat_set_d` | `libis_rmat_copy_rmat` | `libis_rmat_free` |
 
 スカラーの複製は新規確保。表のベクトルと行列のコピー先は先に確保する。解放時には確保時の長さ、行列では列間隔と列数を渡す。表の倍精度入力は既に double の値に使う。
 
-**確保失敗**　`rallocate_prec` と `callocate_prec` は失敗時に `LIBIS_FAIL()` を呼び、既定ではプロセスが終了する。戻り値の NULL 検査で回復できない。通常の変換失敗は下例のように解放して戻る。
+**確保失敗**　`libis_rallocate_prec` と `libis_callocate_prec` は失敗時に `LIBIS_FAIL()` を呼び、既定ではプロセスが終了する。戻り値の NULL 検査で回復できない。通常の変換失敗は下例のように解放して戻る。
 
 **精度と丸め**　十進 p 桁の情報量は約 p log₂(10) ビット。例えば30桁なら切り上げて100ビットを出発点とし、余裕を加えて128ビットで試し、さらに精度を上げて結果と残差を比較する。桁落ちや中間丸めがあるので固定の余裕で正確さは保証できない。中間変数にも十分な精度を与える。
 
-MPFR に直接渡す `MPFR_RNDN` はその呼び出しの最近接丸め。libis の `get_round_mode` を参照する演算には `set_round_mode` の設定が効く。変更前に `get_round_mode` で保存し、エラーで戻る経路も含めて復元する。設定はスレッド間で共有される。並列処理中は固定し、変更が必要なら参照する演算も含めて排他制御する。
+MPFR に直接渡す `MPFR_RNDN` はその呼び出しの最近接丸め。libis の `libis_get_round_mode` を参照する演算には `libis_set_round_mode` の設定が効く。変更前に `libis_get_round_mode` で保存し、エラーで戻る経路も含めて復元する。設定はスレッド間で共有される。並列処理中は固定し、変更が必要なら参照する演算も含めて排他制御する。
 
 - **十進入力**　binary64 の最近接丸めでは 9007199254740993 が 9007199254740992 になり、両者の差が 0 になる。文字列から128ビットに直接変換すると差は 1。変換失敗時に値を使わない。
 - **行列**　`double a[] = {1,4,2,5,3,6};` は列優先の 2×3 行列。0 始まりで要素は `a[i + lda*j]`。列間隔 `lda` は行数以上で、この例では 2。積 A(2×3) B(3×2) の出力 C(2×2) は別領域に確保し、各行列の列間隔を渡す。区間例の上書きを他の演算に一般化しない。
-- **[入出力](binary.ja.md)**　`libis_binary_load` は成功 0。不正引数、開けない場合、先頭4バイトの不足、未対応の形式・型変換は 1。形式と型の受理後の寸法異常、データ不足、確保失敗などは 2。クローズ失敗も 2 が優先される。失敗時は結果を使わない。保存と呼出側が所有するストリームのクローズも検査する。再読込後に精度、符号付きゼロ、無限大、NaN を個別に確認する。旧 API の致命的エラーはプロセスを終了し得る。未検証の外部入力を直接渡さない。
+- **[入出力](binary.ja.md)**　`libis_binary_load` は成功 0。不正引数、開けない場合、先頭4バイトの不足、未対応の形式・型変換は 1。形式と型の受理後の寸法異常、データ不足、確保失敗などは 2。クローズ失敗も 2 が優先される。失敗時は結果を使わない。保存と呼出側が所有するストリームのクローズも検査する。再読込後に精度、符号付きゼロ、無限大、NaN を個別に確認する。致命的エラーはプロセスを終了し得る。未検証の外部入力を直接渡さない。
 
-**精度の区別**　`set_default_prec` は以後の既定精度による確保に作用し、既存変数の精度は変えない。入力で失った桁は計算精度を上げても戻らない。例えば128ビットで計算した 1/3 を小数点以下6桁で表示すると 0.333333 になるが、内部の値は変わらない。誤差は表示値や double への変換値を使わず、多倍長のまま評価する。
+**精度の区別**　`libis_set_default_prec` は以後の既定精度による確保に作用し、既存変数の精度は変えない。入力で失った桁は計算精度を上げても戻らない。例えば128ビットで計算した 1/3 を小数点以下6桁で表示すると 0.333333 になるが、内部の値は変わらない。誤差は表示値や double への変換値を使わず、多倍長のまま評価する。
 
 ### 数値検証
 
 - 参照値 r、計算値 x に対して |x−r| ≤ atol + rtol |r| を使う。絶対許容値 atol は問題の単位と誤差規模に合わせ、相対許容値 rtol は無次元とする。r がゼロなら絶対誤差で判定し、ゼロ近傍でも小さな r で割らない。非有限値は先に別判定する。
-- 連立方程式では元の A と b を保存する。`rsolve` は上書きするため、終了情報を確認後、元の値で後退誤差 ‖Ax−b‖/(‖A‖‖x‖+‖b‖) を求める。
+- `libis_rsolve` は A を変更せず、右辺を上書きする。右辺には b の複製を渡す。終了情報を確認後、元の値で後退誤差 ‖Ax−b‖/(‖A‖‖x‖+‖b‖) を求める。
 - 固有対では v ≠ 0 を確認し、各組の ‖Av−λv‖/((‖A‖+|λ|)‖v‖) を調べる。いずれも整合するノルムを使い、分母がゼロなら絶対残差を報告する。小さい残差だけでは解の前進誤差は保証できない。
 - 区間では端点の順序、外向き丸め、独立に求めた値の包含と区間幅を確認する。有限個の標本だけでは全域の包含は証明できない。
 
@@ -120,15 +120,15 @@ ctest --test-dir build/check -C Release -V --no-tests=error --output-on-failure
 
 int main(void)
 {
-    rmulti *x = rallocate_prec(128);
-    cmulti *z = callocate_prec(128);
+    rmulti *x = libis_rallocate_prec(128);
+    cmulti *z = libis_callocate_prec(128);
     int ok = mpfr_set_str(x, "9007199254740993", 10, MPFR_RNDN) == 0;
     if (ok) {
-        cset_dd(z, 2, 3);
+        libis_cset_dd(z, 2, 3);
         ok = mpfr_printf("%.0Rf, (%Rg, %Rg)\n", x, C_R(z), C_I(z)) > 0;
     }
-    cmfree(z);
-    rmfree(x);
+    libis_cmfree(z);
+    libis_rmfree(x);
     return !ok;
 }
 ```
@@ -158,22 +158,21 @@ ctest --test-dir build/ai -C Release -V --no-tests=error
 
 ### 上書きする連立方程式の検証
 
-同じ CMakeLists.txt と次の `main.c` を `build/solve-src` に保存する。上の3コマンドで `build/ai-src` を `build/solve-src`、`build/ai` を `build/solve` に置き換える。元の 3x = 1 を保存し、複製だけを上書きする。128ビットの解から256ビットで絶対残差を求め、2⁻¹²⁰ 以下なら終了値 0 とする。これはこの入力用の許容値である。
+同じ CMakeLists.txt と次の `main.c` を `build/solve-src` に保存する。上の3コマンドで `build/ai-src` を `build/solve-src`、`build/ai` を `build/solve` に置き換える。3x = 1 の右辺の複製だけを上書きする。128ビットの解から256ビットで絶対残差を求め、2⁻¹²⁰ 以下なら終了値 0 とする。これはこの入力用の許容値である。
 
 ```c
 #include <isys.h>
 
 int main(void)
 {
-    set_default_prec(128);
-    rmulti **a = rmat_allocate_prec(1, 1, 128);
-    rmulti **b = rvec_allocate_prec(1, 128);
-    rset_d(a[0], 3);
-    rset_d(b[0], 1);
-    rmulti **work = rmat_allocate_clone(1, 1, a);
-    rmulti **x = rvec_allocate_clone_rvec(1, b);
+    libis_set_default_prec(128);
+    rmulti **a = libis_rmat_allocate_prec(1, 1, 128);
+    rmulti **b = libis_rvec_allocate_prec(1, 128);
+    libis_rset_d(a[0], 3);
+    libis_rset_d(b[0], 1);
+    rmulti **x = libis_rvec_allocate_clone_rvec(1, b);
     int info = -1;
-    rsolve(1, 1, x, 1, work, 1, &info);
+    libis_rsolve(1, 1, x, 1, a, 1, &info);
     int ok = 0;
     if (info == 0 && mpfr_number_p(x[0])) {
         mpfr_t err;
@@ -184,10 +183,9 @@ int main(void)
         ok = mpfr_number_p(err) && mpfr_cmp_ui_2exp(err, 1, -120) <= 0;
         mpfr_clear(err);
     }
-    rvec_free(1, x);
-    rmat_free(1, 1, work);
-    rvec_free(1, b);
-    rmat_free(1, 1, a);
+    libis_rvec_free(1, x);
+    libis_rvec_free(1, b);
+    libis_rmat_free(1, 1, a);
     return !ok;
 }
 ```

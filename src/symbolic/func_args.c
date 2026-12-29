@@ -1,5 +1,6 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include <limits.h>
 #include<stdio.h>
 #include<stdlib.h>
 #include"is_macros.h"
@@ -10,157 +11,157 @@
 #include"is_rmulti.h"
 #include"is_cmulti.h"
 
-#define FR(F)      (func_retain(F))
-#define FGET_SP(f) (func_get_split_part(f))
-#define FGET_NB(f) (func_get_number_part(f))
+#define FR(F)      (libis_func_retain(F))
+#define FGET_SP(f) (libis_func_get_split_part(f))
+#define FGET_NB(f) (libis_func_get_number_part(f))
 
 /////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: a rm op.
+ @brief Release arguments matching fis and compact the list.
  @param[in,out] f Expression to update.
  @param[in] fis Predicate callback.
  @details No return value.
  @code{.c}
- func_a_rm_op(f, fis);
+ libis_func_a_rm_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel(), libis_func_a_rm_null()
  @else
- @brief 数式処理の引数列・除去・演算子。
+ @brief fis に該当する引数を解放し、空きを詰める。
  @param[in,out] f 更新対象の式。
  @param[in] fis 判定用関数。
  @details 戻り値なし。
  @code{.c}
- func_a_rm_op(f, fis);
+ libis_func_a_rm_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel(), libis_func_a_rm_null()
  @endif
  */
-void func_a_rm_op(func_t *f, func_is_t *fis)
+void libis_func_a_rm_op(func_t *f, func_is_t *fis)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){ if(fis(func_aget(f,i))){ func_adel(f,i); } }
-  func_a_rm_null(f);
+  for(i=0; i<libis_func_asize(f); i++){ if(fis(libis_func_aget(f,i))){ libis_func_adel(f,i); } }
+  libis_func_a_rm_null(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: a del op.
+ @brief Release arguments matching fis without shifting the remaining arguments.
  @param[in,out] f Expression to update.
  @param[in] fis Predicate callback.
  @details No return value.
  @code{.c}
- func_a_del_op(f, fis);
+ libis_func_a_del_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @else
- @brief 数式処理の引数列・解放・演算子。
+ @brief fis に該当する引数を解放し、ほかの引数の位置を保つ。
  @param[in,out] f 更新対象の式。
  @param[in] fis 判定用関数。
  @details 戻り値なし。
  @code{.c}
- func_a_del_op(f, fis);
+ libis_func_a_del_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @endif
  */
-void func_a_del_op(func_t *f, func_is_t *fis)
+void libis_func_a_del_op(func_t *f, func_is_t *fis)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){ if(fis(func_aget(f,i))){ func_adel(f,i); } }
+  for(i=0; i<libis_func_asize(f); i++){ if(fis(libis_func_aget(f,i))){ libis_func_adel(f,i); } }
 }
 
 /////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: a rm not op.
+ @brief Keep arguments matching fis and compact the list.
  @param[in,out] f Expression to update.
  @param[in] fis Predicate callback.
  @details No return value.
  @code{.c}
- func_a_rm_not_op(f, fis);
+ libis_func_a_rm_not_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel(), libis_func_a_rm_null()
  @else
- @brief 数式処理の引数列・除去・以外・演算子。
+ @brief fis に該当する引数だけを残し、空きを詰める。
  @param[in,out] f 更新対象の式。
  @param[in] fis 判定用関数。
  @details 戻り値なし。
  @code{.c}
- func_a_rm_not_op(f, fis);
+ libis_func_a_rm_not_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel(), libis_func_a_rm_null()
  @endif
  */
-void func_a_rm_not_op(func_t *f, func_is_t *fis)
+void libis_func_a_rm_not_op(func_t *f, func_is_t *fis)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){ if(!fis(func_aget(f,i))){ func_adel(f,i); } }
-  func_a_rm_null(f);
+  for(i=0; i<libis_func_asize(f); i++){ if(!fis(libis_func_aget(f,i))){ libis_func_adel(f,i); } }
+  libis_func_a_rm_null(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: a del not op.
+ @brief Release arguments rejected by fis and leave their slots empty.
  @param[in,out] f Expression to update.
  @param[in] fis Predicate callback.
  @details No return value.
  @code{.c}
- func_a_del_not_op(f, fis);
+ libis_func_a_del_not_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @else
- @brief 数式処理の引数列・解放・以外・演算子。
+ @brief fis が偽となる引数を解放し、該当位置を空にする。
  @param[in,out] f 更新対象の式。
  @param[in] fis 判定用関数。
  @details 戻り値なし。
  @code{.c}
- func_a_del_not_op(f, fis);
+ libis_func_a_del_not_op(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @endif
  */
-void func_a_del_not_op(func_t *f, func_is_t *fis)
+void libis_func_a_del_not_op(func_t *f, func_is_t *fis)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){ if(!fis(func_aget(f,i))){ func_adel(f,i); } }
+  for(i=0; i<libis_func_asize(f); i++){ if(!fis(libis_func_aget(f,i))){ libis_func_adel(f,i); } }
 }
 
 /**
  @if en
- @brief Symbolic expressions: a del not op op.
+ @brief Clear slots matching neither predicate.
  @param[in,out] f Expression to update.
  @param[in] fis1 Predicate callback.
  @param[in] fis2 Predicate callback.
  @details No return value.
  @code{.c}
- func_a_del_not_op_op(f, fis1, fis2);
+ libis_func_a_del_not_op_op(f, fis1, fis2);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @else
- @brief 数式処理の引数列・解放・以外・演算子・演算子。
+ @brief どちらの条件にも該当しない引数を解放し、該当位置を空にする。
  @param[in,out] f 更新対象の式。
  @param[in] fis1 判定用関数。
  @param[in] fis2 判定用関数。
  @details 戻り値なし。
  @code{.c}
- func_a_del_not_op_op(f, fis1, fis2);
+ libis_func_a_del_not_op_op(f, fis1, fis2);
  @endcode
- @see func_asize(), func_aget(), func_adel()
+ @see libis_func_asize(), libis_func_aget(), libis_func_adel()
  @endif
  */
-void func_a_del_not_op_op(func_t *f, func_is_t *fis1, func_is_t *fis2)
+void libis_func_a_del_not_op_op(func_t *f, func_is_t *fis1, func_is_t *fis2)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){
-    if(!fis1(func_aget(f,i)) && !fis2(func_aget(f,i))){ func_adel(f,i); }
+  for(i=0; i<libis_func_asize(f); i++){
+    if(!fis1(libis_func_aget(f,i)) && !fis2(libis_func_aget(f,i))){ libis_func_adel(f,i); }
   }
 }
 
@@ -168,32 +169,30 @@ void func_a_del_not_op_op(func_t *f, func_is_t *fis1, func_is_t *fis2)
 
 /**
  @if en
- @brief Symbolic expressions: a has op pow1.
+ @brief Test for an argument matching fis with an explicit power of one.
  @param[in] f Expression node f.
  @param[in] fis Predicate callback.
- @return Result of type int.
- @details Return expressions include `value`.
+ @return 1 if a match exists, 0 otherwise.
  @code{.c}
- int result = func_a_has_op_pow1(f, fis);
+ int result = libis_func_a_has_op_pow1(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_has_power(), func_power()
+ @see libis_func_asize(), libis_func_aget(), libis_func_has_power(), libis_func_power()
  @else
- @brief 数式処理の引数列・有無・演算子・指数1。
+ @brief fis に該当し指数が 1 の引数があるかを判定する。
  @param[in] f 式ノード f。
  @param[in] fis 判定用関数。
- @return int 型の結果。
- @details 戻り式の例は `value`。
+ @return 該当する引数があれば 1、それ以外は 0。
  @code{.c}
- int result = func_a_has_op_pow1(f, fis);
+ int result = libis_func_a_has_op_pow1(f, fis);
  @endcode
- @see func_asize(), func_aget(), func_has_power(), func_power()
+ @see libis_func_asize(), libis_func_aget(), libis_func_has_power(), libis_func_power()
  @endif
  */
-int func_a_has_op_pow1(func_t *f, func_is_t *fis)
+int libis_func_a_has_op_pow1(func_t *f, func_is_t *fis)
 {
   int value=0,i;
-  for(i=0; i<func_asize(f); i++){
-    if(fis(func_aget(f,i)) && func_has_power(func_aget(f,i)) && func_power(func_aget(f,i))==1){ value=1; }
+  for(i=0; i<libis_func_asize(f); i++){
+    if(fis(libis_func_aget(f,i)) && libis_func_has_power(libis_func_aget(f,i)) && libis_func_power(libis_func_aget(f,i))==1){ value=1; }
   }
   return value;
 }
@@ -202,32 +201,30 @@ int func_a_has_op_pow1(func_t *f, func_is_t *fis)
 
 /**
  @if en
- @brief Symbolic expressions: a has op.
+ @brief Test whether any argument matches fis.
  @param[in] f Expression node f.
  @param[in] fis Predicate callback.
- @return Result of type int.
- @details Return expressions include `1`, `0`.
+ @return 1 if a match exists, 0 otherwise.
  @code{.c}
- int result = func_a_has_op(f, fis);
+ int result = libis_func_a_has_op(f, fis);
  @endcode
- @see func_asize(), func_aget()
+ @see libis_func_asize(), libis_func_aget()
  @else
- @brief 数式処理の引数列・有無・演算子。
+ @brief fis に該当する引数があるかを判定する。
  @param[in] f 式ノード f。
  @param[in] fis 判定用関数。
- @return int 型の結果。
- @details 戻り式の例は `1`, `0`。
+ @return 該当する引数があれば 1、それ以外は 0。
  @code{.c}
- int result = func_a_has_op(f, fis);
+ int result = libis_func_a_has_op(f, fis);
  @endcode
- @see func_asize(), func_aget()
+ @see libis_func_asize(), libis_func_aget()
  @endif
  */
-int func_a_has_op(func_t *f, func_is_t *fis)
+int libis_func_a_has_op(func_t *f, func_is_t *fis)
 {
   int i;
-  for(i=0; i<func_asize(f); i++){
-    if(fis(func_aget(f,i))){ return 1; }
+  for(i=0; i<libis_func_asize(f); i++){
+    if(fis(libis_func_aget(f,i))){ return 1; }
   }
   return 0;
 }
@@ -236,89 +233,86 @@ int func_a_has_op(func_t *f, func_is_t *fis)
 
 /**
  @if en
- @brief Symbolic expressions: a append.
+ @brief Append g to the argument list of f.
  @param[in,out] f Expression to update.
  @param[in] g Transfer one owned reference.
  @details No return value. Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_a_append(f, g);
+ libis_func_a_append(f, g);
  @endcode
- @see func_a_resize(), func_asize(), func_aset()
+ @see libis_func_a_resize(), libis_func_asize(), libis_func_aset()
  @else
- @brief 数式処理の引数列・末尾追加。
+ @brief f の引数列の末尾に g を追加する。
  @param[in,out] f 更新対象の式。
  @param[in] g 所有する参照を一つ渡す。
  @details 戻り値なし。 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_a_append(f, g);
+ libis_func_a_append(f, g);
  @endcode
- @see func_a_resize(), func_asize(), func_aset()
+ @see libis_func_a_resize(), libis_func_asize(), libis_func_aset()
  @endif
  */
-void func_a_append(func_t *f, func_t *g)
+void libis_func_a_append(func_t *f, func_t *g)
 {
-  func_a_resize(f,func_asize(f)+1);  
-  func_aset(f,func_asize(f)-1,g);
+  if(libis_func_asize(f)==INT_MAX) LIBIS_FAIL();
+  libis_func_a_resize(f,libis_func_asize(f)+1);
+  libis_func_aset(f,libis_func_asize(f)-1,g);
 }
 
 /**
  @if en
- @brief Symbolic expressions: a rm end.
+ @brief Remove the last argument of a nonempty list.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_a_rm_end(f);
+ libis_func_a_rm_end(f);
  @endcode
- @see func_a_resize(), func_asize()
+ @see libis_func_a_resize(), libis_func_asize()
  @else
- @brief 数式処理の引数列・除去・終了。
+ @brief 空でない引数列から末尾の引数を削除する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_a_rm_end(f);
+ libis_func_a_rm_end(f);
  @endcode
- @see func_a_resize(), func_asize()
+ @see libis_func_a_resize(), libis_func_asize()
  @endif
  */
-void func_a_rm_end(func_t *f)
+void libis_func_a_rm_end(func_t *f)
 {
-  func_a_resize(f,func_asize(f)-1);
+  libis_func_a_resize(f,libis_func_asize(f)-1);
 }
 
 /**
  @if en
- @brief Symbolic expressions: a insert.
+ @brief Insert g at position n, allowing insertion at the end.
  @param[in,out] f Expression to update.
- @param[in] n Integer count, index or exponent for this operation.
+ @param[in] n Zero-based insertion position.
  @param[in] g Transfer one owned reference.
  @details No return value. Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_insert(f, n, g);
+ libis_func_a_insert(f, n, g);
  @endcode
- @see func_asize(), func_a_replace()
+ @see libis_func_asize(), libis_func_a_resize()
  @else
- @brief 数式処理の引数列・挿入。
+ @brief 位置 n に g を挿入する。末尾にも挿入できる。
  @param[in,out] f 更新対象の式。
- @param[in] n 処理対象の個数、添字または指数。
+ @param[in] n 0 始まりの挿入位置。
  @param[in] g 所有する参照を一つ渡す。
  @details 戻り値なし。 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_insert(f, n, g);
+ libis_func_a_insert(f, n, g);
  @endcode
- @see func_asize(), func_a_replace()
+ @see libis_func_asize(), libis_func_a_resize()
  @endif
  */
-void func_a_insert(func_t *f, int n, func_t *g)
+void libis_func_a_insert(func_t *f, int n, func_t *g)
 {
-  int i,k;
-  func_t **a;
-  if(f==NULL){ FUNC_ERROR_ARG1("func_a_insert",f); }
-  a=(func_t**)malloc(sizeof(func_t*)*(func_asize(f)+1));
-  for(k=0,i=0; k<func_asize(f)+1; ){
-    if(i==n){ a[k++]=g; a[k++]=FR(f->a[i++]); }
-    else    { a[k++]=FR(f->a[i++]); }
-  }
-  func_a_replace(f,func_asize(f)+1,a);
+  int size=libis_func_asize(f);
+  if(!f || n<0 || n>size || size==INT_MAX){ FUNC_ERROR_ARG1("libis_func_a_insert",f); }
+  libis_func_a_resize(f,size+1);
+  for(int i=size;i>n;i--) f->a[i]=f->a[i-1];
+  f->a[n]=g;
 }
 
 /**
@@ -328,60 +322,61 @@ void func_a_insert(func_t *f, int n, func_t *g)
  @param[in] i Zero-based index.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_rm(f, i);
+ libis_func_a_rm(f, i);
  @endcode
- @see func_asize(), func_del(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_del(), libis_func_a_rm_null()
  @else
  @brief 引数 i を削除して空きを詰める。
  @param[in,out] f 更新対象の式。
  @param[in] i 0 始まりの添字。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_rm(f, i);
+ libis_func_a_rm(f, i);
  @endcode
- @see func_asize(), func_del(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_del(), libis_func_a_rm_null()
  @endif
  */
-void func_a_rm(func_t *f, int i)
+void libis_func_a_rm(func_t *f, int i)
 {
-  if(f==NULL || i<0 || i>=func_asize(f)){ FUNC_ERROR_ARG1("func_a_rm",f); }
-  f->a[i]=func_del(f->a[i]);
-  func_a_rm_null(f);
+  if(f==NULL || i<0 || i>=libis_func_asize(f)){ FUNC_ERROR_ARG1("libis_func_a_rm",f); }
+  f->a[i]=libis_func_del(f->a[i]);
+  libis_func_a_rm_null(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: a rm null.
+ @brief Remove empty slots while retaining the order of the other arguments.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_rm_null(f);
+ libis_func_a_rm_null(f);
  @endcode
- @see func_args_count_non_null(), func_asize(), func_a_replace()
+ @see libis_func_args_count_non_null(), libis_func_asize(), libis_func_a_replace()
  @else
- @brief 数式処理の引数列・除去・空値。
+ @brief 空き位置を詰め、引数の順序を保つ。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_rm_null(f);
+ libis_func_a_rm_null(f);
  @endcode
- @see func_args_count_non_null(), func_asize(), func_a_replace()
+ @see libis_func_args_count_non_null(), libis_func_asize(), libis_func_a_replace()
  @endif
  */
-void func_a_rm_null(func_t *f)
+void libis_func_a_rm_null(func_t *f)
 {
   int i,k,n;
   func_t **a;
-  if(f==NULL){ FUNC_ERROR_ARG1("func_a_rm_null",f); }
-  n=func_args_count_non_null(f);
+  if(f==NULL){ FUNC_ERROR_ARG1("libis_func_a_rm_null",f); }
+  n=libis_func_args_count_non_null(f);
   if(n<=0){ n=0; a=NULL; }
   else{
-    a=(func_t**)malloc(sizeof(func_t*)*n);
-    for(k=0,i=0; i<func_asize(f); i++){
+    a=n ? calloc((size_t)n,sizeof(func_t*)) : NULL;
+    if(n && !a) LIBIS_FAIL();
+    for(k=0,i=0; i<libis_func_asize(f); i++){
       if((f->a[i])!=NULL){ a[k++]=FR(f->a[i]); }
     }
   }
-  func_a_replace(f,n,a);
+  libis_func_a_replace(f,n,a);
 }
 
 /////////////////////////////////////////////////////////////
@@ -391,28 +386,28 @@ void func_a_rm_null(func_t *f)
  @brief Borrow argument i without incrementing its count.
  @param[in] f Expression node f.
  @param[in] i Zero-based index.
- @return Borrowed node. Retain it before releasing its owner.
- @details Invalid arguments enter the expression error handler. Failure path: LIBIS_FAIL. Return expressions include `f->a[i]`.
+ @return NULL for an empty slot. Otherwise retain the borrowed argument before releasing its owner.
+ @details Invalid arguments enter the expression error handler. Failure path: LIBIS_FAIL.
  @code{.c}
- func_t * result = func_aget(f, i);
+ func_t * result = libis_func_aget(f, i);
  @endcode
- @see func_asize(), func_op()
+ @see libis_func_asize(), libis_func_op()
  @else
  @brief 参照数を増やさず第 i 引数を参照。
  @param[in] f 式ノード f。
  @param[in] i 0 始まりの添字。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 異常経路では LIBIS_FAIL を呼ぶ。 戻り式の例は `f->a[i]`。
+ @return 空き位置なら NULL。それ以外は借用した引数。所有元の解放後も使う場合は事前に libis_func_retain() する。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- func_t * result = func_aget(f, i);
+ func_t * result = libis_func_aget(f, i);
  @endcode
- @see func_asize(), func_op()
+ @see libis_func_asize(), libis_func_op()
  @endif
  */
-func_t *func_aget(func_t *f, int i)
+func_t *libis_func_aget(func_t *f, int i)
 {
-  if(f==NULL || f->a==NULL){ FUNC_ERROR_ARG1("func_aget",f); }
-  if(i<0 || i>=func_asize(f)){ printf("Error in func_aget(%s,%d)\n",func_op(f),i); LIBIS_FAIL(); }
+  if(f==NULL || f->a==NULL){ FUNC_ERROR_ARG1("libis_func_aget",f); }
+  if(i<0 || i>=libis_func_asize(f)){ printf("Error in libis_func_aget(%s,%d)\n",libis_func_op(f),i); LIBIS_FAIL(); }
   return f->a[i];
 }
 
@@ -424,9 +419,9 @@ func_t *func_aget(func_t *f, int i)
  @param[in] g Transfer one owned reference.
  @details No return value. Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Failure path: LIBIS_FAIL.
  @code{.c}
- func_aset(f, i, g);
+ libis_func_aset(f, i, g);
  @endcode
- @see func_asize(), func_op(), func_del()
+ @see libis_func_asize(), libis_func_op(), libis_func_del()
  @else
  @brief 位置 i の旧引数を解放して g を参照数の加算なしで格納。
  @param[in,out] f 更新対象の式。
@@ -434,16 +429,16 @@ func_t *func_aget(func_t *f, int i)
  @param[in] g 所有する参照を一つ渡す。
  @details 戻り値なし。 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- func_aset(f, i, g);
+ libis_func_aset(f, i, g);
  @endcode
- @see func_asize(), func_op(), func_del()
+ @see libis_func_asize(), libis_func_op(), libis_func_del()
  @endif
  */
-void func_aset(func_t *f, int i, func_t *g)
+void libis_func_aset(func_t *f, int i, func_t *g)
 {
-  if(f==NULL){ FUNC_ERROR_ARG2("func_aset",f,g); }
-  if(i<0 || i>=func_asize(f)){ printf("Error in func_aset(%s,%d,%s)\n",func_op(f),i,func_op(g)); LIBIS_FAIL(); }
-  f->a[i]=func_del(f->a[i]);
+  if(f==NULL){ FUNC_ERROR_ARG2("libis_func_aset",f,g); }
+  if(i<0 || i>=libis_func_asize(f)){ printf("Error in libis_func_aset(%s,%d,%s)\n",libis_func_op(f),i,libis_func_op(g)); LIBIS_FAIL(); }
+  f->a[i]=libis_func_del(f->a[i]);
   f->a[i]=g;
 }
 
@@ -454,25 +449,25 @@ void func_aset(func_t *f, int i, func_t *g)
  @param[in] i Zero-based index.
  @details No return value. Invalid arguments enter the expression error handler. Failure path: LIBIS_FAIL.
  @code{.c}
- func_adel(f, i);
+ libis_func_adel(f, i);
  @endcode
- @see func_asize(), func_op(), func_del()
+ @see libis_func_asize(), libis_func_op(), libis_func_del()
  @else
  @brief 引数 i を解放し空きスロットを残す。
  @param[in,out] f 更新対象の式。
  @param[in] i 0 始まりの添字。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- func_adel(f, i);
+ libis_func_adel(f, i);
  @endcode
- @see func_asize(), func_op(), func_del()
+ @see libis_func_asize(), libis_func_op(), libis_func_del()
  @endif
  */
-void func_adel(func_t *f, int i)
+void libis_func_adel(func_t *f, int i)
 {
-  if(f==NULL){ FUNC_ERROR_ARG1("func_adel",f); }
-  if(i<0 || i>=func_asize(f)){ printf("Error in func_adel(%s,%d)\n",func_op(f),i); LIBIS_FAIL(); }
-  f->a[i]=func_del(f->a[i]);
+  if(f==NULL){ FUNC_ERROR_ARG1("libis_func_adel",f); }
+  if(i<0 || i>=libis_func_asize(f)){ printf("Error in libis_func_adel(%s,%d)\n",libis_func_op(f),i); LIBIS_FAIL(); }
+  f->a[i]=libis_func_del(f->a[i]);
 }
 
 
@@ -481,97 +476,98 @@ void func_adel(func_t *f, int i)
 
 /**
  @if en
- @brief Symbolic expressions: a resize.
+ @brief Resize to n slots, retaining the common prefix and filling new slots with NULL.
  @param[in,out] f Expression to update.
- @param[in] n Integer count, index or exponent for this operation.
+ @param[in] n Number of slots allowed by the operator.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_resize(f, n);
+ libis_func_a_resize(f, n);
  @endcode
- @see func_find_amin(), func_find_amax(), func_asize(), func_a_replace()
+ @see libis_func_find_amin(), libis_func_find_amax(), libis_func_asize(), libis_func_a_replace()
  @else
- @brief 数式処理の引数列・サイズ変更。
+ @brief 先頭から残せる引数を保持して長さを n に変更し、追加位置に NULL を入れる。
  @param[in,out] f 更新対象の式。
- @param[in] n 処理対象の個数、添字または指数。
+ @param[in] n 演算子が許容する引数の個数。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_resize(f, n);
+ libis_func_a_resize(f, n);
  @endcode
- @see func_find_amin(), func_find_amax(), func_asize(), func_a_replace()
+ @see libis_func_find_amin(), libis_func_find_amax(), libis_func_asize(), libis_func_a_replace()
  @endif
  */
-void func_a_resize(func_t *f, int n)
+void libis_func_a_resize(func_t *f, int n)
 {
   int i;
   func_t **arg=NULL;
-  if(f==NULL || n<func_find_amin(f) || (func_find_amax(f)!=FUNC_NOLIMIT && n>func_find_amax(f))){ FUNC_ERROR_ARG1("func_a_resize",f); }
-  arg=(func_t**)malloc(sizeof(func_t*)*n);
+  if(f==NULL || n<libis_func_find_amin(f) || (libis_func_find_amax(f)!=FUNC_NOLIMIT && n>libis_func_find_amax(f))){ FUNC_ERROR_ARG1("libis_func_a_resize",f); }
+  arg=n ? calloc((size_t)n,sizeof(func_t*)) : NULL;
+  if(n && !arg) LIBIS_FAIL();
   for(i=0; i<n; i++){
-    if(i<func_asize(f)){ arg[i]=FR(f->a[i]); }
+    if(i<libis_func_asize(f)){ arg[i]=FR(f->a[i]); }
     else               { arg[i]=NULL; }
   }
-  func_a_replace(f,n,arg);
+  libis_func_a_replace(f,n,arg);
 }
 
 /////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: a swap.
+ @brief Exchange the argument arrays of f and g after checking both arities.
  @param[in,out] f Expression to update.
- @param[in] g Expression node g.
+ @param[in,out] g Swap argument arrays and counts with f when arities permit.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_swap(f, g);
+ libis_func_a_swap(f, g);
  @endcode
- @see func_asize(), func_find_amin(), func_find_amax()
+ @see libis_func_asize(), libis_func_find_amin(), libis_func_find_amax()
  @else
- @brief 数式処理の引数列・交換。
+ @brief 引数の個数が双方で許容されることを確認して引数列を交換する。
  @param[in,out] f 更新対象の式。
- @param[in] g 式ノード g。
+ @param[in,out] g 条件を満たせば f と引数列と個数を交換する。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_swap(f, g);
+ libis_func_a_swap(f, g);
  @endcode
- @see func_asize(), func_find_amin(), func_find_amax()
+ @see libis_func_asize(), libis_func_find_amin(), libis_func_find_amax()
  @endif
  */
-void func_a_swap(func_t *f, func_t *g)
+void libis_func_a_swap(func_t *f, func_t *g)
 {
   int n;
   func_t **a;
-  if(f==NULL || g==NULL || func_asize(g)<func_find_amin(f) || func_asize(f)<func_find_amin(g) || (func_find_amax(f)!=FUNC_NOLIMIT && func_asize(g)>func_find_amax(f)) || (func_find_amax(g)!=FUNC_NOLIMIT && func_asize(f)>func_find_amax(g))){ FUNC_ERROR_ARG2("func_a_swap",f,g); }
+  if(f==NULL || g==NULL || libis_func_asize(g)<libis_func_find_amin(f) || libis_func_asize(f)<libis_func_find_amin(g) || (libis_func_find_amax(f)!=FUNC_NOLIMIT && libis_func_asize(g)>libis_func_find_amax(f)) || (libis_func_find_amax(g)!=FUNC_NOLIMIT && libis_func_asize(f)>libis_func_find_amax(g))){ FUNC_ERROR_ARG2("libis_func_a_swap",f,g); }
   n=f->n;  f->n=g->n;  g->n=n;
   a=f->a;  f->a=g->a;  g->a=a;
 }
 
 /**
  @if en
- @brief Release the old argument list and adopt arg.
- @param[in,out] f Expression to update.
- @param[in] n Integer count, index or exponent for this operation.
- @param[in] arg Transfer one owned reference.
+ @brief Transfer arg and its n entries to f, releasing the original list.
+ @param[in,out] f Non-null expression receiving the array.
+ @param[in] n Number of argument slots.
+ @param[in] arg Separate heap-allocated array of n slots, or NULL for zero slots. Transfer the array and one reference per nonempty slot.
  @details No return value. Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_replace(f, n, arg);
+ libis_func_a_replace(f, n, arg);
  @endcode
- @see func_a_del()
+ @see libis_func_a_del()
  @else
- @brief 旧引数列を解放して arg の所有権を取得。
- @param[in,out] f 更新対象の式。
- @param[in] n 処理対象の個数、添字または指数。
- @param[in] arg 所有する参照を一つ渡す。
+ @brief 元の引数列を解放し、n 要素の配列 arg の所有権を f に移す。
+ @param[in,out] f 配列の移譲先となる NULL でない式。
+ @param[in] n 引数の格納位置の数。
+ @param[in] arg 元の配列とは別に動的確保した n 要素の配列。長さ 0 なら NULL。配列と空でない各位置の参照を一つずつ渡す。
  @details 戻り値なし。 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_replace(f, n, arg);
+ libis_func_a_replace(f, n, arg);
  @endcode
- @see func_a_del()
+ @see libis_func_a_del()
  @endif
  */
-void func_a_replace(func_t *f, int n, func_t **arg)
+void libis_func_a_replace(func_t *f, int n, func_t **arg)
 {
-  func_a_del(f);
-  if(f->n!=0 || f->a!=NULL){ FUNC_ERROR_ARG1("func_a_replace",f); }
+  libis_func_a_del(f);
+  if(f->n!=0 || f->a!=NULL){ FUNC_ERROR_ARG1("libis_func_a_replace",f); }
   f->n=n;
   f->a=arg;
 }
@@ -580,26 +576,24 @@ void func_a_replace(func_t *f, int n, func_t **arg)
 
 /**
  @if en
- @brief Symbolic expressions: asize.
+ @brief Return the number of slots including empty ones, or zero for NULL.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Return expressions include `0`, `f->n`.
  @code{.c}
- int result = func_asize(f);
+ int result = libis_func_asize(f);
  @endcode
  @see func_args.c
  @else
- @brief 数式処理の引数数。
+ @brief 空き位置を含む引数の個数を返す。f が NULL なら 0。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 戻り式の例は `0`, `f->n`。
  @code{.c}
- int result = func_asize(f);
+ int result = libis_func_asize(f);
  @endcode
  @see func_args.c
  @endif
  */
-int func_asize(func_t *f)
+int libis_func_asize(func_t *f)
 {
   if(f==NULL){ return 0; }
   return f->n;
@@ -609,34 +603,35 @@ int func_asize(func_t *f)
 
 /**
  @if en
- @brief Construct a.
+ @brief Discard the argument list and allocate n empty slots.
  @param[in,out] f Expression to update.
- @param[in] n Integer count, index or exponent for this operation.
+ @param[in] n Number of argument slots.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_a_new(f, n);
+ libis_func_a_new(f, n);
  @endcode
- @see func_find_amin(), func_find_amax(), func_a_del()
+ @see libis_func_find_amin(), libis_func_find_amax(), libis_func_a_del()
  @else
- @brief 引数列を生成。
+ @brief 既存の引数列を解放し、空の格納位置を n 個用意する。
  @param[in,out] f 更新対象の式。
- @param[in] n 処理対象の個数、添字または指数。
+ @param[in] n 引数の格納位置の数。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_a_new(f, n);
+ libis_func_a_new(f, n);
  @endcode
- @see func_find_amin(), func_find_amax(), func_a_del()
+ @see libis_func_find_amin(), libis_func_find_amax(), libis_func_a_del()
  @endif
  */
-void func_a_new(func_t *f, int n)
+void libis_func_a_new(func_t *f, int n)
 {
   int i;
   if(f==NULL) return;
-  if(n<func_find_amin(f) || (func_find_amax(f)!=FUNC_NOLIMIT && n>func_find_amax(f))){ FUNC_ERROR_ARG1("func_a_new",f); }
-  if(f->a!=NULL){ func_a_del(f); }
+  if(n<libis_func_find_amin(f) || (libis_func_find_amax(f)!=FUNC_NOLIMIT && n>libis_func_find_amax(f))){ FUNC_ERROR_ARG1("libis_func_a_new",f); }
+  if(f->a!=NULL){ libis_func_a_del(f); }
   if(n>0){
     f->n=n;
-    f->a=(func_t**)malloc(sizeof(func_t*)*n);
+    f->a=n ? calloc((size_t)n,sizeof(func_t*)) : NULL;
+    if(n && !f->a) LIBIS_FAIL();
     for(i=0; i<n; i++){ f->a[i]=NULL; }
   }else{
     f->n=0;
@@ -646,29 +641,29 @@ void func_a_new(func_t *f, int n)
 
 /**
  @if en
- @brief Symbolic expressions: a del.
+ @brief Release all arguments and their array, resetting the count to zero.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_a_del(f);
+ libis_func_a_del(f);
  @endcode
- @see func_del()
+ @see libis_func_del()
  @else
- @brief 数式処理の引数列・解放。
+ @brief 全引数と配列を解放し、引数の個数を 0 にする。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_a_del(f);
+ libis_func_a_del(f);
  @endcode
- @see func_del()
+ @see libis_func_del()
  @endif
  */
-void func_a_del(func_t *f)
+void libis_func_a_del(func_t *f)
 {
   int i;
   if(f==NULL) return;
   if(f->a==NULL) return;
-  for(i=0; i<f->n; i++){ f->a[i]=func_del(f->a[i]); }
+  for(i=0; i<f->n; i++){ f->a[i]=libis_func_del(f->a[i]); }
   free(f->a);
   f->a=NULL;
   f->n=0;
@@ -676,34 +671,35 @@ void func_a_del(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: a clone.
+ @brief Replace the argument array of f with retained references to the arguments of a distinct g.
  @param[in,out] f Expression to update.
  @param[in] g Expression node g.
  @details No return value.
  @code{.c}
- func_a_clone(f, g);
+ libis_func_a_clone(f, g);
  @endcode
- @see func_a_del(), func_asize()
+ @see libis_func_a_del(), libis_func_asize()
  @else
- @brief 数式処理の引数列・複製。
+ @brief f と異なる g の各引数の参照数を増やし、f の引数列を置き換える。
  @param[in,out] f 更新対象の式。
  @param[in] g 式ノード g。
  @details 戻り値なし。
  @code{.c}
- func_a_clone(f, g);
+ libis_func_a_clone(f, g);
  @endcode
- @see func_a_del(), func_asize()
+ @see libis_func_a_del(), libis_func_asize()
  @endif
  */
-void func_a_clone(func_t *f, func_t *g)
+void libis_func_a_clone(func_t *f, func_t *g)
 {
   int n,i;
   if(f==NULL || g==NULL) return;
-  if(f->a!=NULL){ func_a_del(f); }
-  n=func_asize(g);
+  if(f->a!=NULL){ libis_func_a_del(f); }
+  n=libis_func_asize(g);
   if(n>0){
     f->n=n;
-    f->a=(func_t**)malloc(sizeof(func_t*)*n);
+    f->a=n ? calloc((size_t)n,sizeof(func_t*)) : NULL;
+    if(n && !f->a) LIBIS_FAIL();
     for(i=0; i<n; i++){
       f->a[i]=FR(g->a[i]);
     }
@@ -719,32 +715,30 @@ void func_a_clone(func_t *f, func_t *g)
 // g in f ?
 /**
  @if en
- @brief Symbolic expressions: args have.
+ @brief Test whether an argument compares equal to g.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Return expressions include `1`, `0`.
+ @return 1 if a match exists, 0 otherwise.
  @code{.c}
- int result = func_args_have(f, g);
+ int result = libis_func_args_have(f, g);
  @endcode
- @see func_asize(), func_cmp()
+ @see libis_func_asize(), libis_func_cmp()
  @else
- @brief 数式処理の引数列・包含。
+ @brief g と等しい引数があるかを判定する。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 戻り式の例は `1`, `0`。
+ @return 該当する引数があれば 1、それ以外は 0。
  @code{.c}
- int result = func_args_have(f, g);
+ int result = libis_func_args_have(f, g);
  @endcode
- @see func_asize(), func_cmp()
+ @see libis_func_asize(), libis_func_cmp()
  @endif
  */
-int func_args_have(func_t *f, func_t *g)
+int libis_func_args_have(func_t *f, func_t *g)
 {
   int i;
-  for(i=0; i<func_asize(f); i++){
-    if(func_cmp(f->a[i],g)==0){ return 1; }
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_cmp(f->a[i],g)==0){ return 1; }
   }
   return 0;
 }
@@ -753,36 +747,36 @@ int func_args_have(func_t *f, func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: args count op.
+ @brief Count arguments after one level of flattening op in a variadic expression.
  @param[in] f Expression node f.
  @param[in] op Operator name.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `k`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_args_count_op(f, op);
+ int result = libis_func_args_count_op(f, op);
  @endcode
- @see func_find_amax(), func_asize(), func_has_power(), func_is(), func_power()
+ @see libis_func_find_amax(), libis_func_asize(), libis_func_has_power(), libis_func_is(), libis_func_power()
  @else
- @brief 数式処理の引数列・個数・演算子。
+ @brief 可変長引数の式で演算子 op を一段展開した後の引数の個数を求める。
  @param[in] f 式ノード f。
  @param[in] op 演算子名。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `k`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_args_count_op(f, op);
+ int result = libis_func_args_count_op(f, op);
  @endcode
- @see func_find_amax(), func_asize(), func_has_power(), func_is(), func_power()
+ @see libis_func_find_amax(), libis_func_asize(), libis_func_has_power(), libis_func_is(), libis_func_power()
  @endif
  */
-int func_args_count_op(func_t *f, char *op)
+int libis_func_args_count_op(func_t *f, char *op)
 {
   int k,i;
-  if(func_find_amax(f)<0){
-    for(k=0, i=0; i<func_asize(f); i++){
-      if(func_has_power(f)){ if(func_is(f->a[i],op) && func_power(f->a[i])==1){ k+=func_asize(f->a[i]); } else{ k++; } }
-      else                 { if(func_is(f->a[i],op))      { k+=func_asize(f->a[i]); } else{ k++; } }
+  if(libis_func_find_amax(f)<0){
+    for(k=0, i=0; i<libis_func_asize(f); i++){
+      if(libis_func_has_power(f)){ if(libis_func_is(f->a[i],op) && libis_func_power(f->a[i])==1){ k+=libis_func_asize(f->a[i]); } else{ k++; } }
+      else                 { if(libis_func_is(f->a[i],op))      { k+=libis_func_asize(f->a[i]); } else{ k++; } }
     }
-  }else{ FUNC_ERROR_ARG1("func_args_count_op",f); }
+  }else{ FUNC_ERROR_ARG1("libis_func_args_count_op",f); }
   return k;
 }
 
@@ -790,124 +784,123 @@ int func_args_count_op(func_t *f, char *op)
 
 /**
  @if en
- @brief Symbolic expressions: args arrange.
+ @brief Replace argument i by the original argument at I[i] for every i.
  @param[in,out] f Expression to update.
- @param[in] I Argument `int *I`.
+ @param[in] I One valid source index per destination, starting at zero.
  @details No return value.
  @code{.c}
- func_args_arrange(f, I);
+ libis_func_args_arrange(f, I);
  @endcode
- @see func_asize(), func_a_replace()
+ @see libis_func_asize(), libis_func_a_replace()
  @else
- @brief 数式処理の引数列・整理。
+ @brief 各位置 i に並べ替え前の位置 I[i] の引数を格納する。
  @param[in,out] f 更新対象の式。
- @param[in] I 引数 I（宣言の型を使用）。
+ @param[in] I 各出力位置に対応する 0 始まりの入力添字列。
  @details 戻り値なし。
  @code{.c}
- func_args_arrange(f, I);
+ libis_func_args_arrange(f, I);
  @endcode
- @see func_asize(), func_a_replace()
+ @see libis_func_asize(), libis_func_a_replace()
  @endif
  */
-void func_args_arrange(func_t *f, int *I)
+void libis_func_args_arrange(func_t *f, int *I)
 {
   int i,n;
   func_t **arg=NULL;
-  n=func_asize(f);
-  arg=(func_t**)malloc(sizeof(func_t*)*n);
+  n=libis_func_asize(f);
+  arg=n ? calloc((size_t)n,sizeof(func_t*)) : NULL;
+  if(n && !arg) LIBIS_FAIL();
   for(i=0; i<n; i++){ arg[i]=FR(f->a[I[i]]); }
-  func_a_replace(f,n,arg);
+  libis_func_a_replace(f,n,arg);
 }
 
 /**
  @if en
- @brief Symbolic expressions: args rm op.
+ @brief Remove arguments with operator op and compact the list.
  @param[in,out] f Expression to update.
  @param[in] op Operator name.
  @details No return value.
  @code{.c}
- func_args_rm_op(f, op);
+ libis_func_args_rm_op(f, op);
  @endcode
- @see func_asize(), func_is(), func_del(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_is(), libis_func_del(), libis_func_a_rm_null()
  @else
- @brief 数式処理の引数列・除去・演算子。
+ @brief 演算子が op の引数を削除し、空きを詰める。
  @param[in,out] f 更新対象の式。
  @param[in] op 演算子名。
  @details 戻り値なし。
  @code{.c}
- func_args_rm_op(f, op);
+ libis_func_args_rm_op(f, op);
  @endcode
- @see func_asize(), func_is(), func_del(), func_a_rm_null()
+ @see libis_func_asize(), libis_func_is(), libis_func_del(), libis_func_a_rm_null()
  @endif
  */
-void func_args_rm_op(func_t *f, char *op)
+void libis_func_args_rm_op(func_t *f, char *op)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){
-    if(func_is(f->a[i],op)){
-      f->a[i]=func_del(f->a[i]);
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_is(f->a[i],op)){
+      f->a[i]=libis_func_del(f->a[i]);
     }
   }
-  func_a_rm_null(f);
+  libis_func_a_rm_null(f);
 }
 
 /**
  @if en
- @brief Symbolic expressions: args rm add pow1.
+ @brief Delete sums of power one and leave null slots.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_args_rm_add_pow1(f);
+ libis_func_args_del_add_pow1(f);
  @endcode
- @see func_asize(), func_is_add(), func_power(), func_del()
+ @see libis_func_asize(), libis_func_is_add(), libis_func_power(), libis_func_del()
  @else
- @brief 数式処理の引数列・除去・和・指数1。
+ @brief 指数1の加算式を解放し、空き位置を詰めずに残す。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_args_rm_add_pow1(f);
+ libis_func_args_del_add_pow1(f);
  @endcode
- @see func_asize(), func_is_add(), func_power(), func_del()
+ @see libis_func_asize(), libis_func_is_add(), libis_func_power(), libis_func_del()
  @endif
  */
-void func_args_rm_add_pow1(func_t *f)
+void libis_func_args_del_add_pow1(func_t *f)
 {
   int i;
   if(f==NULL) return;
-  for(i=0; i<func_asize(f); i++){
-    if(func_is_add(f->a[i]) && func_power(f->a[i])==1){
-      f->a[i]=func_del(f->a[i]);
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_is_add(f->a[i]) && libis_func_power(f->a[i])==1){
+      f->a[i]=libis_func_del(f->a[i]);
     }
   }
 }
 
 /**
  @if en
- @brief Symbolic expressions: args count non null.
+ @brief Count nonempty argument slots.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Return expressions include `0`, `count`.
  @code{.c}
- int result = func_args_count_non_null(f);
+ int result = libis_func_args_count_non_null(f);
  @endcode
- @see func_asize()
+ @see libis_func_asize()
  @else
- @brief 数式処理の引数列・個数・非・空値。
+ @brief NULL 以外の引数を数える。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 戻り式の例は `0`, `count`。
  @code{.c}
- int result = func_args_count_non_null(f);
+ int result = libis_func_args_count_non_null(f);
  @endcode
- @see func_asize()
+ @see libis_func_asize()
  @endif
  */
-int func_args_count_non_null(func_t *f)
+int libis_func_args_count_non_null(func_t *f)
 {
   int i,count=0;
   if(f==NULL) return 0;
-  for(i=0; i<func_asize(f); i++){
+  for(i=0; i<libis_func_asize(f); i++){
     if((f->a[i])!=NULL) count++;
   }
   return count;
@@ -917,28 +910,28 @@ int func_args_count_non_null(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: args swap.
+ @brief Exchange the arguments at i and j.
  @param[in,out] f Expression to update.
  @param[in] i Zero-based index.
  @param[in] j Second zero-based index.
  @details No return value.
  @code{.c}
- func_args_swap(f, i, j);
+ libis_func_args_swap(f, i, j);
  @endcode
  @see func_args.c
  @else
- @brief 数式処理の引数列・交換。
+ @brief 位置 i と j の引数を交換する。
  @param[in,out] f 更新対象の式。
  @param[in] i 0 始まりの添字。
  @param[in] j 第2添字（0 始まり）。
  @details 戻り値なし。
  @code{.c}
- func_args_swap(f, i, j);
+ libis_func_args_swap(f, i, j);
  @endcode
  @see func_args.c
  @endif
  */
-void func_args_swap(func_t *f, int i, int j)
+void libis_func_args_swap(func_t *f, int i, int j)
 {
   func_t *foo;
   foo=f->a[i];
@@ -951,130 +944,130 @@ void func_args_swap(func_t *f, int i, int j)
 
 /**
  @if en
- @brief Symbolic expressions: args quick sort.
+ @brief Sort the inclusive range from left to right in ascending order.
  @param[in,out] f Expression to update.
- @param[in] I Argument `int *I`.
+ @param[in,out] I If non-null, permute the indices along with the arguments.
  @param[in] left Left limit.
  @param[in] right Right limit.
  @details No return value.
  @code{.c}
- func_args_quick_sort(f, I, left, right);
+ libis_func_args_quick_sort(f, I, left, right);
  @endcode
- @see func_args_swap(), ivec_swap_at(), func_lt()
+ @see libis_func_args_swap(), libis_ivec_swap_at(), libis_func_lt()
  @else
- @brief 数式処理の引数列・クイック・整列。
+ @brief left から right までの両端を含む引数列を昇順に整列する。
  @param[in,out] f 更新対象の式。
- @param[in] I 引数 I（宣言の型を使用）。
+ @param[in,out] I NULL 以外なら引数の交換と同じ順に添字を交換する。
  @param[in] left 左端。
  @param[in] right 右端。
  @details 戻り値なし。
  @code{.c}
- func_args_quick_sort(f, I, left, right);
+ libis_func_args_quick_sort(f, I, left, right);
  @endcode
- @see func_args_swap(), ivec_swap_at(), func_lt()
+ @see libis_func_args_swap(), libis_ivec_swap_at(), libis_func_lt()
  @endif
  */
-void func_args_quick_sort(func_t *f, int *I, int left, int right)
+void libis_func_args_quick_sort(func_t *f, int *I, int left, int right)
 {
   int i,last;
   if(f==NULL) return;
   if(left>=right) return;
-  func_args_swap(f,left,(left+right)/2);
-  if(I!=NULL) ivec_swap_at(I,left,(left+right)/2);
+  libis_func_args_swap(f,left,left+(right-left)/2);
+  if(I!=NULL) libis_ivec_swap_at(I,left,left+(right-left)/2);
   last=left;
   for(i=left+1; i<=right; i++){
-    if(func_lt(f->a[i],f->a[left])){
+    if(libis_func_lt(f->a[i],f->a[left])){
       ++last;
-      func_args_swap(f,last,i);
-      if(I!=NULL) ivec_swap_at(I,last,i);
+      libis_func_args_swap(f,last,i);
+      if(I!=NULL) libis_ivec_swap_at(I,last,i);
     }
   }
-  func_args_swap(f,left,last);
-  if(I!=NULL) ivec_swap_at(I,left,last);
-  func_args_quick_sort(f,I,left,last-1);
-  func_args_quick_sort(f,I,last+1,right);
+  libis_func_args_swap(f,left,last);
+  if(I!=NULL) libis_ivec_swap_at(I,left,last);
+  libis_func_args_quick_sort(f,I,left,last-1);
+  libis_func_args_quick_sort(f,I,last+1,right);
 }
 
 /**
  @if en
- @brief Symbolic expressions: args sort.
+ @brief Sort the arguments of f in ascending order.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_args_sort(f);
+ libis_func_args_sort(f);
  @endcode
- @see func_args_quick_sort(), func_asize()
+ @see libis_func_args_quick_sort(), libis_func_asize()
  @else
- @brief 数式処理の引数列・整列。
+ @brief f の引数列を昇順に整列する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_args_sort(f);
+ libis_func_args_sort(f);
  @endcode
- @see func_args_quick_sort(), func_asize()
+ @see libis_func_args_quick_sort(), libis_func_asize()
  @endif
  */
-void func_args_sort(func_t *f)
+void libis_func_args_sort(func_t *f)
 {
   if(f==NULL) return;
-  func_args_quick_sort(f,NULL,0,(func_asize(f))-1);
+  libis_func_args_quick_sort(f,NULL,0,(libis_func_asize(f))-1);
 }
 
 /**
  @if en
- @brief Symbolic expressions: args sort index.
+ @brief Sort arguments in ascending order and record their original indices in I.
  @param[in,out] f Expression to update.
- @param[in] I Argument `int *I`.
+ @param[out] I Original indices. The argument list of f is sorted in place.
  @details No return value.
  @code{.c}
- func_args_sort_index(f, I);
+ libis_func_args_sort_with_index(f, I);
  @endcode
- @see ivec_set_grid(), func_asize(), func_args_quick_sort()
+ @see libis_ivec_set_grid(), libis_func_asize(), libis_func_args_quick_sort()
  @else
- @brief 数式処理の引数列・整列・添字。
+ @brief 引数列を昇順に整列し、各要素の元の添字を I に格納する。
  @param[in,out] f 更新対象の式。
- @param[in] I 引数 I（宣言の型を使用）。
+ @param[out] I 元の位置を返す。f の引数列も整列する。
  @details 戻り値なし。
  @code{.c}
- func_args_sort_index(f, I);
+ libis_func_args_sort_with_index(f, I);
  @endcode
- @see ivec_set_grid(), func_asize(), func_args_quick_sort()
+ @see libis_ivec_set_grid(), libis_func_asize(), libis_func_args_quick_sort()
  @endif
  */
-void func_args_sort_index(func_t *f, int *I)
+void libis_func_args_sort_with_index(func_t *f, int *I)
 {
   if(f==NULL) return;
-  ivec_set_grid(func_asize(f),I);
-  func_args_quick_sort(f,I,0,(func_asize(f))-1);
+  libis_ivec_set_grid(libis_func_asize(f),I);
+  libis_func_args_quick_sort(f,I,0,(libis_func_asize(f))-1);
 }
 
 /////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: args reverse.
+ @brief Reverse the argument order in place.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_args_reverse(f);
+ libis_func_args_reverse(f);
  @endcode
- @see func_asize()
+ @see libis_func_asize()
  @else
- @brief 数式処理の引数列・順序反転。
+ @brief 引数列の順序をその場で反転する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_args_reverse(f);
+ libis_func_args_reverse(f);
  @endcode
- @see func_asize()
+ @see libis_func_asize()
  @endif
  */
-void func_args_reverse(func_t *f)
+void libis_func_args_reverse(func_t *f)
 {
   int i,n;
   func_t *g;
   if(f==NULL) return;
-  n=func_asize(f);
+  n=libis_func_asize(f);
   for(i=0; i<n/2; i++){
     g=f->a[i];
     f->a[i]=f->a[n-i-1];

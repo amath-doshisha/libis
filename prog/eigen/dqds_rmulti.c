@@ -12,9 +12,9 @@
 #define FILENAME_INPUT_1 "in_diag1.bin"
 #define FILENAME_INPUT_2 "in_diag2.bin"
 #define FILENAME_OUTPUT "out_c_multi.bin"
-#define RPa(X,Y) ((X)=rallocate_prec(rget_prec(Y)))
-#define RF(X) ((X)=rmfree(X))
-#define RAP(X, Y, N)   ((X)=rallocate_prec(rvec_get_prec_max(N,Y)))
+#define RPa(X,Y) ((X)=libis_rallocate_prec(libis_rget_prec(Y)))
+#define RF(X) ((X)=libis_rmfree(X))
+#define RAP(X, Y, N)   ((X)=libis_rallocate_prec(libis_rvec_get_prec_max(N,Y)))
 
 
 /*
@@ -26,63 +26,63 @@ void eig_2x2(rmulti *lambda1, rmulti *lambda2, rmulti *x1, rmulti *x2, rmulti *x
   rmulti *eps2=NULL,*a=NULL,*b=NULL,*s=NULL,*t=NULL;
   RPa(a,lambda1);
   RPa(s,lambda1); RPa(t,lambda1); RPa(b,lambda1);
-  eps2=rmepsilon(2*mepsprec);
+  eps2=libis_rmepsilon(2*mepsprec);
   // swap (x1,x2) as x1>x2
-  if(lt_rr(x1,x2)){ rswap(x1,x2); } // x1<x2
-  if(le_rr(x3,eps2)){ // x3<=EPS2 　　　　　　　　　　　
+  if(libis_lt_rr(x1,x2)){ libis_rswap(x1,x2); } // x1<x2
+  if(libis_le_rr(x3,eps2)){ // x3<=EPS2
     // x3が十分に小さいときは対角成分を固有値とする
-    rset_r(lambda1,x1); // lambda1=x1;
-    rset_r(lambda2,x2); // lambda2=x2;
+    libis_rset_r(lambda1,x1); // lambda1=x1;
+    libis_rset_r(lambda2,x2); // lambda2=x2;
   }else{
     ///////////////////////////////
     // t=((x1-x2)+x3)/2;
     ///////////////////////////////
-    radd_rr(t,x1,x3);   // a=x1+x3
-    rsub_rr(t,t,x2);    // a=a-x2=(x1-x2)+x3
-    rdiv_2exp(t,t,1);   // t=((x1-x2)+x3)/2=a/2;
+    libis_radd_rr(t,x1,x3);   // a=x1+x3
+    libis_rsub_rr(t,t,x2);    // a=a-x2=(x1-x2)+x3
+    libis_rdiv_2exp(t,t,1);   // t=((x1-x2)+x3)/2=a/2;
 
     ///////////////////////////////    
     //s=x2*(x3/t);
     // s=x3/t
     // s*x2
     ///////////////////////////////
-    rdiv_rr(s,x3,t);     //s=x3/t
-    rmul_rr(s,x2,s);    //s=x2*s=x2*(x3/t)
+    libis_rdiv_rr(s,x3,t);     //s=x3/t
+    libis_rmul_rr(s,x2,s);    //s=x2*s=x2*(x3/t)
     ///////////////////////////////
     //if(s<=t){ s=x2*x3/(t*(1+sqrt(1+s/t)))
     ///////////////////////////////
-    if(le_rr(s,t)){  
-      rdiv_rr(a,s,t);        //a=s/t
-      radd_rd(a,a,1.0);      //a=1+a=1+s/t
-      rsqrt_r(a,a);          //a=sqrt(a)=sqrt(a+s/t)
-      radd_rd(a,a,1.0);      //a=1+a=1+sqrt(1+s/t)
-      rmul_rr(a,t,a);        //a=t*a=t*(1+sqrt(1+s/t))
-      rmul_rr(b,x2,x3);      //b=x2*x3
-      rdiv_rr(s,b,a);        //s=b/a=x2*x3/(t*(1+sqrt(1+s/t)))
+    if(libis_le_rr(s,t)){
+      libis_rdiv_rr(a,s,t);        //a=s/t
+      libis_radd_rd(a,a,1.0);      //a=1+a=1+s/t
+      libis_rsqrt_r(a,a);          //a=sqrt(a)=sqrt(a+s/t)
+      libis_radd_rd(a,a,1.0);      //a=1+a=1+sqrt(1+s/t)
+      libis_rmul_rr(a,t,a);        //a=t*a=t*(1+sqrt(1+s/t))
+      libis_rmul_rr(b,x2,x3);      //b=x2*x3
+      libis_rdiv_rr(s,b,a);        //s=b/a=x2*x3/(t*(1+sqrt(1+s/t)))
     } 
     else    {
       ////////////////////////////////
       //  s=x2*x3/(t+sqrt(t*(t+s))) 
       ////////////////////////////////
-      radd_rr(a,t,s);         //a=t+s
-      rmul_rr(a,a,t);        //a=t*a=t*(t+s)
-      rsqrt_r(a,a);          //a=sqrt(a)=sqrt(t*(t+s))
-      radd_rr(a,a,t);        //a=t+a=t+sqrt(t+(t+s))
-      rmul_rr(b,x2,x3);      //b=x2*x3
-      rdiv_rr(s,b,a);        //s=b/a
+      libis_radd_rr(a,t,s);         //a=t+s
+      libis_rmul_rr(a,a,t);        //a=t*a=t*(t+s)
+      libis_rsqrt_r(a,a);          //a=sqrt(a)=sqrt(t*(t+s))
+      libis_radd_rr(a,a,t);        //a=t+a=t+sqrt(t+(t+s))
+      libis_rmul_rr(b,x2,x3);      //b=x2*x3
+      libis_rdiv_rr(s,b,a);        //s=b/a
     }
     /////////////////////
     //t=x1+(s+x3);
     //////////////////////
-    radd_rr(t,s,x3);          //t=s+x3
-    radd_rr(t,t,x1);          //t=x1+t=X1+(s+x3)
-    rset_r(lambda1,t);        // lambda1=t;
+    libis_radd_rr(t,s,x3);          //t=s+x3
+    libis_radd_rr(t,t,x1);          //t=x1+t=X1+(s+x3)
+    libis_rset_r(lambda1,t);        // lambda1=t;
     /////////////////////////////
     //(*lambda2)=x2*(x1/t);
     /////////////////////////////
-    rdiv_rr(a,x1,t);          //a=x1/t
-    rmul_rr(a,a,x2);          //a=a*x2=x2*(x1/t)
-    rset_r(lambda2,a); // lambda2=a=x2*(x1/t)
+    libis_rdiv_rr(a,x1,t);          //a=x1/t
+    libis_rmul_rr(a,a,x2);          //a=a*x2=x2*(x1/t)
+    libis_rset_r(lambda2,a); // lambda2=a=x2*(x1/t)
   }
   RF(a); RF(s); RF(t); RF(eps2);
 }
@@ -98,47 +98,47 @@ void Js_shift(int k, int m, rmulti *dmu, rmulti **q, rmulti **e, rmulti **W )
   /////////////////////////////////////
   //W[k]=sqrt(q[k])-(sqrt(e[k]))/2
   ////////////////////////////////////
-  rsqrt_r(a,q[k]);         //a=sqrt(q[k])
-  rset_r(W[k],a);          //W[k]=a=sqrt(q[k])
-  rsqrt_r(a,e[k]);           //a=sqrt(e[k])
-  rdiv_2exp(a,a,1);     //a=a/2=(sqrt(e[k]))/2
-  rsub_rr(W[k],W[k],a);       //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e))/2
+  libis_rsqrt_r(a,q[k]);         //a=sqrt(q[k])
+  libis_rset_r(W[k],a);          //W[k]=a=sqrt(q[k])
+  libis_rsqrt_r(a,e[k]);           //a=sqrt(e[k])
+  libis_rdiv_2exp(a,a,1);     //a=a/2=(sqrt(e[k]))/2
+  libis_rsub_rr(W[k],W[k],a);       //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e))/2
   /////////////////////////////////////////////////////
   k=k+1;
   while(k<m-1){ 
     //////////////////////////////////////////////
     //    W=sqrt(q[k])-(sqrt(e[k-1])+sqrt(e[k]))/2;
     /////////////////////////////////////////////
-    rsqrt_r(a,q[k]);             //a=sqrt(q[k])
-    rset_r(W[k],a);              //W[k]=a=sqrt(q[k])
-    rsqrt_r(a,e[k]);             //a=sqrt(e[k])
-    rsqrt_r(b,e[k-1]);           //b=sqrt(e[k-1])
-    radd_rr(a,b,a);              //a=b-a=sqrt(e[k-1])+sqrt(e[k])
-    rdiv_2exp(a,a,1);            //a=a/2=(sqrt(e[k-1])+sqrt(e[k]))/2
-    rsub_rr(W[k],W[k],a);        //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e[k-1])+sqrt(e[k]))/2
+    libis_rsqrt_r(a,q[k]);             //a=sqrt(q[k])
+    libis_rset_r(W[k],a);              //W[k]=a=sqrt(q[k])
+    libis_rsqrt_r(a,e[k]);             //a=sqrt(e[k])
+    libis_rsqrt_r(b,e[k-1]);           //b=sqrt(e[k-1])
+    libis_radd_rr(a,b,a);              //a=b-a=sqrt(e[k-1])+sqrt(e[k])
+    libis_rdiv_2exp(a,a,1);            //a=a/2=(sqrt(e[k-1])+sqrt(e[k]))/2
+    libis_rsub_rr(W[k],W[k],a);        //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e[k-1])+sqrt(e[k]))/2
     k=k+1;
   }
 
   //////////////////////////////////////
   //  W[k]=sqrt(q[k])-(sqrt(e[k-1]))/2;
   //////////////////////////////////////
-  rsqrt_r(a,q[k]);         //a=sqrt(q[k])
-  rset_r(W[k],a);          //W[k]=a=sqrt(q[k])
-  rsqrt_r(a,e[k-1]);           //a=sqrt(e[k-1])
-  rdiv_2exp(a,a,1);     //a=a/2=(sqrt(e[k-1]))/2
-  rsub_rr(W[k],W[k],a);       //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e[k-1]))/2
-  rmin_rvec(Wmin,m-i,&W[i]); 
-  if(ris_negative(Wmin)){              //Wmin<=0
-    rset_zero(Wmin);               //Wmin=0;
+  libis_rsqrt_r(a,q[k]);         //a=sqrt(q[k])
+  libis_rset_r(W[k],a);          //W[k]=a=sqrt(q[k])
+  libis_rsqrt_r(a,e[k-1]);           //a=sqrt(e[k-1])
+  libis_rdiv_2exp(a,a,1);     //a=a/2=(sqrt(e[k-1]))/2
+  libis_rsub_rr(W[k],W[k],a);       //W[k]=W[k]-a=sqrt(q[k])-(sqrt(e[k-1]))/2
+  libis_rmin_rvec(Wmin,m-i,&W[i]);
+  if(libis_ris_negative(Wmin)){              //Wmin<=0
+    libis_rset_zero(Wmin);               //Wmin=0;
   }
-  rmul_rr(dmu,Wmin,Wmin);         //dmu=Wmin^2
+  libis_rmul_rr(dmu,Wmin,Wmin);         //dmu=Wmin^2
   RF(Wmin);RF(a);RF(b);
 }
 
 int rvec_is_not_finite(int n, rmulti **x)
 {
     int i;
-    for(i=0; i<n; i++){if(!ris_number(x[i])){ return 1; }}
+    for(i=0; i<n; i++){if(!libis_ris_number(x[i])){ return 1; }}
     return 0;
 }
 
@@ -190,44 +190,44 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
   // ジョンソンシフトの計算用のメモリ領域
   rmulti **W=NULL;  
   //allocate
-  prec=rvec_get_prec_max(m,lambda);
-  eps=rmepsilon(mepsprec);
-  //rprint(eps,"eps","f",100);
-  s=rallocate_prec(prec);
-  t=rallocate_prec(prec);
-  scale=rallocate_prec(prec);
-  dmu=rallocate_prec(prec);  
-   q=rvec_allocate_prec(m,prec);
-  q1=rvec_allocate_prec(m,prec);
-  q2=rvec_allocate_prec(m,prec);
-   d=rvec_allocate_prec(m,prec);
-  mu=rvec_allocate_prec(m,prec);
-   e=rvec_allocate_prec(m-1,prec);
-  e1=rvec_allocate_prec(m-1,prec);
-  mst=ivec_allocate(m);
-  width=ivec_allocate(m);
-  W=rvec_allocate_prec(m,prec);
+  prec=libis_rvec_get_prec_max(m,lambda);
+  eps=libis_rmepsilon(mepsprec);
+  //libis_rprint(eps,"eps","f",100);
+  s=libis_rallocate_prec(prec);
+  t=libis_rallocate_prec(prec);
+  scale=libis_rallocate_prec(prec);
+  dmu=libis_rallocate_prec(prec);
+   q=libis_rvec_allocate_prec(m,prec);
+  q1=libis_rvec_allocate_prec(m,prec);
+  q2=libis_rvec_allocate_prec(m,prec);
+   d=libis_rvec_allocate_prec(m,prec);
+  mu=libis_rvec_allocate_prec(m,prec);
+   e=libis_rvec_allocate_prec(m-1,prec);
+  e1=libis_rvec_allocate_prec(m-1,prec);
+  mst=libis_ivec_allocate(m);
+  width=libis_ivec_allocate(m);
+  W=libis_rvec_allocate_prec(m,prec);
   //scale係数設定
-  rset_one(scale); //scale=1
-  rprint(scale,"scale","f",3);
+  libis_rset_one(scale); //scale=1
+  libis_rprint(scale,"scale","f",3);
   // 最初のブロックは行列全体
   mst[0]=0;
   width[0]=m;
   // 最初のブロックの固有値の原点シフト量は0にする
-  rvec_set_zeros(m,mu);//mu[0]=0;
-  rset_zero(dmu);
+  libis_rvec_set_zeros(m,mu);//mu[0]=0;
+  libis_rset_zero(dmu);
   // スケーリング    
-  rvec_mul_rvec_rscalar(m,b,b,scale);
-  rvec_mul_rvec_rscalar(m-1,a,a,scale);
+  libis_rvec_mul_rvec_rscalar(m,b,b,scale);
+  libis_rvec_mul_rvec_rscalar(m-1,a,a,scale);
   // 要素を全て２乗
-  rvec_mul_rvec_rvec(m-1,a,a,a);
+  libis_rvec_mul_rvec_rvec(m-1,a,a,a);
   // 対称行列を非対称化し、LR分解
   k=0;
-  rset_r(q[k],b[k]); // q[k]=b[k]
+  libis_rset_r(q[k],b[k]); // q[k]=b[k]
   k++;
   while (k<m){
-    rdiv_rr(e[k-1],a[k-1],q[k-1]); // e[k-1]=a[k-1]/q[k-1];
-    rsub_rr(q[k],b[k],e[k-1]);     // q[k]=b[k]-e[k-1];
+    libis_rdiv_rr(e[k-1],a[k-1],q[k-1]); // e[k-1]=a[k-1]/q[k-1];
+    libis_rsub_rr(q[k],b[k],e[k-1]);     // q[k]=b[k]-e[k-1];
     k++;
   }
   //終了フラグがオフ、かつ最大反復回数までループ
@@ -252,18 +252,18 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
       // (2)分割がなければ何もしない。
       while(k>=kend){
 	// 分割する？
-	rabs_r(s,e[k-1]);
-	rabs_r(t,q[k]);
-	rmul_rr(t,t,eps);
-	if(lt_rr(s,t)||ris_zero(e[k-1])){//fabs(e[k-1])<fabs(q[k])*EPS	
+	libis_rabs_r(s,e[k-1]);
+	libis_rabs_r(t,q[k]);
+	libis_rmul_rr(t,t,eps);
+	if(libis_lt_rr(s,t)||libis_ris_zero(e[k-1])){//fabs(e[k-1])<fabs(q[k])*EPS
 	  // 分割するので強制的にほぼ0を0にする（いらないかも）
-	  rset_zero(e[k-1]);          //e[k-1]=0
+	  libis_rset_zero(e[k-1]);          //e[k-1]=0
 	  // 新しいブロックの左隅の添字番号
 	  mst[now+1]=k;
 	  // 新しいブロックの幅
 	  width[now+1]=m-k;
 	  // 新しいブロックの固有値の原点シフト量を今のブロックのそれからコピー
-	  rset_r(mu[now+1],mu[now]);
+	  libis_rset_r(mu[now+1],mu[now]);
 	  // mu[now+1]=mu[now];
 	  // 今のブロックのサイズを下げる
 	  width[now]=k-mst[now];
@@ -278,8 +278,8 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
       // 今のブロックが 1x1 の場合は、固有値を出力し、減次をする
       if(width[now]==1){
 	// 固有値を１個のみ計算
- 	radd_rr(lambda[m-1],mu[now],q[m-1]);       //lambda[m-1]=mu[now]+q[m-1];
-      	if(debug>=2){rprint(lambda[m-1],"lambda[m-1]","f",3);}
+        libis_radd_rr(lambda[m-1],mu[now],q[m-1]);       //lambda[m-1]=mu[now]+q[m-1];
+        if(debug>=2){libis_rprint(lambda[m-1],"lambda[m-1]","f",3);}
 	// 行列を１だけ減次する
 	m=m-1;
 	// 一つ前のブロックに移る
@@ -300,15 +300,15 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
 	// 固有値を２個のみ計算
        	if(debug>=2){printf("2x2\n");}
 	eig_2x2(lambda[m-1],lambda[m-2],q[m-2],q[m-1],e[m-2],mepsprec); 
-	radd_rr(lambda[m-1],lambda[m-1],mu[now]);        //lambda[m-1]+=mu[now];
-	radd_rr(lambda[m-2],lambda[m-2],mu[now]);        //lambda[m-2]+=mu[now];
+	libis_radd_rr(lambda[m-1],lambda[m-1],mu[now]);        //lambda[m-1]+=mu[now];
+	libis_radd_rr(lambda[m-2],lambda[m-2],mu[now]);        //lambda[m-2]+=mu[now];
 	if(debug>=2){
 	  printf("(2a)");
-	  rprint(lambda[m-1],"lambda[m-1]","f",3);
+	  libis_rprint(lambda[m-1],"lambda[m-1]","f",3);
 	}
      	if(debug>=2){
 	  printf("(2b)");
-	  rprint(lambda[m-2],"lambda[m-2]","f",3);
+	  libis_rprint(lambda[m-2],"lambda[m-2]","f",3);
 	}
 	// 行列を２だけ減次する
 	m=m-2;
@@ -333,46 +333,46 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
     Js_shift(mst[now],m,dmu,q,e,W);
     // 次ステップ
     k=mst[now];
-    rsub_rr(d[k],q[k],dmu);     //d[k]=q[k]-dmu;
+    libis_rsub_rr(d[k],q[k],dmu);     //d[k]=q[k]-dmu;
     while (k<m){
-      if(k<m-1){ radd_rr(q1[k],d[k],e[k]); }   //q1[k]=d[k]+e[k]
-      else if(k==m-1){ rset_r(q1[k],d[k]);}    //q1[k]=d[k]
+      if(k<m-1){ libis_radd_rr(q1[k],d[k],e[k]); }   //q1[k]=d[k]+e[k]
+      else if(k==m-1){ libis_rset_r(q1[k],d[k]);}    //q1[k]=d[k]
       if(k<m-1){
 	/////////////////////////////////////////////////////////////////
 	//e1[k]=(q[k+1]/q1[k])*e[k]; d[k+1]=(q[k+1]/q1[k])*d[k]-dmu;
 	/////////////////////////////////////////////////////////////////
-	rdiv_rr(s,q[k+1],q1[k]);               //s=q[k+1]/q1[k]
-	rmul_rr(e1[k],s,e[k]);                 //e1[k]=s*e[k]=(q[k+1]/q1[k])*e[k]
-	rmul_rr(d[k+1],s,d[k]);                //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]
-	rsub_rr(d[k+1],d[k+1],dmu);            //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]-dmu
+	libis_rdiv_rr(s,q[k+1],q1[k]);               //s=q[k+1]/q1[k]
+	libis_rmul_rr(e1[k],s,e[k]);                 //e1[k]=s*e[k]=(q[k+1]/q1[k])*e[k]
+	libis_rmul_rr(d[k+1],s,d[k]);                //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]
+	libis_rsub_rr(d[k+1],d[k+1],dmu);            //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]-dmu
       }
       k=k+1;
     }
     //q,eが負の時は、Δμを０として再計算する
-    if(rvec_has_negative(m-mst[now],&q[mst[now]])||rvec_is_not_finite(m-mst[now],&q1[mst[now]])||rvec_has_negative(m-mst[now]-1,&e[mst[now]])||rvec_is_not_finite(m-mst[now]-1,&e1[mst[now]])){
-      rset_zero(dmu);               //dmu=0; 
+    if(libis_rvec_has_negative(m-mst[now],&q[mst[now]])||rvec_is_not_finite(m-mst[now],&q1[mst[now]])||libis_rvec_has_negative(m-mst[now]-1,&e[mst[now]])||rvec_is_not_finite(m-mst[now]-1,&e1[mst[now]])){
+      libis_rset_zero(dmu);               //dmu=0;
       k=mst[now];
-      rsub_rr(d[k],q[k],dmu);       //d[k]=q[k]-dmu;
+      libis_rsub_rr(d[k],q[k],dmu);       //d[k]=q[k]-dmu;
       while(k<m){
-	if(k<m-1){ radd_rr(q1[k],d[k],e[k]); }   //q1[k]=d[k]+e[k]
-	else if(k==m-1){ rset_r(q1[k],d[k]);}    //q1[k]=d[k]
+	if(k<m-1){ libis_radd_rr(q1[k],d[k],e[k]); }   //q1[k]=d[k]+e[k]
+	else if(k==m-1){ libis_rset_r(q1[k],d[k]);}    //q1[k]=d[k]
 	if(k<m-1){
 	  /////////////////////////////////////////////////////////////////
 	  //e1[k]=(q[k+1]/q1[k])*e[k]; d[k+1]=(q[k+1]/q1[k])*d[k]-dmu;
 	  /////////////////////////////////////////////////////////////////
-	  rdiv_rr(s,q[k+1],q1[k]);               //s=q[k+1]/q1[k]
-	  rmul_rr(e1[k],s,e[k]);                 //e1[k]=s*e[k]=(q[k+1]/q1[k])*e[k]
-	  rmul_rr(d[k+1],s,d[k]);                //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]
-	  rsub_rr(d[k+1],d[k+1],dmu);            //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]-dmu
+	  libis_rdiv_rr(s,q[k+1],q1[k]);               //s=q[k+1]/q1[k]
+	  libis_rmul_rr(e1[k],s,e[k]);                 //e1[k]=s*e[k]=(q[k+1]/q1[k])*e[k]
+	  libis_rmul_rr(d[k+1],s,d[k]);                //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]
+	  libis_rsub_rr(d[k+1],d[k+1],dmu);            //d[k+1]=s*d[k]=(q[k+1]/q1[k])*d[k]-dmu
 	}
 	k=k+1;
       }
       n1=n1+1;
     }
-    rvec_set_rvec(m-mst[now],&q[mst[now]],&q1[mst[now]]);
-    rvec_set_rvec(m-1-mst[now],&e[mst[now]],&e1[mst[now]]);
+    libis_rvec_set_rvec(m-mst[now],&q[mst[now]],&q1[mst[now]]);
+    libis_rvec_set_rvec(m-1-mst[now],&e[mst[now]],&e1[mst[now]]);
     // 次のステップの固有値の原点シフト量に更新する
-    radd_rr(mu[now],mu[now],dmu);        //mu[now]=mu[now]+dmu;
+    libis_radd_rr(mu[now],mu[now],dmu);        //mu[now]=mu[now]+dmu;
     // 反復回数の更新
     itr=itr+1;
     // 総反復回数の更新
@@ -385,18 +385,18 @@ void reig_dqds_ido(int m, rmulti **lambda, rmulti **b, rmulti **a, int debug, in
     printf("固有値１個あたり反復回数の平均:%lf\n",(double)n/m0);
   }
   // 固有値をスケーリングで戻す
-  rvec_div_rvec_rscalar(m0,lambda,lambda,scale);
+  libis_rvec_div_rvec_rscalar(m0,lambda,lambda,scale);
   //解放
-  q=rvec_free(m0,q);
-  e=rvec_free(m0-1,e);
-  d=rvec_free(m0,d);
-  width=ivec_free(width);
-  mst=ivec_free(mst);
-  mu=rvec_free(m0,mu);
-  q1=rvec_free(m0,q1);
-  q2=rvec_free(m0,q2);
-  e1=rvec_free(m0-1,e1);
-  W=rvec_free(m0,W);
+  q=libis_rvec_free(m0,q);
+  e=libis_rvec_free(m0-1,e);
+  d=libis_rvec_free(m0,d);
+  width=libis_ivec_free(width);
+  mst=libis_ivec_free(mst);
+  mu=libis_rvec_free(m0,mu);
+  q1=libis_rvec_free(m0,q1);
+  q2=libis_rvec_free(m0,q2);
+  e1=libis_rvec_free(m0-1,e1);
+  W=libis_rvec_free(m0,W);
   RF(s);
   RF(t);
   RF(eps);
@@ -459,13 +459,13 @@ int main(int argc, char *argv[])
   printf("mepsprec=%d\n",mepsprec);
   if(format==1){printf("file %s と %sの対角成分と副対角成分を読み込みます\n",fname_in_diag1,fname_in_diag2);}
   else{printf("file %s の行列を読み込みます\n",fname_in);}
-  set_default_prec(prec);
+  libis_set_default_prec(prec);
   // input
   if(format==0){   
-    A=dmat_bin_load(&LDA,&n,"%s",fname_in);
+    A=libis_dmat_bin_load(&LDA,&n,"%s",fname_in);
     if(!A || n<2 || LDA!=n){
       fprintf(stderr,"Expected a square double matrix of order at least 2.\n");
-      dmat_free(A);
+      libis_dmat_free(A);
       return EXIT_FAILURE;
     }
     if(debug>=4){for(i=0; i<n; i++){
@@ -474,35 +474,35 @@ int main(int argc, char *argv[])
 	printf("\n"); }}
     printf("n=%d\n",n);
     //allocate
-    lambda=rvec_allocate_prec(n,prec);
-    dlambda=dvec_allocate(n);
-    b=rvec_allocate_prec(n,prec);
-    a=rvec_allocate_prec(n-1,prec);
+    lambda=libis_rvec_allocate_prec(n,prec);
+    dlambda=libis_dvec_allocate(n);
+    b=libis_rvec_allocate_prec(n,prec);
+    a=libis_rvec_allocate_prec(n-1,prec);
     //initialize
-    for(i=0; i<n; i++){ rset_d(b[i],MAT(A,i,i,LDA));}    //b[i]=MAT(A,i,i,n) // init
-    for(i=0; i<n-1; i++){ rset_d(a[i],MAT(A,i,i+1,LDA));}    //a[i]=MAT(A,i,i+1,n) // init
-    rvec_set_zeros(n,lambda);
+    for(i=0; i<n; i++){ libis_rset_d(b[i],MAT(A,i,i,LDA));}    //b[i]=MAT(A,i,i,n) // init
+    for(i=0; i<n-1; i++){ libis_rset_d(a[i],MAT(A,i,i+1,LDA));}    //a[i]=MAT(A,i,i+1,n) // init
+    libis_rvec_set_zeros(n,lambda);
   }else{
     //入力が対角成分のみならばそのままb(対角成分)とa(副対角成分)にinputする
     // input
     //initialize
     int off_count=0;
-    db=dvec_bin_load(&n,"%s",fname_in_diag1);
-    da=dvec_bin_load(&off_count,"%s",fname_in_diag2);
+    db=libis_dvec_bin_load(&n,"%s",fname_in_diag1);
+    da=libis_dvec_bin_load(&off_count,"%s",fname_in_diag2);
     if(!db || !da || n<2 || off_count!=n-1){
       fprintf(stderr,"Expected diagonal and off-diagonal lengths n and n-1.\n");
-      dvec_free(db);
-      dvec_free(da);
+      libis_dvec_free(db);
+      libis_dvec_free(da);
       return EXIT_FAILURE;
     }
     //allocate
-    lambda=rvec_allocate_prec(n,prec);
-    dlambda=dvec_allocate(n);
-    b=rvec_allocate_prec(n,prec);
-    a=rvec_allocate_prec(n-1,prec);
-    rvec_set_dvec(n,b,db);
-    rvec_set_dvec(n-1,a,da);
-    rvec_set_zeros(n,lambda);
+    lambda=libis_rvec_allocate_prec(n,prec);
+    dlambda=libis_dvec_allocate(n);
+    b=libis_rvec_allocate_prec(n,prec);
+    a=libis_rvec_allocate_prec(n-1,prec);
+    libis_rvec_set_dvec(n,b,db);
+    libis_rvec_set_dvec(n-1,a,da);
+    libis_rvec_set_zeros(n,lambda);
     printf("n=%d\n",n);
   }
   // eig
@@ -512,17 +512,17 @@ int main(int argc, char *argv[])
   end=clock();
   diff=(double)(end-start)/CLOCKS_PER_SEC;
   printf("計算時間：%.15e [s]\n",diff);
-  if(debug>=1){rvec_print(n,lambda,"lambda",'f',15);}
+  if(debug>=1){libis_rvec_print(n,lambda,"lambda",'f',15);}
   // output
-  dvec_set_rvec(n,dlambda,lambda);
-  dvec_bin_save(n,dlambda,"%s",fname_out);
+  libis_dvec_set_rvec(n,dlambda,lambda);
+  libis_dvec_bin_save(n,dlambda,"%s",fname_out);
   printf("Saved: '%s'\n",fname_out);
   // done
-  A=dmat_free(A);
-  db=dvec_free(db);
-  da=dvec_free(da);
-  dlambda=dvec_free(dlambda);
-  lambda=rvec_free(n,lambda);
-  b=rvec_free(n,b);
-  a=rvec_free(n-1,a);
+  A=libis_dmat_free(A);
+  db=libis_dvec_free(db);
+  da=libis_dvec_free(da);
+  dlambda=libis_dvec_free(dlambda);
+  lambda=libis_rvec_free(n,lambda);
+  b=libis_rvec_free(n,b);
+  a=libis_rvec_free(n-1,a);
 }

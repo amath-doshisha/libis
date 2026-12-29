@@ -199,7 +199,7 @@ def c_record(work, target, rev):
     report = json.loads((folder/'report.json').read_bytes())
     kit = folder/'kit'
     check(report['target'] == target and report['source'] == rev and report['status'] == 'passed'
-          and report['tests'] == {'share/libis/samples': 7, 'client': 2, 'regression': 14}
+          and report['tests'] == {'share/libis/samples': 7, 'client': 2, 'regression': 17}
           and report['manifest'] == digest(folder/'SHA256SUMS'), 'invalid test report: '+target)
     verify(kit, folder/'SHA256SUMS')
     archive, = (kit/'dist').glob('*.zip')
@@ -210,7 +210,7 @@ def c_record(work, target, rev):
     check(info['sha256']==digest(binary),'inconsistent build: '+target)
     row = dict(info, archive_sha256=digest(binary), zip_sha256=digest(archive),
                environment=report['scope'], status='passed',
-               tests=dict(samples=7, client=2, regression=14))
+               tests=dict(samples=7, client=2, regression=17))
     return row, binary, archive
 
 

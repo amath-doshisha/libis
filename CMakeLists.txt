@@ -35,7 +35,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
   target_compile_options(libis PRIVATE -Wall -Wextra -Wcast-align "$<$<CONFIG:Release>:-funroll-loops>")
 endif()
 
-# GCC 13.3 can crash in cunroll in zsolve_gauss_LU at -O3 on Linux x86-64.
+# GCC 13.3 can crash in cunroll in libis_zsolve_gauss_lu at -O3 on Linux x86-64.
 # Keep the workaround local to this translation unit and Release builds.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$"
    AND CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION MATCHES "^13[.]3([.]|$)")

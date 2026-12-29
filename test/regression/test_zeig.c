@@ -26,29 +26,29 @@ int main(int argc, char *argv[])
   k=n;
 
   // allocation
-  LDA=n; A=zmat_allocate(LDA,n);
-  LDX=n; X=zmat_allocate(LDX,n);
-  lambda=zvec_allocate(n);
-  E=dvec_allocate(n);
-  Ebin=dvec_allocate(n);
+  LDA=n; A=libis_zmat_allocate(LDA,n);
+  LDX=n; X=libis_zmat_allocate(LDX,n);
+  lambda=libis_zvec_allocate(n);
+  E=libis_dvec_allocate(n);
+  Ebin=libis_dvec_allocate(n);
 
   // initialize
-  zmat_toeplitz(n,n,A,LDA,4,tp,1);
-  zmat_set_eye(n,n,X,LDX);
-  zvec_set_zeros(n,lambda);
+  libis_zmat_toeplitz(n,n,A,LDA,4,tp,1);
+  libis_zmat_set_eye(n,n,X,LDX);
+  libis_zvec_set_zeros(n,lambda);
 
   // print
-  zmat_print(n,n,A,LDA,"A=",'f',0);
+  libis_zmat_print(n,n,A,LDA,"A=",'f',0);
 
   // compute
-  k=zhpeig(n,A,LDA,X,LDX,lambda,debug);
+  k=libis_zhpeig(n, X, LDX, lambda, A, LDA, debug);
   int failed=k!=n;
   if(failed){ fprintf(stderr,"Incomplete eigenbasis.\n"); goto cleanup; }
-  zeig_sort(n,k,lambda,X,LDX);
+  libis_zeig_sort(n,k,lambda,X,LDX);
 
   // output  
-  zeig_residual_norm_max(k,E,A,LDA,X,LDX,lambda);
-  dvec_log2_abs_dvec(k,Ebin,E);
+  libis_zeig_residual_norm_max(k,E,A,LDA,X,LDX,lambda);
+  libis_dvec_log2_abs_dvec(k,Ebin,E);
   printf("Number of computed eigenpairs = %d\n",k);
   if(k<n){
     printf("Failed to compute.\n");
@@ -56,20 +56,20 @@ int main(int argc, char *argv[])
     printf("Succeeded to compute.\n");
   }
 
-  zmat_print(n,k,X,LDX,"X=",'f',1);
-  zvec_print(k,lambda,"lambda=",'f',2);
-  dvec_print(k,E,"E=",'e',0);
-  dvec_print(k,Ebin,"log2(E)=",'f',1);
-  printf("max(E)=%.0e\n",dnorm_max_dvec(k,E));
-  printf("max(log2(E))=%.2g\n",dmax_dvec(k,Ebin));
+  libis_zmat_print(n,k,X,LDX,"X=",'f',1);
+  libis_zvec_print(k,lambda,"lambda=",'f',2);
+  libis_dvec_print(k,E,"E=",'e',0);
+  libis_dvec_print(k,Ebin,"log2(E)=",'f',1);
+  printf("max(E)=%.0e\n",libis_dnorm_max_dvec(k,E));
+  printf("max(log2(E))=%.2g\n",libis_dmax_dvec(k,Ebin));
 
-  failed=!dvec_is_finite(k,E) || !(dnorm_max_dvec(k,E)<1e-12);
+  failed=!libis_dvec_is_finite(k,E) || !(libis_dnorm_max_dvec(k,E)<1e-12);
 cleanup:
-  A=zmat_free(A);
-  X=zmat_free(X);
-  lambda=zvec_free(lambda);
-  E=dvec_free(E);
-  Ebin=dvec_free(Ebin);
+  A=libis_zmat_free(A);
+  X=libis_zmat_free(X);
+  lambda=libis_zvec_free(lambda);
+  E=libis_dvec_free(E);
+  Ebin=libis_dvec_free(Ebin);
 
   // done
   return failed;

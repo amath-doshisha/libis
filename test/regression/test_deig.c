@@ -30,22 +30,22 @@ int main(int argc, char *argv[])
   const int expected = tp[3]!=0 ? n/3 + (n%3!=0) : n;
   
   // allocation
-  LDA=n; A=dmat_allocate(LDA,n);
-  LDX=n; X=dmat_allocate(LDX,n);
-  lambda=dvec_allocate(n);
-  E=dvec_allocate(n);
-  Ebin=dvec_allocate(n);
+  LDA=n; A=libis_dmat_allocate(LDA,n);
+  LDX=n; X=libis_dmat_allocate(LDX,n);
+  lambda=libis_dvec_allocate(n);
+  E=libis_dvec_allocate(n);
+  Ebin=libis_dvec_allocate(n);
   
   // initialize
-  dmat_toeplitz(n,n,A,LDA,4,tp,1);
-  dmat_set_eye(n,n,X,LDX);
-  dvec_set_zeros(n,lambda);
+  libis_dmat_toeplitz(n,n,A,LDA,4,tp,1);
+  libis_dmat_set_eye(n,n,X,LDX);
+  libis_dvec_set_zeros(n,lambda);
 
   // print
-  dmat_print(n,n,A,LDA,"A=",'f',0);
+  libis_dmat_print(n,n,A,LDA,"A=",'f',0);
 
   // compute
-  k=dhpeig(n,A,LDA,X,LDX,lambda,debug);
+  k=libis_dhpeig(n, X, LDX, lambda, A, LDA, debug);
   printf("Number of expected independent real eigenpairs = %d\n",expected);
   printf("Number of computed eigenpairs = %d\n",k);
   const int repeated = tp[3]!=0 && n%3==2;
@@ -57,24 +57,24 @@ int main(int argc, char *argv[])
 
   // Use all n rows for each of the k returned eigenpairs.
   if(k>0 && k<=n){
-    deig_sort(n,k,lambda,X,LDX);
-    double *F=dvec_allocate(n);
+    libis_deig_sort(n,k,lambda,X,LDX);
+    double *F=libis_dvec_allocate(n);
     for(i=0; i<k; ++i){
-      deig_residual(n,F,A,LDA,&COL(X,i,LDX),lambda[i]);
-      E[i]=dnorm_max_dvec(n,F);
+      libis_deig_residual(n,F,A,LDA,&COL(X,i,LDX),lambda[i]);
+      E[i]=libis_dnorm_max_dvec(n,F);
     }
-    dvec_free(F);
-    dvec_log2_abs_dvec(k,Ebin,E);
+    libis_dvec_free(F);
+    libis_dvec_log2_abs_dvec(k,Ebin,E);
 
-    dmat_print(n,k,X,LDX,"X=",'f',1);
-    dvec_print(k,lambda,"lambda=",'e',2);
-    dvec_print(k,E,"E=",'e',0);
-    dvec_print(k,Ebin,"log2(E)=",'f',1);
-    printf(repeated && n==5 ? "max(E)=%.17e\n" : "max(E)=%.0e\n",dnorm_max_dvec(k,E));
-    printf("max(log2(E))=%.2g\n",dmax_dvec(k,Ebin));
+    libis_dmat_print(n,k,X,LDX,"X=",'f',1);
+    libis_dvec_print(k,lambda,"lambda=",'e',2);
+    libis_dvec_print(k,E,"E=",'e',0);
+    libis_dvec_print(k,Ebin,"log2(E)=",'f',1);
+    printf(repeated && n==5 ? "max(E)=%.17e\n" : "max(E)=%.0e\n",libis_dnorm_max_dvec(k,E));
+    printf("max(log2(E))=%.2g\n",libis_dmax_dvec(k,Ebin));
   }
 
-  int valid=count_ok && (k==0 || (dvec_is_finite(k,E) && dnorm_max_dvec(k,E)<1e-12));
+  int valid=count_ok && (k==0 || (libis_dvec_is_finite(k,E) && libis_dnorm_max_dvec(k,E)<1e-12));
   // For the defective 5-by-5 case the only real roots are 2 and
   // 2+cbrt(4.5). Reject zero vectors and parallel pairs even at low residual.
   if(repeated && n==5 && k>0 && k<=expected){
@@ -94,11 +94,11 @@ int main(int argc, char *argv[])
     }
   }
   // free
-  A=dmat_free(A);
-  X=dmat_free(X);
-  lambda=dvec_free(lambda);
-  E=dvec_free(E);
-  Ebin=dvec_free(Ebin);
+  A=libis_dmat_free(A);
+  X=libis_dmat_free(X);
+  lambda=libis_dvec_free(lambda);
+  E=libis_dvec_free(E);
+  Ebin=libis_dvec_free(Ebin);
 
   // done
   return !valid;

@@ -2,7 +2,7 @@
 
 [日本語版](README.ja.md)
 
-Sources are grouped by purpose. Executable names are unchanged. Use `-h`, `-help` or `--help` for options.
+Sources are grouped by purpose. Use `-h`, `-help` or `--help` for options.
 
 |Directory|Command|Purpose|
 |---|---|---|

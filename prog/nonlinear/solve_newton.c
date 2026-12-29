@@ -8,11 +8,11 @@
 #define PROG_NAME "solve_newton"
 #define DEFAULT_EQS "{x-sin(3/2*(x+y)), y-cos(3/2*(x+y))}"
 
-#define RMA(A,M,N,P){ A=rmat_allocate_prec(M,N,P); }
-#define RMF(A,M,N) { A=rmat_free(M,N,A); }
-#define RVA(X,N,P) { X=rvec_allocate_prec(N,P); }
-#define RVF(X,N)   { X=rvec_free(N,X); }
-#define RA(X,P)    { X=rallocate_prec(P); }
+#define RMA(A,M,N,P){ A=libis_rmat_allocate_prec(M,N,P); }
+#define RMF(A,M,N) { A=libis_rmat_free(M,N,A); }
+#define RVA(X,N,P) { X=libis_rvec_allocate_prec(N,P); }
+#define RVF(X,N)   { X=libis_rvec_free(N,X); }
+#define RA(X,P)    { X=libis_rallocate_prec(P); }
 #define RF(X)      { X=rfree(X); }
 
 static void usage(int status)
@@ -43,9 +43,9 @@ int main(int argc, char *argv[])
   char *eqs=NULL,*out_x=NULL,*out_e=NULL,format[]="f";
 
   // init
-  out_x=char_new(""," \t\n");
-  out_e=char_new(""," \t\n");
-  eqs=char_new(DEFAULT_EQS," \t\n");
+  out_x=libis_char_new(""," \t\n");
+  out_e=libis_char_new(""," \t\n");
+  eqs=libis_char_new(DEFAULT_EQS," \t\n");
 
   // option
   i=1;
@@ -59,34 +59,34 @@ int main(int argc, char *argv[])
     else if(i+1<argc && STR_EQ(argv[i],"-e"))    { digits=cli_integer("-e",argv[++i],0,INT_MAX); format[0]='e'; }
     else if(i+1<argc && STR_EQ(argv[i],"-prec")) { prec=cli_integer("-prec",argv[++i],2,INT_MAX/2); }
     else if(i+1<argc && STR_EQ(argv[i],"-kprec")){ kprec=cli_integer("-kprec",argv[++i],2,INT_MAX/2); }
-    else if(i+1<argc && STR_EQ(argv[i],"-eqs"))  { eqs=char_renew(eqs,argv[++i]," \t\n"); }
-    else if(i+1<argc && STR_EQ(argv[i],"-o-x"))  { out_x=char_renew(out_x,argv[++i]," \t\n"); }
-    else if(i+1<argc && STR_EQ(argv[i],"-o-e"))  { out_e=char_renew(out_e,argv[++i]," \t\n"); }
+    else if(i+1<argc && STR_EQ(argv[i],"-eqs"))  { eqs=libis_char_renew(eqs,argv[++i]," \t\n"); }
+    else if(i+1<argc && STR_EQ(argv[i],"-o-x"))  { out_x=libis_char_renew(out_x,argv[++i]," \t\n"); }
+    else if(i+1<argc && STR_EQ(argv[i],"-o-e"))  { out_e=libis_char_renew(out_e,argv[++i]," \t\n"); }
     else{ usage(EXIT_FAILURE); }
     i++;
   }
 
   // init
   if(kprec<=0){ if(prec<64){ kprec=128; }else{ kprec=2*prec; } }
-  func_eval(func_script("begin(x,y,z,w,v,u)"));
-  fF=func_eval(func_script(eqs));
-  m=func_asize(fF);
+  libis_func_eval(libis_func_script("begin(x,y,z,w,v,u)"));
+  fF=libis_func_eval(libis_func_script(eqs));
+  m=libis_func_asize(fF);
   if(m<1 || m>6){
     fprintf(stderr,"Expected 1 to 6 equations for x,y,z,w,v,u.\n");
-    func_del(fF);
-    func_clear();
-    char_del(eqs); char_del(out_x); char_del(out_e);
+    libis_func_del(fF);
+    libis_func_clear();
+    libis_char_del(eqs); libis_char_del(out_x); libis_char_del(out_e);
     return EXIT_FAILURE;
   }
   RVA(x,m,prec);
   RVA(e,m,kprec);
   // Preserve the original (1, 0.5) and initialize additional variables to 1.
-  rvec_set_ones(m,x);
-  if(m>1) rset_d(x[1],0.5);
+  libis_rvec_set_ones(m,x);
+  if(m>1) libis_rset_d(x[1],0.5);
 
   // message
   if(debug>=1){
-    printf("Equations: "); func_print(fF); printf("\n");
+    printf("Equations: "); libis_func_print(fF); printf("\n");
     printf("Eequsiots_Dimension: %d\n",m);
     printf("Newton_Precision: %d\n",prec);
     if(step_max<0){
@@ -94,28 +94,28 @@ int main(int argc, char *argv[])
     }else{
       printf("Newton_Steps_Max: %d\n",step_max);
     }
-    rvec_print(m,x,"Initial_Vector:",format[0],digits);
+    libis_rvec_print(m,x,"Initial_Vector:",format[0],digits);
     printf("Error_Estimate_Precision: %d\n",kprec);
   }
 
   // solve
-  rsolve_newton(m,x,fF,step_max,debug-1);
+  libis_rsolve_newton(m,x,fF,step_max,debug-1);
 
   // message
   if(debug>=1 || strlen(out_x)<=0){
-    rvec_print(m,x,"Solution:",format[0],digits);
+    libis_rvec_print(m,x,"Solution:",format[0],digits);
   }
   
   // error
-  info=rsolve_krawczyk(m,e,x,fF,debug-1);
+  info=libis_rsolve_krawczyk(m,e,x,fF,debug-1);
 
   // message
   if(debug>=1){
     printf("Error_Estimate_Result: ");
-    if(info){ print_red(); printf("failed"); }  else{ print_green(); printf("succeeded"); }
-    print_reset();
+    if(info){ libis_print_red(); printf("failed"); }  else{ libis_print_green(); printf("succeeded"); }
+    libis_print_reset();
     printf("\n");
-    rvec_print(m,e,"Error_Bound:",'e',3);
+    libis_rvec_print(m,e,"Error_Bound:",'e',3);
   }
 
   // save
@@ -124,20 +124,20 @@ int main(int argc, char *argv[])
     printf("Output_Error_Bound: %s\n",(strlen(out_e)<=0?"null":out_e));
   }
   if(strlen(out_x)>0){
-    rvec_bin_save(m,x,"%s",out_x);
+    libis_rvec_bin_save(m,x,"%s",out_x);
     printf("Solution is saved as '%s'\n",out_x);
   }
   if(strlen(out_e)>0){
-    rvec_bin_save(m,e,"%s",out_e);
+    libis_rvec_bin_save(m,e,"%s",out_e);
     printf("Error bounds is saved as '%s'\n",out_e);
   }
 
 
   // done
-  char_del(out_x); char_del(out_e);
-  eqs=char_del(eqs);
-  fF=func_del(fF);
-  func_clear();
+  libis_char_del(out_x); libis_char_del(out_e);
+  eqs=libis_char_del(eqs);
+  fF=libis_func_del(fF);
+  libis_func_clear();
   RVF(x,m); RVF(e,m);
   return 0;
 }

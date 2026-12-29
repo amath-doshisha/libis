@@ -13,7 +13,7 @@ Review [GMP and MPFR terms](../licenses/README.md) and verify replacement or rel
 Work locally without transmitting artifacts. During development test the affected targets.
 
 1. Record final C and MATLAB commits. Check common headers and source consistency.
-2. Build each selected C target as below and retain the archive, ZIP and results.
+2. Build each selected C target as below and retain the archive, ZIP and results for seven samples, two client checks and 17 regression tests.
 3. Follow [MEX verification](../../matlab/README.md) for local evaluation only.
 4. Compare the README availability table and fallback instructions to actual files and license notices.
 5. Record revision, targets, logs and outstanding checks. Exclude prior kits, previews and private materials.
@@ -68,7 +68,7 @@ Proceed only after resolving rights for the library and dependencies and receivi
 1. Obtain the list and target ZIP in a new directory on an independent system.
 2. Compare the retrieved list with the trusted SHA256SUMS saved before publication and verify the ZIP.
 3. Extract to a fresh prefix and inspect internal SHA256SUMS and build identity.
-4. Follow the [installation guide](INSTALL.md) for seven samples, diagnostics, a separate project and numerical regression.
+4. Follow the [installation guide](INSTALL.md) for seven samples, diagnostics, a separate project and 17 numerical regression tests.
 
 ## Whole-tree checks
 

@@ -75,7 +75,7 @@ def test(tmp):
     folder = Path(sys.argv[1])
     report = json.loads((folder/'report.json').read_bytes())
     check(report['status'] == 'passed' and report['tests'] ==
-          {'share/libis/samples': 7, 'client': 2, 'regression': 14}, 'test evidence')
+          {'share/libis/samples': 7, 'client': 2, 'regression': 17}, 'test evidence')
     target = report['target']
     lib = tree/'lib'
     shutil.copytree(folder/'kit', lib, dirs_exist_ok=True)
@@ -87,7 +87,7 @@ def test(tmp):
           and report['source'] == info['source'], 'wrong kit')
     row = dict(info, archive_sha256=info['sha256'], zip_sha256=digest(archive),
                environment=report['scope'], status='passed',
-               tests=dict(samples=7, client=2, regression=14))
+               tests=dict(samples=7, client=2, regression=17))
     (lib/'TESTS.json').write_text(json.dumps(dict(manifest_sha256=report['manifest'],
                                                 targets={target: row})))
     reject(validate, tree)

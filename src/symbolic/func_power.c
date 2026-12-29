@@ -5,59 +5,60 @@
 #include"is_macros.h"
 #include"is_func.h"
 
-#define FR(F) (func_retain(F))
+#define FR(F) (libis_func_retain(F))
 
 //////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Construct pow p.
+ @brief Initialize the stored integer exponent to one.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_pow_p_new(f);
+ libis_func_pow_p_new(f);
  @endcode
- @see func_pow_p_del()
+ @see libis_func_pow_p_del()
  @else
- @brief べき・付加データを生成。
+ @brief 整数指数の格納領域を確保し、初期値を 1 にする。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_pow_p_new(f);
+ libis_func_pow_p_new(f);
  @endcode
- @see func_pow_p_del()
+ @see libis_func_pow_p_del()
  @endif
  */
-void func_pow_p_new(func_t *f)
+void libis_func_pow_p_new(func_t *f)
 {
-  if(f->p.mem!=NULL){ func_pow_p_del(f); }
+  if(f->p.mem!=NULL){ libis_func_pow_p_del(f); }
   f->ptype=FUNC_P_POWER;
   f->p.mem=malloc(sizeof(int)*1);
+  if(!f->p.mem) LIBIS_FAIL();
   f->p.i[0]=1;
 }
 
 /**
  @if en
- @brief Symbolic expressions: pow p del.
+ @brief Release the power payload of f.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_pow_p_del(f);
+ libis_func_pow_p_del(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理のべき・付加データ・解放。
+ @brief f のべき乗データを解放する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_pow_p_del(f);
+ libis_func_pow_p_del(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-void func_pow_p_del(func_t *f)
+void libis_func_pow_p_del(func_t *f)
 {
-  if(func_ptype(f)!=FUNC_P_POWER){ FUNC_ERROR_ARG1("func_pow_p_del",f); }
+  if(libis_func_ptype(f)!=FUNC_P_POWER){ FUNC_ERROR_ARG1("libis_func_pow_p_del",f); }
   if(f->p.mem!=NULL){
     free(f->p.mem);
     f->p.mem=NULL;
@@ -67,31 +68,33 @@ void func_pow_p_del(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: pow p clone.
+ @brief Copy the power payload from g to f.
  @param[in,out] f Expression to update.
  @param[in] g Expression node g.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_pow_p_clone(f, g);
+ libis_func_pow_p_clone(f, g);
  @endcode
- @see func_ptype(), func_pow_p_del()
+ @see libis_func_ptype(), libis_func_pow_p_del()
  @else
- @brief 数式処理のべき・付加データ・複製。
+ @brief g のべき乗データを f に複製する。
  @param[in,out] f 更新対象の式。
  @param[in] g 式ノード g。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_pow_p_clone(f, g);
+ libis_func_pow_p_clone(f, g);
  @endcode
- @see func_ptype(), func_pow_p_del()
+ @see libis_func_ptype(), libis_func_pow_p_del()
  @endif
  */
-void func_pow_p_clone(func_t *f, func_t *g)
+void libis_func_pow_p_clone(func_t *f, func_t *g)
 {
-  if(func_ptype(g)!=FUNC_P_POWER){ FUNC_ERROR_ARG2("func_pow_p_clone",f,g); }
-  if(f->p.mem!=NULL){ func_pow_p_del(f); }
+  if(f==g) return;
+  if(libis_func_ptype(g)!=FUNC_P_POWER){ FUNC_ERROR_ARG2("libis_func_pow_p_clone",f,g); }
+  if(f->p.mem!=NULL){ libis_func_pow_p_del(f); }
   f->ptype=FUNC_P_POWER;
   f->p.mem=malloc(sizeof(int)*1);
+  if(!f->p.mem) LIBIS_FAIL();
   f->p.i[0]=g->p.i[0];
 }
 
@@ -99,82 +102,80 @@ void func_pow_p_clone(func_t *f, func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: has power.
+ @brief Test whether the node stores an explicit exponent.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Return expressions include `(func_ptype(f)==FUNC_P_POWER)`.
+ @return 1 for payload type FUNC_P_POWER, otherwise 0.
  @code{.c}
- int result = func_has_power(f);
+ int result = libis_func_has_power(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の有無・指数。
+ @brief ノードが指数の格納領域を持つかを判定する。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 戻り式の例は `(func_ptype(f)==FUNC_P_POWER)`。
+ @return 付加データ型が FUNC_P_POWER なら 1、それ以外は 0。
  @code{.c}
- int result = func_has_power(f);
+ int result = libis_func_has_power(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_has_power(func_t *f)
+int libis_func_has_power(func_t *f)
 {
-  return (func_ptype(f)==FUNC_P_POWER);
+  return (libis_func_ptype(f)==FUNC_P_POWER);
 }
 
 /**
  @if en
- @brief Symbolic expressions: power.
+ @brief Return the integer exponent stored in f.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.i[0]`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_power(f);
+ int result = libis_func_power(f);
  @endcode
- @see func_has_power()
+ @see libis_func_has_power()
  @else
- @brief 数式処理の指数。
+ @brief f に格納された整数指数を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.i[0]`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_power(f);
+ int result = libis_func_power(f);
  @endcode
- @see func_has_power()
+ @see libis_func_has_power()
  @endif
  */
-int func_power(func_t *f)
+int libis_func_power(func_t *f)
 {
-  if(f!=NULL && f->p.i!=NULL && func_has_power(f)){ return f->p.i[0]; }
-  else{ FUNC_ERROR_ARG1("func_power",f); }
+  if(f!=NULL && f->p.i!=NULL && libis_func_has_power(f)){ return f->p.i[0]; }
+  else{ FUNC_ERROR_ARG1("libis_func_power",f); }
 }
 
 /**
  @if en
- @brief Symbolic expressions: set power.
+ @brief Set the exponent stored in f to pow.
  @param[in,out] f Expression to update.
  @param[in] pow Exponent.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_set_power(f, pow);
+ libis_func_set_power(f, pow);
  @endcode
- @see func_has_power()
+ @see libis_func_has_power()
  @else
- @brief 数式処理の設定・指数。
+ @brief f に格納された指数を pow に設定する。
  @param[in,out] f 更新対象の式。
  @param[in] pow 指数。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_set_power(f, pow);
+ libis_func_set_power(f, pow);
  @endcode
- @see func_has_power()
+ @see libis_func_has_power()
  @endif
  */
-void func_set_power(func_t *f, int pow)
+void libis_func_set_power(func_t *f, int pow)
 {
-  if(f!=NULL && f->p.i!=NULL && func_has_power(f)){ f->p.i[0]=pow; }
-  else{ FUNC_ERROR_ARG1("func_set_power",f); }
+  if(f!=NULL && f->p.i!=NULL && libis_func_has_power(f)){ f->p.i[0]=pow; }
+  else{ FUNC_ERROR_ARG1("libis_func_set_power",f); }
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -184,27 +185,27 @@ void func_set_power(func_t *f, int pow)
  @brief Compare power operands.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `-1`, `+1`, `0`.
+ @return −1, 0 or 1 if the exponent of f is less than, equal to or greater than that of g.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_power_cmp(f, g);
+ int result = libis_func_power_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
  @brief 指数を比較。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `-1`, `+1`, `0`。
+ @return f の指数が g の指数より小さければ −1、等しければ 0、大きければ 1。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_power_cmp(f, g);
+ int result = libis_func_power_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_power_cmp(func_t *f, func_t *g)
+int libis_func_power_cmp(func_t *f, func_t *g)
 {
-  if(f==NULL || g==NULL || func_ptype(f)!=FUNC_P_POWER || func_ptype(g)!=FUNC_P_POWER || f->p.i==NULL || g->p.i==NULL){ FUNC_ERROR_ARG2("func_power_cmp",f,g); }
+  if(f==NULL || g==NULL || libis_func_ptype(f)!=FUNC_P_POWER || libis_func_ptype(g)!=FUNC_P_POWER || f->p.i==NULL || g->p.i==NULL){ FUNC_ERROR_ARG2("libis_func_power_cmp",f,g); }
   if((f->p.i[0]) < (g->p.i[0])){ return -1; } // f<g
   if((f->p.i[0]) > (g->p.i[0])){ return +1; } // f>g
   return 0;                                   // f==g

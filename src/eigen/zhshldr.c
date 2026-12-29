@@ -16,32 +16,32 @@
  @if en
  @brief Construct the reflector vector and coefficient from index k onward.
  @param[in] n Dimension n.
- @param[in] k Input k.
- @param[out] h Result storage for h.
+ @param[in] k First active index, from 0 to n−1.
+ @param[out] h Reflector vector of length n with k leading zeros.
  @param[out] alpha Result storage for alpha.
  @param[in] x Input x.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Native floating-point arithmetic uses double. No return value.
  @details The reflector acts on the tail starting at k. Its matrix is I − α h hᴴ.
  @code{.c}
- zhouseholder_vec(n, k, h, alpha, x);
+ libis_zhouseholder_vec(n, k, h, alpha, x);
  @endcode
- @see dsum_pow2_abs_zvec(), zvec_set_zeros(), zvec_copy_zvec(), Golub and Van Loan, Matrix Computations.
+ @see libis_dsum_pow2_abs_zvec(), libis_zvec_set_zeros(), libis_zvec_copy_zvec(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 添字 k 以降の反射ベクトルと係数を構成。
  @param[in] n 寸法 n。
- @param[in] k 入力 k。
- @param[out] h 結果 h の格納先。
+ @param[in] k 対象の先頭添字（0 から n−1）。
+ @param[out] h 先頭 k 要素が零の長さ n の反射ベクトル。
  @param[out] alpha 結果 alpha の格納先。
  @param[in] x 入力 x。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 浮動小数点演算は double 精度。 戻り値なし。
  @details 反射は添字 k 以降に作用し、行列は I − α h hᴴ。
  @code{.c}
- zhouseholder_vec(n, k, h, alpha, x);
+ libis_zhouseholder_vec(n, k, h, alpha, x);
  @endcode
- @see dsum_pow2_abs_zvec(), zvec_set_zeros(), zvec_copy_zvec(), Golub and Van Loan, Matrix Computations.
+ @see libis_dsum_pow2_abs_zvec(), libis_zvec_set_zeros(), libis_zvec_copy_zvec(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
+void libis_zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
 {
   // function [h,alpha]=householder_vec(x,k)
   // y=H*x, H=I-2*h*h'/(h'*h), h=x-y
@@ -49,23 +49,23 @@ void zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
   // i=k   y(k)=s*eta  h(k)=x(k)-y(k)=x(k)-s*eta=-s*xi
   // i>k   y(i)=0      h(i)=x(i)
   // eta=norm2(x(k:end))
-  // s=sgn(x(k))
+  // s=x(k)/|x(k)| for nonzero x(k), otherwise 1
   // xi=-h(k)/s=-(x(k)-s*eta)/s=eta-x(k)/s=eta-|x(k)|
-  //   =(eta^2-|x(k)|^2)/(eta+|x(k|)=(|x(k+1)|^2+..+|x(n)|^2)/(eta+|x(k)|)
+  //   =(eta^2-|x(k)|^2)/(eta+|x(k)|)=(|x(k+1)|^2+..+|x(n)|^2)/(eta+|x(k)|)
   // h'*h=2*xi*eta
   // alpha=2/(h'*h)=1/(xi*eta)
   double eta,s,xi,axk;
   //----------- norm
-  xi=dsum_pow2_abs_zvec(n-k-1,&x[k+1]); // xi=sum(abs(x((k+1):end)).^2);
+  xi=libis_dsum_pow2_abs_zvec(n-k-1,&x[k+1]); // xi=sum(abs(x((k+1):end)).^2);
   axk=Z_ABS2(x[k]);
   eta=sqrt(axk+xi);
   axk=sqrt(axk);
-  if(eta==0) xi=eta-axk;        // eta=eta-|x(k)|
-  else       xi=xi/(eta+axk);   // eta=xi/(eta+|x(k)|)
+  if(eta==0) xi=eta-axk;        // xi=eta-|x(k)|
+  else       xi=xi/(eta+axk);   // xi=xi/(eta+|x(k)|)
   //----------- h
-  zvec_set_zeros(k,h);
-  zvec_copy_zvec(n-k-1,&h[k+1],&x[k+1]);    // h((k+1):end)=x((k+1):end);
-  if((Z_R(x[k])*Z_I(x[k]))==0.0){
+  libis_zvec_set_zeros(k,h);
+  libis_zvec_copy_zvec(n-k-1,&h[k+1],&x[k+1]);    // h((k+1):end)=x((k+1):end);
+  if(axk==0.0){
     Z_SET(h[k],-xi,0);
   }else{
     s=-xi/axk;
@@ -81,10 +81,10 @@ void zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
  @if en
  @brief Apply earlier reflectors before constructing the next one.
  @param[in] n Dimension n.
- @param[in] k0 Input k0.
- @param[in] nH Input nH.
- @param[in] k Input k.
- @param[out] h Result storage for h.
+ @param[in] k0 First active index of the first stored reflector.
+ @param[in] nH Number of stored reflectors, with k0 + nH at most n.
+ @param[in] k First active index, from 0 to n−1.
+ @param[out] h Reflector vector of length n with k leading zeros.
  @param[out] alpha Result storage for alpha.
  @param[in] H Input H.
  @param[in] LDH Leading dimension in elements.
@@ -92,16 +92,16 @@ void zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
  @param[in] x Input x.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- zhouseholder(n, k0, nH, k, h, alpha, H, LDH, Alpha, x);
+ libis_zhouseholder(n, k0, nH, k, h, alpha, H, LDH, Alpha, x);
  @endcode
- @see zvec_allocate(), zvec_copy_zvec(), zinnprod_zvec_zvec(), zvec_add_scaled(), zhouseholder_vec(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_copy_zvec(), libis_zinnprod_zvec_zvec(), libis_zvec_add_mul_zscalar_zvec(), libis_zhouseholder_vec(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 先行する反射を適用して次の反射を生成。
  @param[in] n 寸法 n。
- @param[in] k0 入力 k0。
- @param[in] nH 入力 nH。
- @param[in] k 入力 k。
- @param[out] h 結果 h の格納先。
+ @param[in] k0 最初の格納済み反射が作用する先頭添字。
+ @param[in] nH 格納済みの反射数。k0 + nH は n 以下。
+ @param[in] k 対象の先頭添字（0 から n−1）。
+ @param[out] h 先頭 k 要素が零の長さ n の反射ベクトル。
  @param[out] alpha 結果 alpha の格納先。
  @param[in] H 入力 H。
  @param[in] LDH 格納寸法（要素単位）。
@@ -109,28 +109,28 @@ void zhouseholder_vec(int n, int k, dcomplex *h, double *alpha, dcomplex *x)
  @param[in] x 入力 x。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- zhouseholder(n, k0, nH, k, h, alpha, H, LDH, Alpha, x);
+ libis_zhouseholder(n, k0, nH, k, h, alpha, H, LDH, Alpha, x);
  @endcode
- @see zvec_allocate(), zvec_copy_zvec(), zinnprod_zvec_zvec(), zvec_add_scaled(), zhouseholder_vec(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_copy_zvec(), libis_zinnprod_zvec_zvec(), libis_zvec_add_mul_zscalar_zvec(), libis_zhouseholder_vec(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void zhouseholder(int n, int k0, int nH, int k, dcomplex *h, double *alpha, dcomplex *H, int LDH, double *Alpha, dcomplex *x)
+void libis_zhouseholder(int n, int k0, int nH, int k, dcomplex *h, double *alpha, dcomplex *H, int LDH, double *Alpha, dcomplex *x)
 {
   int j,l;
   dcomplex value,*R=NULL; 
-  R=zvec_allocate(n);
-  zvec_copy_zvec(n,R,x);
+  R=libis_zvec_allocate(n);
+  libis_zvec_copy_zvec(n,R,x);
   // R=(I-alpha*h*h')*R=R-alpha*h*(h'*R)    
   for(j=0; j<nH; j++){
     // R=R-alpha[j]*(H(:,j)'*R)*H(:,j)
     l=k0+j;
-    value=zinnprod_zvec_zvec(n-l,&MAT(H,l,j,LDH),&R[l]);
+    value=libis_zinnprod_zvec_zvec(n-l,&MAT(H,l,j,LDH),&R[l]);
     Z_R(value)*=-Alpha[j];
     Z_I(value)*=-Alpha[j];      
-    zvec_add_scaled(n-l,&R[l],value,&MAT(H,l,j,LDH));
+    libis_zvec_add_mul_zscalar_zvec(n-l,&R[l],value,&MAT(H,l,j,LDH));
   }
-  zhouseholder_vec(n,k,h,alpha,R);
-  R=zvec_free(R);
+  libis_zhouseholder_vec(n,k,h,alpha,R);
+  R=libis_zvec_free(R);
 }
 
 // B=A*H, H=I-alpha*h*h'
@@ -141,41 +141,42 @@ void zhouseholder(int n, int k0, int nH, int k, dcomplex *h, double *alpha, dcom
  @param[in] n Dimension n.
  @param[in,out] A Initial data and updated result.
  @param[in] LDA Leading dimension in elements.
- @param[in] k Input k.
- @param[in] h Input h.
+ @param[in] k Number of leading entries to skip, from 0 to n.
+ @param[in] h Reflector vector of length n.
  @param[in] alpha Input alpha.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- zhouseholder_right(m, n, A, LDA, k, h, alpha);
+ libis_zhouseholder_right(m, n, A, LDA, k, h, alpha);
  @endcode
- @see zvec_allocate(), zvec_mul_zmat_zvec(), zmat_rank1op(), zvec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_mul_zmat_zvec(), libis_zmat_rank1op(), libis_zvec_free(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 右から反射を適用 A (I − α h hᴴ)。
  @param[in] m 寸法 m。
  @param[in] n 寸法 n。
  @param[in,out] A 初期値と更新後の値。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] k 入力 k。
- @param[in] h 入力 h。
+ @param[in] k 先頭から除外する成分数（0 から n）。
+ @param[in] h 長さ n の反射ベクトル。
  @param[in] alpha 入力 alpha。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- zhouseholder_right(m, n, A, LDA, k, h, alpha);
+ libis_zhouseholder_right(m, n, A, LDA, k, h, alpha);
  @endcode
- @see zvec_allocate(), zvec_mul_zmat_zvec(), zmat_rank1op(), zvec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_mul_zmat_zvec(), libis_zmat_rank1op(), libis_zvec_free(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void zhouseholder_right(int m, int n, dcomplex *A, int LDA, int k, dcomplex *h, double alpha)
+void libis_zhouseholder_right(int m, int n, dcomplex *A, int LDA, int k, dcomplex *h, double alpha)
 {
+  if(k==n) return;
   dcomplex zalpha,*p=NULL;
-  p=zvec_allocate(m);
+  p=libis_zvec_allocate(m);
   // p=A*h
-  zvec_mul_zmat_zvec(m,n-k,p,&COL(A,k,LDA),LDA,&h[k]);
+  libis_zvec_mul_zmat_zvec(m,n-k,p,&COL(A,k,LDA),LDA,&h[k]);
   // B=A*H=A-alpha*(A*h)*h'=A-alpha*p*h'
   Z_SET(zalpha,-alpha,0);
-  zmat_rank1op(m,n-k,&COL(A,k,LDA),LDA,zalpha,p,&h[k]);
+  libis_zmat_rank1op(m,n-k,&COL(A,k,LDA),LDA,zalpha,p,&h[k]);
   // done
-  p=zvec_free(p);
+  p=libis_zvec_free(p);
 }
 
 // B=H*A, H=I-alpha*h*h'
@@ -186,41 +187,42 @@ void zhouseholder_right(int m, int n, dcomplex *A, int LDA, int k, dcomplex *h, 
  @param[in] n Dimension n.
  @param[in,out] A Initial data and updated result.
  @param[in] LDA Leading dimension in elements.
- @param[in] k Input k.
- @param[in] h Input h.
+ @param[in] k Number of leading entries to skip, from 0 to m.
+ @param[in] h Reflector vector of length m.
  @param[in] alpha Input alpha.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- zhouseholder_left(m, n, A, LDA, k, h, alpha);
+ libis_zhouseholder_left(m, n, A, LDA, k, h, alpha);
  @endcode
- @see zvec_allocate(), zvec_mul_zmat_ct_zvec(), zmat_rank1op(), zvec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_mul_zmat_ct_zvec(), libis_zmat_rank1op(), libis_zvec_free(), Golub and Van Loan, Matrix Computations.
  @else
  @brief 左から反射を適用 (I − α h hᴴ) A。
  @param[in] m 寸法 m。
  @param[in] n 寸法 n。
  @param[in,out] A 初期値と更新後の値。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] k 入力 k。
- @param[in] h 入力 h。
+ @param[in] k 先頭から除外する成分数（0 から m）。
+ @param[in] h 長さ m の反射ベクトル。
  @param[in] alpha 入力 alpha。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- zhouseholder_left(m, n, A, LDA, k, h, alpha);
+ libis_zhouseholder_left(m, n, A, LDA, k, h, alpha);
  @endcode
- @see zvec_allocate(), zvec_mul_zmat_ct_zvec(), zmat_rank1op(), zvec_free(), Golub and Van Loan, Matrix Computations.
+ @see libis_zvec_allocate(), libis_zvec_mul_zmat_ct_zvec(), libis_zmat_rank1op(), libis_zvec_free(), Golub and Van Loan, Matrix Computations.
  @endif
  */
-void zhouseholder_left(int m, int n, dcomplex *A, int LDA, int k, dcomplex *h, double alpha)
+void libis_zhouseholder_left(int m, int n, dcomplex *A, int LDA, int k, dcomplex *h, double alpha)
 {
+  if(k==m) return;
   dcomplex zalpha,*p=NULL;
-  p=zvec_allocate(m);
+  p=libis_zvec_allocate(n);
   // p=A'*h
-  zvec_mul_zmat_ct_zvec(n,m-k,p,&MAT(A,k,0,LDA),LDA,&h[k]);
+  libis_zvec_mul_zmat_ct_zvec(m-k,n,p,&MAT(A,k,0,LDA),LDA,&h[k]);
   // B=H*A=A-alpha*h*(A'*h)'=A-alpha*h*p'
   Z_SET(zalpha,-alpha,0);
-  zmat_rank1op(m-k,n,&MAT(A,k,0,LDA),LDA,zalpha,&h[k],p);
+  libis_zmat_rank1op(m-k,n,&MAT(A,k,0,LDA),LDA,zalpha,&h[k],p);
   // done
-  p=zvec_free(p);
+  p=libis_zvec_free(p);
 }
 
 //EOF

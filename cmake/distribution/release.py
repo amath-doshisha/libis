@@ -146,7 +146,7 @@ def build(args, folder, report):
         prefix = work/"installed kit"
         with ZipFile(archive) as z:
             z.extractall(prefix)
-        for path, minimum in (("share/libis/samples", 7), ("client", 2), ("regression", 14)):
+        for path, minimum in (("share/libis/samples", 7), ("client", 2), ("regression", 17)):
             dest = work/Path(path).name
             compile_project(prefix/path, dest, "-DCMAKE_PREFIX_PATH="+str(prefix),
                             "-Dlibis_DIR="+str(prefix/"lib/cmake/libis"))

@@ -21,9 +21,9 @@ void multi_get_s(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   if(!IS_NUMR(nrhs,prhs,N0+2)){ MATLAB_ERROR("multi_get_s: The 3rd-arg should be scalar."); }
   digits=GET_DOUBLE(prhs[N0+2])[0];
   // y=get_char(x,format,digits)
-  y=array_get_char(x,format[0],digits);  
+  y=libis_array_get_char(x,format[0],digits);
   // output
-  if(!y){ array_free(x); mxFree(format); MATLAB_ERROR("Unsupported string conversion."); }
+  if(!y){ libis_array_free(x); mxFree(format); MATLAB_ERROR("Unsupported string conversion."); }
   ndim=ARRAY_NDIM(y);
   dim=(mwSize*)mxMalloc(sizeof(mwSize)*ndim);
   for(i=0; i<ndim; i++){ dim[i]=ARRAY_DIM(y,i); } 
@@ -35,8 +35,8 @@ void multi_get_s(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   // done
   if(format!=NULL){ mxFree(format); }
   if(dim!=NULL){ mxFree(dim); }
-  x=array_free(x);
-  y=array_free(y);
+  x=libis_array_free(x);
+  y=libis_array_free(y);
 }
 
 //EOF

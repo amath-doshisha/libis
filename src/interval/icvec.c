@@ -13,23 +13,28 @@
 #include"is_icvec.h"
 #include"is_func.h"
 
+#include "libis_storage.h"
+
 /**
- @file  icvec.c
- @brief 多倍長精度実数型cmultiの機械区間演算のベクトルに関する関数の定義.
- @details スカラーに関しては @ref icmulti.c を参照のこと.
-          ベクトルに関しては @ref icvec.c を参照のこと.
-          行列に関しては @ref icmat.c を参照のこと.
+ @file icvec.c
+ @if en
+ @brief Vector operations for multiple-precision complex intervals.
+ @see @ref icmulti.c, @ref icmat.c
+ @else
+ @brief 多倍長精度の複素区間を用いたベクトル演算。
+ @see @ref icmulti.c, @ref icmat.c
+ @endif
  */
 
-#define RA(X,P)    ((X)=rallocate_prec(P))
-#define RF(X)      ((X)=rmfree(X))
-#define CA(X,P)    ((X)=callocate_prec(P))
-#define CA2p(X,P0,P1) ((X)=callocate_prec(MAX2(P0,P1)))
-#define CF(X)      ((X)=cmfree(X))
-#define CVA(X,N,P) { X=cvec_allocate_prec(N,P); }
-#define CVF(X,N)   { X=cvec_free(N,X); }
-#define RVA(X,Y,N) { X=rvec_allocate_prec(N,rvec_get_prec_max(N,Y)); }
-#define RVF(X,N)   { X=rvec_free(N,X); }
+#define RA(X,P)    ((X)=libis_rallocate_prec(P))
+#define RF(X)      ((X)=libis_rmfree(X))
+#define CA(X,P)    ((X)=libis_callocate_prec(P))
+#define CA2p(X,P0,P1) ((X)=libis_callocate_prec(MAX2(P0,P1)))
+#define CF(X)      ((X)=libis_cmfree(X))
+#define CVA(X,N,P) { X=libis_cvec_allocate_prec(N,P); }
+#define CVF(X,N)   { X=libis_cvec_free(N,X); }
+#define RVA(X,Y,N) { X=libis_rvec_allocate_prec(N,libis_rvec_get_prec_max(N,Y)); }
+#define RVF(X,N)   { X=libis_rvec_free(N,X); }
 
 /** @name icmulti型ベクトルの値の設定に関する関数 */
 /** @{ */
@@ -37,468 +42,459 @@
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_s(y0[i],y1[i],x[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_s().
+ @brief For `0 <= i < n`, evaluate `libis_icset_s(y0[i],y1[i],x[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x NUL-terminated strings to parse.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_s().
  @code{.c}
- icvec_set_svec(n, y0, y1, x);
+ libis_icvec_set_svec(n, y0, y1, x);
  @endcode
- @see icset_s()
+ @see libis_icset_s()
  @else
- @brief `0 <= i < n` の各添字で `icset_s(y0[i],y1[i],x[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_s() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_s(y0[i],y1[i],x[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x 読み取る NUL 終端文字列の配列。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_s() に従う。
  @code{.c}
- icvec_set_svec(n, y0, y1, x);
+ libis_icvec_set_svec(n, y0, y1, x);
  @endcode
- @see icset_s()
+ @see libis_icset_s()
  @endif
  */
-void icvec_set_svec(int n, cmulti **y0, cmulti **y1, char **x)
+void libis_icvec_set_svec(int n, cmulti **y0, cmulti **y1, char **x)
 {
   int i;
-  for(i=0; i<n; i++){ icset_s(y0[i],y1[i],x[i]); }
+  for(i=0; i<n; i++){ libis_icset_s(y0[i],y1[i],x[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_d(y0[i],y1[i],x[i],x[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_d().
+ @brief For `0 <= i < n`, evaluate `libis_icset_d(y0[i],y1[i],x[i],x[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x Integers defining point intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_d().
  @code{.c}
- icvec_set_ivec(n, y0, y1, x);
+ libis_icvec_set_ivec(n, y0, y1, x);
  @endcode
- @see icset_d()
+ @see libis_icset_d()
  @else
- @brief `0 <= i < n` の各添字で `icset_d(y0[i],y1[i],x[i],x[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_d() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_d(y0[i],y1[i],x[i],x[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x 一点区間を定める整数の配列。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_d() に従う。
  @code{.c}
- icvec_set_ivec(n, y0, y1, x);
+ libis_icvec_set_ivec(n, y0, y1, x);
  @endcode
- @see icset_d()
+ @see libis_icset_d()
  @endif
  */
-void icvec_set_ivec(int n, cmulti **y0, cmulti **y1, int *x)
+void libis_icvec_set_ivec(int n, cmulti **y0, cmulti **y1, int *x)
 {
   int i;
-  for(i=0; i<n; i++){ icset_d(y0[i],y1[i],x[i],x[i]); }
+  for(i=0; i<n; i++){ libis_icset_d(y0[i],y1[i],x[i],x[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_c(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_c().
+ @brief For `0 <= i < n`, evaluate `libis_icset_c(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_c().
  @code{.c}
- icvec_set_cvec(n, y0, y1, x0, x1);
+ libis_icvec_set_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_c()
+ @see libis_icset_c()
  @else
- @brief `0 <= i < n` の各添字で `icset_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_c() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_c() に従う。
  @code{.c}
- icvec_set_cvec(n, y0, y1, x0, x1);
+ libis_icvec_set_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_c()
+ @see libis_icset_c()
  @endif
  */
-void icvec_set_cvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
+void libis_icvec_set_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_c(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_c(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_d(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_d().
+ @brief For `0 <= i < n`, evaluate `libis_icset_d(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_d().
  @code{.c}
- icvec_set_dvec(n, y0, y1, x0, x1);
+ libis_icvec_set_idvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_d()
+ @see libis_icset_d()
  @else
- @brief `0 <= i < n` の各添字で `icset_d(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_d() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_d(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_d() に従う。
  @code{.c}
- icvec_set_dvec(n, y0, y1, x0, x1);
+ libis_icvec_set_idvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_d()
+ @see libis_icset_d()
  @endif
  */
-void icvec_set_dvec(int n, cmulti **y0, cmulti **y1, double *x0, double *x1)
+void libis_icvec_set_idvec(int n, cmulti **y0, cmulti **y1, double *x0, double *x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_d(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_d(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_z(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_z().
+ @brief For `0 <= i < n`, evaluate `libis_icset_z(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_z().
  @code{.c}
- icvec_set_zvec(n, y0, y1, x0, x1);
+ libis_icvec_set_izvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_z()
+ @see libis_icset_z()
  @else
- @brief `0 <= i < n` の各添字で `icset_z(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_z() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_z(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_z() に従う。
  @code{.c}
- icvec_set_zvec(n, y0, y1, x0, x1);
+ libis_icvec_set_izvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_z()
+ @see libis_icset_z()
  @endif
  */
-void icvec_set_zvec(int n, cmulti **y0, cmulti **y1, dcomplex *x0, dcomplex *x1)
+void libis_icvec_set_izvec(int n, cmulti **y0, cmulti **y1, dcomplex *x0, dcomplex *x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_z(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_z(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_r(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_r().
+ @brief For `0 <= i < n`, evaluate `libis_icset_r(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_r().
  @code{.c}
- icvec_set_rvec(n, y0, y1, x0, x1);
+ libis_icvec_set_irvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_r()
+ @see libis_icset_r()
  @else
- @brief `0 <= i < n` の各添字で `icset_r(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_r() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_r(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_r() に従う。
  @code{.c}
- icvec_set_rvec(n, y0, y1, x0, x1);
+ libis_icvec_set_irvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_r()
+ @see libis_icset_r()
  @endif
  */
-void icvec_set_rvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, rmulti **x1)
+void libis_icvec_set_irvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, rmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_r(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_r(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `irmid_r(y[i],C_R(x0[i]),C_R(x1[i]))`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irmid_r().
+ @brief For `0 <= i < n`, evaluate `libis_irmid_r(y[i],C_R(x0[i]),C_R(x1[i]))`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Midpoints of the real parts.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irmid_r().
  @code{.c}
- rvec_set_icvec(n, y, x0, x1);
+ libis_rvec_set_icvec(n, y, x0, x1);
  @endcode
- @see irmid_r()
+ @see libis_irmid_r()
  @else
- @brief `0 <= i < n` の各添字で `irmid_r(y[i],C_R(x0[i]),C_R(x1[i]))` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irmid_r() に従う。
+ @brief `0 <= i < n` の各添字で `libis_irmid_r(y[i],C_R(x0[i]),C_R(x1[i]))` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 実部の中点。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irmid_r() に従う。
  @code{.c}
- rvec_set_icvec(n, y, x0, x1);
+ libis_rvec_set_icvec(n, y, x0, x1);
  @endcode
- @see irmid_r()
+ @see libis_irmid_r()
  @endif
  */
-void rvec_set_icvec(int n, rmulti **y, cmulti **x0, cmulti **x1)
+void libis_rvec_set_icvec(int n, rmulti **y, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irmid_r(y[i],C_R(x0[i]),C_R(x1[i])); }
+  for(i=0; i<n; i++){ libis_irmid_r(y[i],C_R(x0[i]),C_R(x1[i])); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmid_c(y[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmid_c().
+ @brief For `0 <= i < n`, evaluate `libis_icmid_c(y[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Interval midpoints.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmid_c().
  @code{.c}
- cvec_set_icvec(n, y, x0, x1);
+ libis_cvec_set_icvec(n, y, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @else
- @brief `0 <= i < n` の各添字で `icmid_c(y[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmid_c() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmid_c(y[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 各区間の中点。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmid_c() に従う。
  @code{.c}
- cvec_set_icvec(n, y, x0, x1);
+ libis_cvec_set_icvec(n, y, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @endif
  */
-void cvec_set_icvec(int n, cmulti **y, cmulti **x0, cmulti **x1)
+void libis_cvec_set_icvec(int n, cmulti **y, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icmid_c(y[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icmid_c(y[i],x0[i],x1[i]); }
 }
 
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_dz(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_dz().
+ @brief For `0 <= i < n`, evaluate `libis_icset_dz(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_dz().
  @code{.c}
- icvec_set_dvec_zvec(n, y0, y1, x0, x1);
+ libis_icvec_set_dvec_zvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_dz()
+ @see libis_icset_dz()
  @else
- @brief `0 <= i < n` の各添字で `icset_dz(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_dz() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_dz(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_dz() に従う。
  @code{.c}
- icvec_set_dvec_zvec(n, y0, y1, x0, x1);
+ libis_icvec_set_dvec_zvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_dz()
+ @see libis_icset_dz()
  @endif
  */
-void icvec_set_dvec_zvec(int n, cmulti **y0, cmulti **y1, double *x0, dcomplex *x1)
+void libis_icvec_set_dvec_zvec(int n, cmulti **y0, cmulti **y1, double *x0, dcomplex *x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_dz(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_dz(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_zd(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_zd().
+ @brief For `0 <= i < n`, evaluate `libis_icset_zd(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_zd().
  @code{.c}
- icvec_set_zvec_dvec(n, y0, y1, x0, x1);
+ libis_icvec_set_zvec_dvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_zd()
+ @see libis_icset_zd()
  @else
- @brief `0 <= i < n` の各添字で `icset_zd(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_zd() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_zd(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_zd() に従う。
  @code{.c}
- icvec_set_zvec_dvec(n, y0, y1, x0, x1);
+ libis_icvec_set_zvec_dvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_zd()
+ @see libis_icset_zd()
  @endif
  */
-void icvec_set_zvec_dvec(int n, cmulti **y0, cmulti **y1, dcomplex *x0, double *x1)
+void libis_icvec_set_zvec_dvec(int n, cmulti **y0, cmulti **y1, dcomplex *x0, double *x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_zd(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_zd(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_cr(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_cr().
+ @brief For `0 <= i < n`, evaluate `libis_icset_cr(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_cr().
  @code{.c}
- icvec_set_cvec_rvec(n, y0, y1, x0, x1);
+ libis_icvec_set_cvec_rvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_cr()
+ @see libis_icset_cr()
  @else
- @brief `0 <= i < n` の各添字で `icset_cr(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_cr() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_cr(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_cr() に従う。
  @code{.c}
- icvec_set_cvec_rvec(n, y0, y1, x0, x1);
+ libis_icvec_set_cvec_rvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_cr()
+ @see libis_icset_cr()
  @endif
  */
-void icvec_set_cvec_rvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, rmulti **x1)
+void libis_icvec_set_cvec_rvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, rmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_cr(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_cr(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_rc(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_rc().
+ @brief For `0 <= i < n`, evaluate `libis_icset_rc(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_rc().
  @code{.c}
- icvec_set_rvec_cvec(n, y0, y1, x0, x1);
+ libis_icvec_set_rvec_cvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_rc()
+ @see libis_icset_rc()
  @else
- @brief `0 <= i < n` の各添字で `icset_rc(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_rc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_rc(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_rc() に従う。
  @code{.c}
- icvec_set_rvec_cvec(n, y0, y1, x0, x1);
+ libis_icvec_set_rvec_cvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_rc()
+ @see libis_icset_rc()
  @endif
  */
-void icvec_set_rvec_cvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, cmulti **x1)
+void libis_icvec_set_rvec_cvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_rc(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_rc(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 // y=x
 /**
  @if en
- @brief Convert and assign entries.
+ @brief Compute the midpoint in MPFR before conversion to double. Use only the real part.
  @param[in] n Dimension n.
  @param[out] y Result storage for y.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- dvec_set_icvec(n, y, x0, x1);
+ libis_dvec_set_icvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @else
- @brief 各要素を変換して格納。
+ @brief 多倍長で中点を計算し、倍精度実数に変換。実部のみ使用。
  @param[in] n 寸法 n。
  @param[out] y 結果 y の格納先。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- dvec_set_icvec(n, y, x0, x1);
+ libis_dvec_set_icvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @endif
  */
-void dvec_set_icvec(int n, double *y, cmulti **x0, cmulti **x1)
+void libis_dvec_set_icvec(int n, double *y, cmulti **x0, cmulti **x1)
 {
-  dcomplex z0,z1;
   int i;
-  for(i=0; i<n; i++){
-    z0=cget_z(x0[i]);
-    z1=cget_z(x1[i]);
-    Z_ADD(z0,z1);
-    Z_SCALE(z0,0.5);
-    y[i]=Z_R(z0);
+  for(i=0;i<n;i++){
+    y[i]=libis_double_from_mid(C_R(x0[i]),C_R(x1[i]));
   }
 }
 
 // y=x
 /**
  @if en
- @brief Convert and assign entries.
+ @brief Compute the midpoint in MPFR before conversion to double complex.
  @param[in] n Dimension n.
  @param[out] y Result storage for y.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- zvec_set_icvec(n, y, x0, x1);
+ libis_zvec_set_icvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @else
- @brief 各要素を変換して格納。
+ @brief 多倍長で中点を計算し、倍精度複素数に変換。
  @param[in] n 寸法 n。
  @param[out] y 結果 y の格納先。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- zvec_set_icvec(n, y, x0, x1);
+ libis_zvec_set_icvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @endif
  */
-void zvec_set_icvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
+void libis_zvec_set_icvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
 {
-  dcomplex z0,z1;
   int i;
-  for(i=0; i<n; i++){
-    z0=cget_z(x0[i]);
-    z1=cget_z(x1[i]);
-    Z_ADD(z0,z1);
-    Z_SCALE(z0,0.5);
-    y[i]=z0;
+  for(i=0;i<n;i++){
+    Z_R(y[i])=libis_double_from_mid(C_R(x0[i]),C_R(x1[i]));
+    Z_I(y[i])=libis_double_from_mid(C_I(x0[i]),C_I(x1[i]));
   }
 }
 
@@ -515,29 +511,29 @@ void zvec_set_icvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @param[in] name Display label.
- @param[in] format Input format.
- @param[in] digits Digit count.
+ @param[in] format e displays midpoint and radius per component, f and g display endpoints. Other codes select g. Rounded text need not enclose the input.
+ @param[in] digits Negative counts select 6.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_print(n, x0, x1, name, format, digits);
+ libis_icvec_print(n, x0, x1, name, format, digits);
  @endcode
- @see svec_allocate(), icvec_get_svec(), svec_print(), svec_free()
+ @see libis_svec_allocate(), libis_icvec_get_svec(), libis_svec_print(), libis_svec_free()
  @else
  @brief 要素を書式付きで出力。
  @param[in] n 寸法 n。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @param[in] name 表示名。
- @param[in] format 入力 format。
- @param[in] digits 桁数。
+ @param[in] format e は各成分の中点と半径、f と g は端点を表示する。その他は g。丸め後の表示は入力の包含を保証しない。
+ @param[in] digits 負の場合は 6。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_print(n, x0, x1, name, format, digits);
+ libis_icvec_print(n, x0, x1, name, format, digits);
  @endcode
- @see svec_allocate(), icvec_get_svec(), svec_print(), svec_free()
+ @see libis_svec_allocate(), libis_icvec_get_svec(), libis_svec_print(), libis_svec_free()
  @endif
  */
-void icvec_print(int n, cmulti **x0, cmulti **x1, char *name, char format, int digits)
+void libis_icvec_print(int n, cmulti **x0, cmulti **x1, char *name, char format, int digits)
 {
   char **s=NULL;
   if(x0==NULL || x1==NULL){
@@ -545,10 +541,10 @@ void icvec_print(int n, cmulti **x0, cmulti **x1, char *name, char format, int d
     else          { printf("NULL\n"); }
     return;
   }
-  s=svec_allocate(n);
-  icvec_get_svec(n,s,x0,x1,format,digits);
-  svec_print(n,s,name);
-  s=svec_free(n,s);
+  s=libis_svec_allocate(n);
+  libis_icvec_get_svec(n,s,x0,x1,format,digits);
+  libis_svec_print(n,s,name);
+  s=libis_svec_free(n,s);
 }
 
 /** @} */
@@ -557,77 +553,64 @@ void icvec_print(int n, cmulti **x0, cmulti **x1, char *name, char format, int d
 
 /**
  @if en
- @brief Convert entries to integers.
+ @brief Truncate the real part toward zero, using the midpoint for intervals. Clamp to int range and map NaN to zero.
  @param[in] n Dimension n.
  @param[out] y Result storage for y.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
+ @details Supply n initialized endpoint pairs and a separate output array. Both addition and division use MPFR_RNDZ. No return value.
  @code{.c}
- icvec_get_ivec(n, y, x0, x1);
+ libis_icvec_get_ivec(n, y, x0, x1);
  @endcode
- @see cget_z()
  @else
- @brief 各要素を整数に変換。
+ @brief 区間は中点を用い、実部をゼロ方向に丸める。int の範囲を超えれば端値、NaN は零。
  @param[in] n 寸法 n。
  @param[out] y 結果 y の格納先。
  @param[in] x0 下端。
  @param[in] x1 上端。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
+ @details 初期化済みの端点 n 組と独立した出力配列を用意する。加算・除算とも MPFR_RNDZ を使う。戻り値なし。
  @code{.c}
- icvec_get_ivec(n, y, x0, x1);
+ libis_icvec_get_ivec(n, y, x0, x1);
  @endcode
- @see cget_z()
  @endif
  */
-void icvec_get_ivec(int n, int *y, cmulti **x0, cmulti **x1)
+void libis_icvec_get_ivec(int n, int *y, cmulti **x0, cmulti **x1)
 {
-  dcomplex z0,z1;
   int i;
-  for(i=0; i<n; i++){
-    z0=cget_z(x0[i]);
-    z1=cget_z(x1[i]);
-    Z_ADD(z0,z1);
-    Z_SCALE(z0,0.5);
-    y[i]=Z_R(z0);
-  }
+  for(i=0;i<n;i++){ y[i]=libis_int_from_mid(C_R(x0[i]),C_R(x1[i])); }
 }
 
 /**
  @if en
- @brief Convert entries to double complex.
+ @brief Compute the midpoint in MPFR before conversion to double complex.
  @param[in] n Dimension n.
  @param[out] y Result storage for y.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_get_zvec(n, y, x0, x1);
+ libis_icvec_get_zvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @else
- @brief 各要素を倍精度複素数に変換。
+ @brief 多倍長で中点を計算し、倍精度複素数に変換。
  @param[in] n 寸法 n。
  @param[out] y 結果 y の格納先。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_get_zvec(n, y, x0, x1);
+ libis_icvec_get_zvec(n, y, x0, x1);
  @endcode
- @see cget_z()
+ @see libis_rget_d()
  @endif
  */
-void icvec_get_zvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
+void libis_icvec_get_zvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
 {
-  dcomplex z0,z1;
   int i;
-  for(i=0; i<n; i++){
-    z0=cget_z(x0[i]);
-    z1=cget_z(x1[i]);
-    Z_ADD(z0,z1);
-    Z_SCALE(z0,0.5);
-    y[i]=z0;
+  for(i=0;i<n;i++){
+    Z_R(y[i])=libis_double_from_mid(C_R(x0[i]),C_R(x1[i]));
+    Z_I(y[i])=libis_double_from_mid(C_I(x0[i]),C_I(x1[i]));
   }
 }
 
@@ -638,86 +621,87 @@ void icvec_get_zvec(int n, dcomplex *y, cmulti **x0, cmulti **x1)
  @param[in,out] y Initial data and updated result.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
- @param[in] format Input format.
- @param[in] digits Digit count.
+ @param[in] format e displays midpoint and radius per component, f and g display endpoints. Other codes select g. Rounded text need not enclose the input.
+ @param[in] digits Negative counts select 6.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @warning Each string slot must contain NULL or an owned replaceable string.
  @code{.c}
- icvec_get_svec(n, y, x0, x1, format, digits);
+ libis_icvec_get_svec(n, y, x0, x1, format, digits);
  @endcode
- @see cvec_get_prec_max(), icmr(), char_renew()
+ @see libis_cvec_get_prec_max(), libis_icmr(), libis_char_renew()
  @else
  @brief 各要素を書式付き文字列に変換。
  @param[in] n 寸法 n。
  @param[in,out] y 初期値と更新後の値。
  @param[in] x0 下端。
  @param[in] x1 上端。
- @param[in] format 入力 format。
- @param[in] digits 桁数。
+ @param[in] format e は各成分の中点と半径、f と g は端点を表示する。その他は g。丸め後の表示は入力の包含を保証しない。
+ @param[in] digits 負の場合は 6。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @warning 各文字列の初期値は NULL または置換可能な所有文字列とする。
  @code{.c}
- icvec_get_svec(n, y, x0, x1, format, digits);
+ libis_icvec_get_svec(n, y, x0, x1, format, digits);
  @endcode
- @see cvec_get_prec_max(), icmr(), char_renew()
+ @see libis_cvec_get_prec_max(), libis_icmr(), libis_char_renew()
  @endif
  */
-void icvec_get_svec(int n, char **y, cmulti **x0, cmulti **x1, char format, int digits)
+void libis_icvec_get_svec(int n, char **y, cmulti **x0, cmulti **x1, char format, int digits)
 {
+  if(n<=0) return;
+  if(format!='e' && format!='f' && format!='g') format='g';
+  if(digits<0) digits=6;
   cmulti *mid=NULL,*rad=NULL;
   char f[1024],buf[1<<13];
   int i,p0,p1;
-//  if(format=='e'){ sprintf(f,"[%%+.%dR%c%%+.%dR%ci, %%+.%dR%c%%+.%dR%ci]",digits,format,digits,format,digits,format,digits,format); }
-//  else           { sprintf(f,"[%%-.%dR%c%%+.%dR%ci, %%-.%dR%c%%+.%dR%ci]",digits,format,digits,format,digits,format,digits,format); }
   if(format=='e'){ LIBIS_FORMAT(f,"(%%+.%dRe|%%.1Re, %%+.%dRe|%%.1Re)",digits,digits); }
   else           { LIBIS_FORMAT(f,"[%%-.%dR%c%%+.%dR%ci, %%-.%dR%c%%+.%dR%ci]",digits,format,digits,format,digits,format,digits,format); }
   if(format=='e'){
-    p0=cvec_get_prec_max(n, x0);
-    p1=cvec_get_prec_max(n, x1);
+    p0=libis_cvec_get_prec_max(n, x0);
+    p1=libis_cvec_get_prec_max(n, x1);
     CA2p(mid,p0,p1); CA2p(rad,p0,p1);
     for(i=0; i<n; i++){
-      icmr(mid,rad,x0[i],x1[i]);
+      libis_icmr(mid,rad,x0[i],x1[i]);
       LIBIS_MPFR_FORMAT(buf,f,C_R(mid),C_R(rad),C_I(mid),C_I(rad));
-      y[i]=char_renew(y[i],buf,NULL);
+      y[i]=libis_char_renew(y[i],buf,NULL);
     }
     CF(mid); CF(rad);
   }else{
     for(i=0; i<n; i++){
       LIBIS_MPFR_FORMAT(buf,f,C_R(x0[i]),C_I(x0[i]),C_R(x1[i]),C_I(x1[i]));
-      y[i]=char_renew(y[i],buf,NULL);
+      y[i]=libis_char_renew(y[i],buf,NULL);
     }
   }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmid_c(y[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmid_c().
+ @brief For `0 <= i < n`, evaluate `libis_icmid_c(y[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Interval midpoints.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmid_c().
  @code{.c}
- icvec_get_cvec(n, y, x0, x1);
+ libis_icvec_get_cvec(n, y, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @else
- @brief `0 <= i < n` の各添字で `icmid_c(y[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmid_c() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmid_c(y[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 各区間の中点。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmid_c() に従う。
  @code{.c}
- icvec_get_cvec(n, y, x0, x1);
+ libis_icvec_get_cvec(n, y, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @endif
  */
-void icvec_get_cvec(int n, cmulti **y, cmulti **x0, cmulti **x1)
+void libis_icvec_get_cvec(int n, cmulti **y, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icmid_c(y[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icmid_c(y[i],x0[i],x1[i]); }
 }
 
 
@@ -727,171 +711,171 @@ void icvec_get_cvec(int n, cmulti **y, cmulti **x0, cmulti **x1)
 
 /**
  @if en
- @brief Copy. For `0 <= i < n`, evaluate `icset_cr(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_cr().
+ @brief Copy. For `0 <= i < n`, evaluate `libis_icset_cr(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_cr().
  @code{.c}
- icvec_copy_crvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_cvec_rvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_cr()
+ @see libis_icset_cr()
  @else
- @brief コピー。`0 <= i < n` の各添字で `icset_cr(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_cr() に従う。
+ @brief コピー。`0 <= i < n` の各添字で `libis_icset_cr(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_cr() に従う。
  @code{.c}
- icvec_copy_crvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_cvec_rvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_cr()
+ @see libis_icset_cr()
  @endif
  */
-void icvec_copy_crvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, rmulti **x1)
+void libis_icvec_copy_cvec_rvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, rmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_cr(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_cr(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Copy. For `0 <= i < n`, evaluate `icset_rc(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_rc().
+ @brief Copy. For `0 <= i < n`, evaluate `libis_icset_rc(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_rc().
  @code{.c}
- icvec_copy_rcvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_rvec_cvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_rc()
+ @see libis_icset_rc()
  @else
- @brief コピー。`0 <= i < n` の各添字で `icset_rc(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_rc() に従う。
+ @brief コピー。`0 <= i < n` の各添字で `libis_icset_rc(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_rc() に従う。
  @code{.c}
- icvec_copy_rcvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_rvec_cvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_rc()
+ @see libis_icset_rc()
  @endif
  */
-void icvec_copy_rcvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, cmulti **x1)
+void libis_icvec_copy_rvec_cvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_rc(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_rc(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Copy. For `0 <= i < n`, evaluate `icset_c(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_c().
+ @brief Copy. For `0 <= i < n`, evaluate `libis_icset_c(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_c().
  @code{.c}
- icvec_copy_icvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_c()
+ @see libis_icset_c()
  @else
- @brief コピー。`0 <= i < n` の各添字で `icset_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_c() に従う。
+ @brief コピー。`0 <= i < n` の各添字で `libis_icset_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_c() に従う。
  @code{.c}
- icvec_copy_icvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_c()
+ @see libis_icset_c()
  @endif
  */
-void icvec_copy_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
+void libis_icvec_copy_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_c(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_c(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Copy. For `0 <= i < n`, evaluate `icset_r(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_r().
+ @brief Copy. For `0 <= i < n`, evaluate `libis_icset_r(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_r().
  @code{.c}
- icvec_copy_irvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_irvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_r()
+ @see libis_icset_r()
  @else
- @brief コピー。`0 <= i < n` の各添字で `icset_r(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_r() に従う。
+ @brief コピー。`0 <= i < n` の各添字で `libis_icset_r(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_r() に従う。
  @code{.c}
- icvec_copy_irvec(n, y0, y1, x0, x1);
+ libis_icvec_copy_irvec(n, y0, y1, x0, x1);
  @endcode
- @see icset_r()
+ @see libis_icset_r()
  @endif
  */
-void icvec_copy_irvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, rmulti **x1)
+void libis_icvec_copy_irvec(int n, cmulti **y0, cmulti **y1, rmulti **x0, rmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icset_r(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icset_r(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0_r Input array indexed in the expression.
- @param[in] x0_i Input array indexed in the expression.
- @param[in] x1_r Input array indexed in the expression.
- @param[in] x1_i Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icset_rrrr().
+ @brief For `0 <= i < n`, evaluate `libis_icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0_r Real parts of the lower endpoints.
+ @param[in] x0_i Imaginary parts of the lower endpoints.
+ @param[in] x1_r Real parts of the upper endpoints.
+ @param[in] x1_i Imaginary parts of the upper endpoints.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icset_rrrr().
  @code{.c}
- icvec_set_rvec_rvec(n, y0, y1, x0_r, x0_i, x1_r, x1_i);
+ libis_icvec_set_irvec_irvec(n, y0, y1, x0_r, x0_i, x1_r, x1_i);
  @endcode
- @see icset_rrrr()
+ @see libis_icset_rrrr()
  @else
- @brief `0 <= i < n` の各添字で `icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0_r 式中の添字で参照する入力配列。
- @param[in] x0_i 式中の添字で参照する入力配列。
- @param[in] x1_r 式中の添字で参照する入力配列。
- @param[in] x1_i 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icset_rrrr() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0_r 下端の実部。
+ @param[in] x0_i 下端の虚部。
+ @param[in] x1_r 上端の実部。
+ @param[in] x1_i 上端の虚部。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icset_rrrr() に従う。
  @code{.c}
- icvec_set_rvec_rvec(n, y0, y1, x0_r, x0_i, x1_r, x1_i);
+ libis_icvec_set_irvec_irvec(n, y0, y1, x0_r, x0_i, x1_r, x1_i);
  @endcode
- @see icset_rrrr()
+ @see libis_icset_rrrr()
  @endif
  */
-void icvec_set_rvec_rvec(int n, cmulti **y0, cmulti **y1, rmulti **x0_r, rmulti **x0_i, rmulti **x1_r, rmulti **x1_i)
+void libis_icvec_set_irvec_irvec(int n, cmulti **y0, cmulti **y1, rmulti **x0_r, rmulti **x0_i, rmulti **x1_r, rmulti **x1_i)
 {
   int i;
-  for(i=0; i<n; i++){ icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i]); }
+  for(i=0; i<n; i++){ libis_icset_rrrr(y0[i],y1[i],x0_r[i],x0_i[i],x1_r[i],x1_i[i]); }
 }
 
 /**
@@ -902,11 +886,11 @@ void icvec_set_rvec_rvec(int n, cmulti **y0, cmulti **y1, rmulti **x0_r, rmulti 
  @param[out] xr Result storage for xr.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. Rounding: get_round_mode(), MPFR_RNDU. No return value.
+ @details Use separate initialized arrays of n elements. Each component follows libis_icmr(), with radius rounded up to cover both endpoints. No return value.
  @code{.c}
- icvec_mid_rad_icvec(n, xc, xr, x0, x1);
+ libis_icvec_mid_rad_icvec(n, xc, xr, x0, x1);
  @endcode
- @see get_round_mode(), set_round_mode(), cvec_sub_cvec_cvec(), cvec_mul_cvec_dscalar(), cvec_add_cvec_cvec()
+ @see libis_icmr()
  @else
  @brief 区間の中点と半径を計算。
  @param[in] n 寸法 n。
@@ -914,725 +898,622 @@ void icvec_set_rvec_rvec(int n, cmulti **y0, cmulti **y1, rmulti **x0_r, rmulti 
  @param[out] xr 結果 xr の格納先。
  @param[in] x0 下端。
  @param[in] x1 上端。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 丸めは get_round_mode(), MPFR_RNDU。 戻り値なし。
+ @details 長さ n の初期化済み配列を別々に用意する。各成分は libis_icmr() に従い、両端を含むよう半径を上に丸める。戻り値なし。
  @code{.c}
- icvec_mid_rad_icvec(n, xc, xr, x0, x1);
+ libis_icvec_mid_rad_icvec(n, xc, xr, x0, x1);
  @endcode
- @see get_round_mode(), set_round_mode(), cvec_sub_cvec_cvec(), cvec_mul_cvec_dscalar(), cvec_add_cvec_cvec()
+ @see libis_icmr()
  @endif
  */
-void icvec_mid_rad_icvec(int n, cmulti **xc, cmulti **xr, cmulti **x0, cmulti **x1)
+void libis_icvec_mid_rad_icvec(int n, cmulti **xc, cmulti **xr, cmulti **x0, cmulti **x1)
 {
-  mpfr_rnd_t mode;
-  mode=get_round_mode();
-  set_round_mode(MPFR_RNDU);  // up
-  cvec_sub_cvec_cvec(n,xc,x1,x0);    // xc=x1-x0
-  cvec_mul_cvec_dscalar(n,xc,xc,0.5); // xc=(x1-x0)/2
-  cvec_add_cvec_cvec(n,xc,xc,x0);    // xc=(x1-x0)/2+x0
-  cvec_sub_cvec_cvec(n,xr,xc,x0);    // xr=xc-x0
-  set_round_mode(mode);       // back
+  for(int i=0;i<n;i++){ libis_icmr(xc[i],xr[i],x0[i],x1[i]); }
 }
 
 
 /**
  @if en
- @brief Real part. For `0 <= i < n`, evaluate `irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i]))`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irset_r().
+ @brief Real part. For `0 <= i < n`, evaluate `libis_irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i]))`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irset_r().
  @code{.c}
- irvec_real_icvec(n, y0, y1, x0, x1);
+ libis_irvec_real_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irset_r()
+ @see libis_irset_r()
  @else
- @brief 実部。`0 <= i < n` の各添字で `irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i]))` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irset_r() に従う。
+ @brief 実部。`0 <= i < n` の各添字で `libis_irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i]))` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irset_r() に従う。
  @code{.c}
- irvec_real_icvec(n, y0, y1, x0, x1);
+ libis_irvec_real_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irset_r()
+ @see libis_irset_r()
  @endif
  */
-void irvec_real_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
+void libis_irvec_real_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i])); }
+  for(i=0; i<n; i++){ libis_irset_r(y0[i],y1[i],C_R(x0[i]),C_R(x1[i])); }
 }
 
 /**
  @if en
- @brief Imaginary part. For `0 <= i < n`, evaluate `irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i]))`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irset_r().
+ @brief Imaginary part. For `0 <= i < n`, evaluate `libis_irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i]))`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irset_r().
  @code{.c}
- irvec_imag_icvec(n, y0, y1, x0, x1);
+ libis_irvec_imag_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irset_r()
+ @see libis_irset_r()
  @else
- @brief 虚部。`0 <= i < n` の各添字で `irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i]))` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irset_r() に従う。
+ @brief 虚部。`0 <= i < n` の各添字で `libis_irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i]))` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irset_r() に従う。
  @code{.c}
- irvec_imag_icvec(n, y0, y1, x0, x1);
+ libis_irvec_imag_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irset_r()
+ @see libis_irset_r()
  @endif
  */
-void irvec_imag_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
+void libis_irvec_imag_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i])); }
+  for(i=0; i<n; i++){ libis_irset_r(y0[i],y1[i],C_I(x0[i]),C_I(x1[i])); }
 }
 
 /**
  @if en
- @brief Complex conjugation. For `0 <= i < n`, evaluate `icconj_c(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icconj_c().
+ @brief Complex conjugation. For `0 <= i < n`, evaluate `libis_icconj_c(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icconj_c().
  @code{.c}
- icvec_conj_icvec(n, y0, y1, x0, x1);
+ libis_icvec_conj_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icconj_c()
+ @see libis_icconj_c()
  @else
- @brief 複素共役。`0 <= i < n` の各添字で `icconj_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icconj_c() に従う。
+ @brief 複素共役。`0 <= i < n` の各添字で `libis_icconj_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icconj_c() に従う。
  @code{.c}
- icvec_conj_icvec(n, y0, y1, x0, x1);
+ libis_icvec_conj_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icconj_c()
+ @see libis_icconj_c()
  @endif
  */
-void icvec_conj_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
+void libis_icvec_conj_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icconj_c(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icconj_c(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icintfloor_c(y0[i],y1[i],x0[i],x1[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_icintfloor_c(y0[i],y1[i],x0[i],x1[i])`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icintfloor_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icintfloor_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_intfloor_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intfloor_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintfloor_c()
+ @see libis_icintfloor_c()
  @else
- @brief `0 <= i < n` の各添字で `icintfloor_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_icintfloor_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icintfloor_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icintfloor_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_intfloor_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intfloor_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintfloor_c()
+ @see libis_icintfloor_c()
  @endif
  */
-void icvec_intfloor_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ icintfloor_c(y0[i],y1[i],x0[i],x1[i]); }}
+void libis_icvec_intfloor_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ libis_icintfloor_c(y0[i],y1[i],x0[i],x1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icintceil_c(y0[i],y1[i],x0[i],x1[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_icintceil_c(y0[i],y1[i],x0[i],x1[i])`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icintceil_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icintceil_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_intceil_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intceil_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintceil_c()
+ @see libis_icintceil_c()
  @else
- @brief `0 <= i < n` の各添字で `icintceil_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_icintceil_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icintceil_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icintceil_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_intceil_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intceil_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintceil_c()
+ @see libis_icintceil_c()
  @endif
  */
-void icvec_intceil_icvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ icintceil_c (y0[i],y1[i],x0[i],x1[i]); }}
+void libis_icvec_intceil_icvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ libis_icintceil_c (y0[i],y1[i],x0[i],x1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icintround_c(y0[i],y1[i],x0[i],x1[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_icintround_c(y0[i],y1[i],x0[i],x1[i])`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icintround_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icintround_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_intround_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intround_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintround_c()
+ @see libis_icintround_c()
  @else
- @brief `0 <= i < n` の各添字で `icintround_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_icintround_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icintround_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icintround_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_intround_icvec(n, y0, y1, x0, x1);
+ libis_icvec_intround_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icintround_c()
+ @see libis_icintround_c()
  @endif
  */
-void icvec_intround_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ icintround_c(y0[i],y1[i],x0[i],x1[i]); }}
+void libis_icvec_intround_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ libis_icintround_c(y0[i],y1[i],x0[i],x1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icinttrunc_c(y0[i],y1[i],x0[i],x1[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_icinttrunc_c(y0[i],y1[i],x0[i],x1[i])`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icinttrunc_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icinttrunc_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_inttrunc_icvec(n, y0, y1, x0, x1);
+ libis_icvec_inttrunc_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icinttrunc_c()
+ @see libis_icinttrunc_c()
  @else
- @brief `0 <= i < n` の各添字で `icinttrunc_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_icinttrunc_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icinttrunc_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icinttrunc_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_inttrunc_icvec(n, y0, y1, x0, x1);
+ libis_icvec_inttrunc_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icinttrunc_c()
+ @see libis_icinttrunc_c()
  @endif
  */
-void icvec_inttrunc_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ icinttrunc_c(y0[i],y1[i],x0[i],x1[i]); }}
+void libis_icvec_inttrunc_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1){ int i; for(i=0; i<n; i++){ libis_icinttrunc_c(y0[i],y1[i],x0[i],x1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits)`.
+ @brief For `0 <= i < n`, evaluate `libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits)`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
  @param[in] digits Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow ictrunc10_c().
- @warning The scalar operation writes only the real component.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_ictrunc10_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_trunc10_icvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc10_icvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc10_c()
+ @see libis_ictrunc10_c()
  @else
- @brief `0 <= i < n` の各添字で `ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits)` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits)` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
  @param[in] digits 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは ictrunc10_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_ictrunc10_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_trunc10_icvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc10_icvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc10_c()
+ @see libis_ictrunc10_c()
  @endif
  */
-void icvec_trunc10_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, int digits){ int i; for(i=0; i<n; i++){ ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits); }}
+void libis_icvec_trunc10_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, int digits){ int i; for(i=0; i<n; i++){ libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits)`.
+ @brief For `0 <= i < n`, evaluate `libis_ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits)`.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
  @param[in] digits Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow ictrunc2_c().
- @warning The scalar operation writes only the real component.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_ictrunc2_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_trunc2_icvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc2_icvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc2_c()
+ @see libis_ictrunc2_c()
  @else
- @brief `0 <= i < n` の各添字で `ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits)` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits)` を実行する。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
  @param[in] digits 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは ictrunc2_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_ictrunc2_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_trunc2_icvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc2_icvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc2_c()
+ @see libis_ictrunc2_c()
  @endif
  */
-void icvec_trunc2_icvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, int digits){ int i; for(i=0; i<n; i++){ ictrunc2_c (y0[i],y1[i],x0[i],x1[i],digits); }}
+void libis_icvec_trunc2_icvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, int digits){ int i; for(i=0; i<n; i++){ libis_ictrunc2_c (y0[i],y1[i],x0[i],x1[i],digits); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],count)` with `count` obtained from digits[i] as described below.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] digits Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow ictrunc10_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] digits Counts truncated toward zero and clamped to int range. NaN gives zero.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_ictrunc10_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_trunc10_icvec_dvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc10_icvec_dvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc10_c()
+ @see libis_ictrunc10_c()
  @else
- @brief `0 <= i < n` の各添字で `ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],count)` を実行する。count は下記の規則で digits[i] を整数化した値。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] digits 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは ictrunc10_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @param[in] digits 桁数はゼロ方向に丸めて int の範囲に制限。NaN は零。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_ictrunc10_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_trunc10_icvec_dvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc10_icvec_dvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc10_c()
+ @see libis_ictrunc10_c()
  @endif
  */
-void icvec_trunc10_icvec_dvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, double *digits){ int i; for(i=0; i<n; i++){ ictrunc10_c(y0[i],y1[i],x0[i],x1[i],digits[i]); }}
+void libis_icvec_trunc10_icvec_dvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, double *digits){ int i; for(i=0; i<n; i++){ libis_ictrunc10_c(y0[i],y1[i],x0[i],x1[i],libis_int_from_double(digits[i])); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits[i])`.
+ @brief For `0 <= i < n`, evaluate `libis_ictrunc2_c(y0[i],y1[i],x0[i],x1[i],count)` with `count` obtained from digits[i] as described below.
  @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] digits Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow ictrunc2_c().
- @warning The scalar operation writes only the real component.
+ @param[out] y0 Lower endpoints of the results.
+ @param[out] y1 Upper endpoints of the results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] digits Counts truncated toward zero and clamped to int range. NaN gives zero.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_ictrunc2_c().
+ @note Apply the operation separately to the real and imaginary components.
  @code{.c}
- icvec_trunc2_icvec_dvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc2_icvec_dvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc2_c()
+ @see libis_ictrunc2_c()
  @else
- @brief `0 <= i < n` の各添字で `ictrunc2_c(y0[i],y1[i],x0[i],x1[i],digits[i])` を実行する。
+ @brief `0 <= i < n` の各添字で `libis_ictrunc2_c(y0[i],y1[i],x0[i],x1[i],count)` を実行する。count は下記の規則で digits[i] を整数化した値。
  @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] digits 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは ictrunc2_c() に従う。
- @warning 現行のスカラー演算は実部だけを更新する。
+ @param[out] y0 結果の各区間の下端。
+ @param[out] y1 結果の各区間の上端。
+ @param[in] x0 入力の各区間の下端。
+ @param[in] x1 入力の各区間の上端。
+ @param[in] digits 桁数はゼロ方向に丸めて int の範囲に制限。NaN は零。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_ictrunc2_c() に従う。
+ @note 各要素の実部と虚部にそれぞれ演算を適用する。
  @code{.c}
- icvec_trunc2_icvec_dvec(n, y0, y1, x0, x1, digits);
+ libis_icvec_trunc2_icvec_dvec(n, y0, y1, x0, x1, digits);
  @endcode
- @see ictrunc2_c()
+ @see libis_ictrunc2_c()
  @endif
  */
-void icvec_trunc2_icvec_dvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, double *digits){ int i; for(i=0; i<n; i++){ ictrunc2_c (y0[i],y1[i],x0[i],x1[i],digits[i]); }}
+void libis_icvec_trunc2_icvec_dvec (int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1, double *digits){ int i; for(i=0; i<n; i++){ libis_ictrunc2_c (y0[i],y1[i],x0[i],x1[i],libis_int_from_double(digits[i])); }}
 
 /**
  @if en
- @brief Negation. For `0 <= i < n`, evaluate `icneg_c(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icneg_c().
+ @brief Negation. For `0 <= i < n`, evaluate `libis_icneg_c(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icneg_c().
  @code{.c}
- icvec_neg_icvec(n, y0, y1, x0, x1);
+ libis_icvec_neg_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icneg_c()
+ @see libis_icneg_c()
  @else
- @brief 符号反転。`0 <= i < n` の各添字で `icneg_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icneg_c() に従う。
+ @brief 符号反転。`0 <= i < n` の各添字で `libis_icneg_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icneg_c() に従う。
  @code{.c}
- icvec_neg_icvec(n, y0, y1, x0, x1);
+ libis_icvec_neg_icvec(n, y0, y1, x0, x1);
  @endcode
- @see icneg_c()
+ @see libis_icneg_c()
  @endif
  */
-void icvec_neg_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
+void libis_icvec_neg_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icneg_c(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icneg_c(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icpm(y0[i],y1[i],x[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
+ @brief For `0 <= i < n`, evaluate `libis_icpm(y0[i],y1[i],x[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
  @param[in] x Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icpm().
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icpm().
  @code{.c}
- icvec_pm_icvec(n, y0, y1, x);
+ libis_icvec_pm_cvec(n, y0, y1, x);
  @endcode
- @see icpm()
+ @see libis_icpm()
  @else
- @brief `0 <= i < n` の各添字で `icpm(y0[i],y1[i],x[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
+ @brief `0 <= i < n` の各添字で `libis_icpm(y0[i],y1[i],x[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
  @param[in] x 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icpm() に従う。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icpm() に従う。
  @code{.c}
- icvec_pm_icvec(n, y0, y1, x);
+ libis_icvec_pm_cvec(n, y0, y1, x);
  @endcode
- @see icpm()
+ @see libis_icpm()
  @endif
  */
-void icvec_pm_icvec(int n, cmulti **y0, cmulti **y1, cmulti **x)
+void libis_icvec_pm_cvec(int n, cmulti **y0, cmulti **y1, cmulti **x)
 {
   int i;
-  for(i=0; i<n; i++){ icpm(y0[i],y1[i],x[i]); }
+  for(i=0; i<n; i++){ libis_icpm(y0[i],y1[i],x[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
  @param[in] y Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_pm_cc().
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_pm_cc().
  @code{.c}
- icvec_add_pm_cvec(n, z0, z1, x0, x1, y);
+ libis_icvec_add_pm_cvec(n, z0, z1, x0, x1, y);
  @endcode
- @see icadd_pm_cc()
+ @see libis_icadd_pm_cc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
  @param[in] y 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_pm_cc() に従う。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_pm_cc() に従う。
  @code{.c}
- icvec_add_pm_cvec(n, z0, z1, x0, x1, y);
+ libis_icvec_add_pm_cvec(n, z0, z1, x0, x1, y);
  @endcode
- @see icadd_pm_cc()
+ @see libis_icadd_pm_cc()
  @endif
  */
-void icvec_add_pm_cvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y)
+void libis_icvec_add_pm_cvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i]); }
+  for(i=0; i<n; i++){ libis_icadd_pm_cc(z0[i],z1[i],x0[i],x1[i],y[i]); }
 }
 
 
 /**
  @if en
- @brief Radius. For `0 <= i < n`, evaluate `icrad_c(rad[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] rad Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icrad_c().
+ @brief Radius. For `0 <= i < n`, evaluate `libis_icrad_c(rad[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] rad Radii.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icrad_c().
  @code{.c}
- cvec_rad_icvec(n, rad, x0, x1);
+ libis_cvec_rad_icvec(n, rad, x0, x1);
  @endcode
- @see icrad_c()
+ @see libis_icrad_c()
  @else
- @brief 半径。`0 <= i < n` の各添字で `icrad_c(rad[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] rad 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icrad_c() に従う。
+ @brief 半径。`0 <= i < n` の各添字で `libis_icrad_c(rad[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] rad 各区間の半径。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icrad_c() に従う。
  @code{.c}
- cvec_rad_icvec(n, rad, x0, x1);
+ libis_cvec_rad_icvec(n, rad, x0, x1);
  @endcode
- @see icrad_c()
+ @see libis_icrad_c()
  @endif
  */
-void cvec_rad_icvec(int n, cmulti **rad, cmulti **x0, cmulti **x1)
+void libis_cvec_rad_icvec(int n, cmulti **rad, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icrad_c(rad[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icrad_c(rad[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Midpoint. For `0 <= i < n`, evaluate `icmid_c(mid[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] mid Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmid_c().
+ @brief Midpoint. For `0 <= i < n`, evaluate `libis_icmid_c(mid[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] mid Midpoints.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmid_c().
  @code{.c}
- cvec_mid_icvec(n, mid, x0, x1);
+ libis_cvec_mid_icvec(n, mid, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @else
- @brief 中点。`0 <= i < n` の各添字で `icmid_c(mid[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] mid 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmid_c() に従う。
+ @brief 中点。`0 <= i < n` の各添字で `libis_icmid_c(mid[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] mid 各区間の中点。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmid_c() に従う。
  @code{.c}
- cvec_mid_icvec(n, mid, x0, x1);
+ libis_cvec_mid_icvec(n, mid, x0, x1);
  @endcode
- @see icmid_c()
+ @see libis_icmid_c()
  @endif
  */
-void cvec_mid_icvec(int n, cmulti **mid, cmulti **x0, cmulti **x1)
+void libis_cvec_mid_icvec(int n, cmulti **mid, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icmid_c(mid[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icmid_c(mid[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `irmag_c(mag[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] mag Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irmag_c().
+ @brief For `0 <= i < n`, evaluate `libis_irmag_c(mag[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] mag Upper bounds on magnitudes.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irmag_c().
  @code{.c}
- rvec_mag_icvec(n, mag, x0, x1);
+ libis_rvec_mag_icvec(n, mag, x0, x1);
  @endcode
- @see irmag_c()
+ @see libis_irmag_c()
  @else
- @brief `0 <= i < n` の各添字で `irmag_c(mag[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] mag 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irmag_c() に従う。
+ @brief `0 <= i < n` の各添字で `libis_irmag_c(mag[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] mag 各区間の絶対値の上限。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irmag_c() に従う。
  @code{.c}
- rvec_mag_icvec(n, mag, x0, x1);
+ libis_rvec_mag_icvec(n, mag, x0, x1);
  @endcode
- @see irmag_c()
+ @see libis_irmag_c()
  @endif
  */
-void rvec_mag_icvec(int n, rmulti **mag, cmulti **x0, cmulti **x1)
+void libis_rvec_mag_icvec(int n, rmulti **mag, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irmag_c(mag[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_irmag_c(mag[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `irmig_c(mig[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] mig Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irmig_c().
+ @brief For `0 <= i < n`, evaluate `libis_irmig_c(mig[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] mig Lower bounds on magnitudes.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irmig_c().
  @code{.c}
- rvec_mig_icvec(n, mig, x0, x1);
+ libis_rvec_mig_icvec(n, mig, x0, x1);
  @endcode
- @see irmig_c()
+ @see libis_irmig_c()
  @else
- @brief `0 <= i < n` の各添字で `irmig_c(mig[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] mig 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irmig_c() に従う。
+ @brief `0 <= i < n` の各添字で `libis_irmig_c(mig[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] mig 各区間の絶対値の下限。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irmig_c() に従う。
  @code{.c}
- rvec_mig_icvec(n, mig, x0, x1);
+ libis_rvec_mig_icvec(n, mig, x0, x1);
  @endcode
- @see irmig_c()
+ @see libis_irmig_c()
  @endif
  */
-void rvec_mig_icvec(int n, rmulti **mig, cmulti **x0, cmulti **x1)
+void libis_rvec_mig_icvec(int n, rmulti **mig, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irmig_c(mig[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_irmig_c(mig[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Midpoint and radius. For `0 <= i < n`, evaluate `icmr(mid[i],rad[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] mid Writable result storage.
- @param[out] rad Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmr().
+ @brief Midpoint and radius. For `0 <= i < n`, evaluate `libis_icmr(mid[i],rad[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] mid Midpoints.
+ @param[out] rad Radii.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmr().
  @code{.c}
- icvec_mr_icvec(n, mid, rad, x0, x1);
+ libis_icvec_mr_icvec(n, mid, rad, x0, x1);
  @endcode
- @see icmr()
+ @see libis_icmr()
  @else
- @brief 中点と半径。`0 <= i < n` の各添字で `icmr(mid[i],rad[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] mid 書き込み可能な結果格納先。
- @param[out] rad 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmr() に従う。
+ @brief 中点と半径。`0 <= i < n` の各添字で `libis_icmr(mid[i],rad[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] mid 各区間の中点。
+ @param[out] rad 各区間の半径。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmr() に従う。
  @code{.c}
- icvec_mr_icvec(n, mid, rad, x0, x1);
+ libis_icvec_mr_icvec(n, mid, rad, x0, x1);
  @endcode
- @see icmr()
+ @see libis_icmr()
  @endif
  */
-void icvec_mr_icvec(int n, cmulti **mid, cmulti **rad, cmulti **x0, cmulti **x1)
+void libis_icvec_mr_icvec(int n, cmulti **mid, cmulti **rad, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ icmr(mid[i],rad[i],x0[i],x1[i]); }
-}
-
-
-///////////////////////////////////////////////////////
-
-/**
- @if en
- @brief For `0 <= i < n`, evaluate `p[i]=icget_prec(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] p Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icget_prec().
- @code{.c}
- icvec_get_prec(n, p, x0, x1);
- @endcode
- @see icget_prec()
- @else
- @brief `0 <= i < n` の各添字で `p[i]=icget_prec(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] p 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icget_prec() に従う。
- @code{.c}
- icvec_get_prec(n, p, x0, x1);
- @endcode
- @see icget_prec()
- @endif
- */
-void icvec_get_prec(int n, int *p, cmulti **x0, cmulti **x1)
-{
-  int i;
-  for(i=0; i<n; i++){ p[i]=icget_prec(x0[i],x1[i]); }
-}
-
-/**
- @if en
- @brief For `0 <= i < n`, evaluate `p[i]=icget_sgn(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] p Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icget_sgn().
- @code{.c}
- icvec_get_sgn(n, p, x0, x1);
- @endcode
- @see icget_sgn()
- @else
- @brief `0 <= i < n` の各添字で `p[i]=icget_sgn(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] p 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icget_sgn() に従う。
- @code{.c}
- icvec_get_sgn(n, p, x0, x1);
- @endcode
- @see icget_sgn()
- @endif
- */
-void icvec_get_sgn(int n, int *p, cmulti **x0, cmulti **x1)
-{
-  int i;
-  for(i=0; i<n; i++){ p[i]=icget_sgn(x0[i],x1[i]); }
-}
-
-/**
- @if en
- @brief For `0 <= i < n`, evaluate `p[i]=icget_exp(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] p Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icget_exp().
- @code{.c}
- icvec_get_exp(n, p, x0, x1);
- @endcode
- @see icget_exp()
- @else
- @brief `0 <= i < n` の各添字で `p[i]=icget_exp(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] p 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icget_exp() に従う。
- @code{.c}
- icvec_get_exp(n, p, x0, x1);
- @endcode
- @see icget_exp()
- @endif
- */
-void icvec_get_exp(int n, int *p, cmulti **x0, cmulti **x1)
-{
-  int i;
-  for(i=0; i<n; i++){ p[i]=icget_exp(x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_icmr(mid[i],rad[i],x0[i],x1[i]); }
 }
 
 
@@ -1640,97 +1521,193 @@ void icvec_get_exp(int n, int *p, cmulti **x0, cmulti **x1)
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `y[i]=icis_nan(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icis_nan().
+ @brief For `0 <= i < n`, evaluate `p[i]=libis_icget_prec(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] p Precisions in bits.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icget_prec().
  @code{.c}
- isnan_icvec(n, y, x0, x1);
+ libis_icvec_get_prec(n, p, x0, x1);
  @endcode
- @see icis_nan()
+ @see libis_icget_prec()
  @else
- @brief `0 <= i < n` の各添字で `y[i]=icis_nan(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icis_nan() に従う。
+ @brief `0 <= i < n` の各添字で `p[i]=libis_icget_prec(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] p 各要素の精度（ビット数）。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icget_prec() に従う。
  @code{.c}
- isnan_icvec(n, y, x0, x1);
+ libis_icvec_get_prec(n, p, x0, x1);
  @endcode
- @see icis_nan()
+ @see libis_icget_prec()
  @endif
  */
-void isnan_icvec(int n, int *y, cmulti **x0, cmulti **x1)
+void libis_icvec_get_prec(int n, int *p, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ y[i]=icis_nan(x0[i],x1[i]); }
+  for(i=0; i<n; i++){ p[i]=libis_icget_prec(x0[i],x1[i]); }
+}
+
+/**
+ @if en
+ @brief For `0 <= i < n`, evaluate `p[i]=libis_icget_mid_real_sgn(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] p Signs of the real midpoints.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icget_mid_real_sgn().
+ @code{.c}
+ libis_icvec_get_mid_real_sgn(n, p, x0, x1);
+ @endcode
+ @see libis_icget_mid_real_sgn()
+ @else
+ @brief `0 <= i < n` の各添字で `p[i]=libis_icget_mid_real_sgn(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] p 中点の実部の符号。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icget_mid_real_sgn() に従う。
+ @code{.c}
+ libis_icvec_get_mid_real_sgn(n, p, x0, x1);
+ @endcode
+ @see libis_icget_mid_real_sgn()
+ @endif
+ */
+void libis_icvec_get_mid_real_sgn(int n, int *p, cmulti **x0, cmulti **x1)
+{
+  int i;
+  for(i=0; i<n; i++){ p[i]=libis_icget_mid_real_sgn(x0[i],x1[i]); }
+}
+
+/**
+ @if en
+ @brief For `0 <= i < n`, evaluate `p[i]=libis_icget_mid_exp(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] p Exponents returned for the midpoints.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icget_mid_exp().
+ @code{.c}
+ libis_icvec_get_mid_exp(n, p, x0, x1);
+ @endcode
+ @see libis_icget_mid_exp()
+ @else
+ @brief `0 <= i < n` の各添字で `p[i]=libis_icget_mid_exp(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] p 中点について求めた指数。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icget_mid_exp() に従う。
+ @code{.c}
+ libis_icvec_get_mid_exp(n, p, x0, x1);
+ @endcode
+ @see libis_icget_mid_exp()
+ @endif
+ */
+void libis_icvec_get_mid_exp(int n, int *p, cmulti **x0, cmulti **x1)
+{
+  int i;
+  for(i=0; i<n; i++){ p[i]=libis_icget_mid_exp(x0[i],x1[i]); }
+}
+
+
+///////////////////////////////////////////////////////
+
+/**
+ @if en
+ @brief For `0 <= i < n`, evaluate `y[i]=libis_icis_nan(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Integer predicate results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icis_nan().
+ @code{.c}
+ libis_isnan_icvec(n, y, x0, x1);
+ @endcode
+ @see libis_icis_nan()
+ @else
+ @brief `0 <= i < n` の各添字で `y[i]=libis_icis_nan(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 各要素の判定結果。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icis_nan() に従う。
+ @code{.c}
+ libis_isnan_icvec(n, y, x0, x1);
+ @endcode
+ @see libis_icis_nan()
+ @endif
+ */
+void libis_isnan_icvec(int n, int *y, cmulti **x0, cmulti **x1)
+{
+  int i;
+  for(i=0; i<n; i++){ y[i]=libis_icis_nan(x0[i],x1[i]); }
   return;
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `y[i]=icis_inf(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icis_inf().
+ @brief For `0 <= i < n`, evaluate `y[i]=libis_icis_inf(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Integer predicate results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icis_inf().
  @code{.c}
- isinf_icvec(n, y, x0, x1);
+ libis_isinf_icvec(n, y, x0, x1);
  @endcode
- @see icis_inf()
+ @see libis_icis_inf()
  @else
- @brief `0 <= i < n` の各添字で `y[i]=icis_inf(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icis_inf() に従う。
+ @brief `0 <= i < n` の各添字で `y[i]=libis_icis_inf(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 各要素の判定結果。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icis_inf() に従う。
  @code{.c}
- isinf_icvec(n, y, x0, x1);
+ libis_isinf_icvec(n, y, x0, x1);
  @endcode
- @see icis_inf()
+ @see libis_icis_inf()
  @endif
  */
-void isinf_icvec(int n, int *y, cmulti **x0, cmulti **x1)
+void libis_isinf_icvec(int n, int *y, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ y[i]=icis_inf(x0[i],x1[i]); }
+  for(i=0; i<n; i++){ y[i]=libis_icis_inf(x0[i],x1[i]); }
   return;
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `y[i]=icis_number(x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icis_number().
+ @brief For `0 <= i < n`, evaluate `y[i]=libis_icis_number(x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y Integer predicate results.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icis_number().
  @code{.c}
- isfinite_icvec(n, y, x0, x1);
+ libis_isfinite_icvec(n, y, x0, x1);
  @endcode
- @see icis_number()
+ @see libis_icis_number()
  @else
- @brief `0 <= i < n` の各添字で `y[i]=icis_number(x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icis_number() に従う。
+ @brief `0 <= i < n` の各添字で `y[i]=libis_icis_number(x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y 各要素の判定結果。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icis_number() に従う。
  @code{.c}
- isfinite_icvec(n, y, x0, x1);
+ libis_isfinite_icvec(n, y, x0, x1);
  @endcode
- @see icis_number()
+ @see libis_icis_number()
  @endif
  */
-void isfinite_icvec(int n, int *y, cmulti **x0, cmulti **x1)
+void libis_isfinite_icvec(int n, int *y, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ y[i]=icis_number(x0[i],x1[i]); }
+  for(i=0; i<n; i++){ y[i]=libis_icis_number(x0[i],x1[i]); }
   return;
 }
 
@@ -1740,3003 +1717,3003 @@ void isfinite_icvec(int n, int *y, cmulti **x0, cmulti **x1)
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cc().
  @code{.c}
- icvec_add_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cc() に従う。
  @code{.c}
- icvec_add_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @endif
  */
-void icvec_add_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cr().
  @code{.c}
- icvec_add_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cr() に従う。
  @code{.c}
- icvec_add_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @endif
  */
-void icvec_add_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
+void libis_icvec_add_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rc().
  @code{.c}
- icvec_add_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rc() に従う。
  @code{.c}
- icvec_add_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @endif
  */
-void icvec_add_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cz().
  @code{.c}
- icvec_add_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cz() に従う。
  @code{.c}
- icvec_add_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @endif
  */
-void icvec_add_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_add_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zc().
  @code{.c}
- icvec_add_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zc() に従う。
  @code{.c}
- icvec_add_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @endif
  */
-void icvec_add_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cd().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cd().
  @code{.c}
- icvec_add_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cd() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cd() に従う。
  @code{.c}
- icvec_add_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @endif
  */
-void icvec_add_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
+void libis_icvec_add_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_dc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_dc().
  @code{.c}
- icvec_add_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_dc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_dc() に従う。
  @code{.c}
- icvec_add_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @endif
  */
-void icvec_add_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rz().
  @code{.c}
- icvec_add_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rz() に従う。
  @code{.c}
- icvec_add_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @endif
  */
-void icvec_add_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_add_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zr().
  @code{.c}
- icvec_add_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zr() に従う。
  @code{.c}
- icvec_add_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @endif
  */
-void icvec_add_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_add_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cc().
  @code{.c}
- icvec_add_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cc() に従う。
  @code{.c}
- icvec_add_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @endif
  */
-void icvec_add_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_add_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cr().
  @code{.c}
- icvec_add_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cr() に従う。
  @code{.c}
- icvec_add_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @endif
  */
-void icvec_add_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
+void libis_icvec_add_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rc().
  @code{.c}
- icvec_add_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rc() に従う。
  @code{.c}
- icvec_add_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @endif
  */
-void icvec_add_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_add_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cz().
  @code{.c}
- icvec_add_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cz() に従う。
  @code{.c}
- icvec_add_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @endif
  */
-void icvec_add_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_add_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zc().
  @code{.c}
- icvec_add_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zc() に従う。
  @code{.c}
- icvec_add_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @endif
  */
-void icvec_add_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_add_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cd().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cd().
  @code{.c}
- icvec_add_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cd() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cd() に従う。
  @code{.c}
- icvec_add_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @endif
  */
-void icvec_add_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
+void libis_icvec_add_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_dc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_dc().
  @code{.c}
- icvec_add_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_dc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_dc() に従う。
  @code{.c}
- icvec_add_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @endif
  */
-void icvec_add_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_add_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rz().
  @code{.c}
- icvec_add_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rz() に従う。
  @code{.c}
- icvec_add_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @endif
  */
-void icvec_add_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_add_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zr().
  @code{.c}
- icvec_add_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zr() に従う。
  @code{.c}
- icvec_add_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @endif
  */
-void icvec_add_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
+void libis_icvec_add_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icadd_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cc().
  @code{.c}
- icvec_add_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cc() に従う。
  @code{.c}
- icvec_add_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cc()
+ @see libis_icadd_cc()
  @endif
  */
-void icvec_add_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cr().
  @code{.c}
- icvec_add_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cr() に従う。
  @code{.c}
- icvec_add_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cr()
+ @see libis_icadd_cr()
  @endif
  */
-void icvec_add_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_add_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rc().
  @code{.c}
- icvec_add_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rc() に従う。
  @code{.c}
- icvec_add_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rc()
+ @see libis_icadd_rc()
  @endif
  */
-void icvec_add_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cz().
  @code{.c}
- icvec_add_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cz() に従う。
  @code{.c}
- icvec_add_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cz()
+ @see libis_icadd_cz()
  @endif
  */
-void icvec_add_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_add_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zc().
  @code{.c}
- icvec_add_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zc() に従う。
  @code{.c}
- icvec_add_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zc()
+ @see libis_icadd_zc()
  @endif
  */
-void icvec_add_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_cd().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_cd().
  @code{.c}
- icvec_add_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_cd() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_cd() に従う。
  @code{.c}
- icvec_add_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_cd()
+ @see libis_icadd_cd()
  @endif
  */
-void icvec_add_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
+void libis_icvec_add_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_dc().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_dc().
  @code{.c}
- icvec_add_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_dc() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_dc() に従う。
  @code{.c}
- icvec_add_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_dc()
+ @see libis_icadd_dc()
  @endif
  */
-void icvec_add_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
+void libis_icvec_add_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_rz().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_rz().
  @code{.c}
- icvec_add_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_rz() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_rz() に従う。
  @code{.c}
- icvec_add_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_rz()
+ @see libis_icadd_rz()
  @endif
  */
-void icvec_add_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_add_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Addition. For `0 <= i < n`, evaluate `icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icadd_zr().
+ @brief Addition. For `0 <= i < n`, evaluate `libis_icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icadd_zr().
  @code{.c}
- icvec_add_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @else
- @brief 加算。`0 <= i < n` の各添字で `icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icadd_zr() に従う。
+ @brief 加算。`0 <= i < n` の各添字で `libis_icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icadd_zr() に従う。
  @code{.c}
- icvec_add_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_add_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icadd_zr()
+ @see libis_icadd_zr()
  @endif
  */
-void icvec_add_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
+void libis_icvec_add_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-///////////////////////////////////////////////////
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cc().
- @code{.c}
- icvec_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cc() に従う。
- @code{.c}
- icvec_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @endif
- */
-void icvec_sub_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cr().
- @code{.c}
- icvec_sub_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cr() に従う。
- @code{.c}
- icvec_sub_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @endif
- */
-void icvec_sub_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rc().
- @code{.c}
- icvec_sub_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rc() に従う。
- @code{.c}
- icvec_sub_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @endif
- */
-void icvec_sub_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cz().
- @code{.c}
- icvec_sub_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cz() に従う。
- @code{.c}
- icvec_sub_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @endif
- */
-void icvec_sub_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zc().
- @code{.c}
- icvec_sub_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zc() に従う。
- @code{.c}
- icvec_sub_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @endif
- */
-void icvec_sub_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cd().
- @code{.c}
- icvec_sub_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cd() に従う。
- @code{.c}
- icvec_sub_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @endif
- */
-void icvec_sub_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_dc().
- @code{.c}
- icvec_sub_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_dc() に従う。
- @code{.c}
- icvec_sub_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @endif
- */
-void icvec_sub_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rz().
- @code{.c}
- icvec_sub_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rz() に従う。
- @code{.c}
- icvec_sub_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @endif
- */
-void icvec_sub_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zr().
- @code{.c}
- icvec_sub_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zr() に従う。
- @code{.c}
- icvec_sub_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @endif
- */
-void icvec_sub_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cc().
- @code{.c}
- icvec_sub_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cc() に従う。
- @code{.c}
- icvec_sub_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @endif
- */
-void icvec_sub_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cr().
- @code{.c}
- icvec_sub_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cr() に従う。
- @code{.c}
- icvec_sub_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @endif
- */
-void icvec_sub_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rc().
- @code{.c}
- icvec_sub_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rc() に従う。
- @code{.c}
- icvec_sub_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @endif
- */
-void icvec_sub_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cz().
- @code{.c}
- icvec_sub_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cz() に従う。
- @code{.c}
- icvec_sub_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @endif
- */
-void icvec_sub_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zc().
- @code{.c}
- icvec_sub_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zc() に従う。
- @code{.c}
- icvec_sub_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @endif
- */
-void icvec_sub_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cd().
- @code{.c}
- icvec_sub_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cd() に従う。
- @code{.c}
- icvec_sub_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @endif
- */
-void icvec_sub_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_dc().
- @code{.c}
- icvec_sub_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_dc() に従う。
- @code{.c}
- icvec_sub_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @endif
- */
-void icvec_sub_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rz().
- @code{.c}
- icvec_sub_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rz() に従う。
- @code{.c}
- icvec_sub_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @endif
- */
-void icvec_sub_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zr().
- @code{.c}
- icvec_sub_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zr() に従う。
- @code{.c}
- icvec_sub_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @endif
- */
-void icvec_sub_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cc().
- @code{.c}
- icvec_sub_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cc() に従う。
- @code{.c}
- icvec_sub_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cc()
- @endif
- */
-void icvec_sub_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cr().
- @code{.c}
- icvec_sub_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cr() に従う。
- @code{.c}
- icvec_sub_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cr()
- @endif
- */
-void icvec_sub_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rc().
- @code{.c}
- icvec_sub_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rc() に従う。
- @code{.c}
- icvec_sub_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rc()
- @endif
- */
-void icvec_sub_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cz().
- @code{.c}
- icvec_sub_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cz() に従う。
- @code{.c}
- icvec_sub_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cz()
- @endif
- */
-void icvec_sub_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zc().
- @code{.c}
- icvec_sub_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zc() に従う。
- @code{.c}
- icvec_sub_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zc()
- @endif
- */
-void icvec_sub_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_cd().
- @code{.c}
- icvec_sub_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_cd() に従う。
- @code{.c}
- icvec_sub_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_cd()
- @endif
- */
-void icvec_sub_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_dc().
- @code{.c}
- icvec_sub_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_dc() に従う。
- @code{.c}
- icvec_sub_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_dc()
- @endif
- */
-void icvec_sub_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_rz().
- @code{.c}
- icvec_sub_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_rz() に従う。
- @code{.c}
- icvec_sub_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_rz()
- @endif
- */
-void icvec_sub_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
-}
-
-/**
- @if en
- @brief Subtraction. For `0 <= i < n`, evaluate `icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icsub_zr().
- @code{.c}
- icvec_sub_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @else
- @brief 減算。`0 <= i < n` の各添字で `icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icsub_zr() に従う。
- @code{.c}
- icvec_sub_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
- @endcode
- @see icsub_zr()
- @endif
- */
-void icvec_sub_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
-{
-  int i;
-  for(i=0; i<n; i++){ icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icadd_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 ///////////////////////////////////////////////////
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cc().
  @code{.c}
- icvec_mul_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cc() に従う。
  @code{.c}
- icvec_mul_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @endif
  */
-void icvec_mul_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cr().
  @code{.c}
- icvec_mul_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cr() に従う。
  @code{.c}
- icvec_mul_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @endif
  */
-void icvec_mul_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
+void libis_icvec_sub_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rc().
  @code{.c}
- icvec_mul_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rc() に従う。
  @code{.c}
- icvec_mul_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @endif
  */
-void icvec_mul_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cz().
  @code{.c}
- icvec_mul_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cz() に従う。
  @code{.c}
- icvec_mul_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @endif
  */
-void icvec_mul_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_sub_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zc().
  @code{.c}
- icvec_mul_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zc() に従う。
  @code{.c}
- icvec_mul_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @endif
  */
-void icvec_mul_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cd().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cd().
  @code{.c}
- icvec_mul_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cd() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cd() に従う。
  @code{.c}
- icvec_mul_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @endif
  */
-void icvec_mul_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
+void libis_icvec_sub_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_dc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_dc().
  @code{.c}
- icvec_mul_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_dc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_dc() に従う。
  @code{.c}
- icvec_mul_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @endif
  */
-void icvec_mul_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rz().
  @code{.c}
- icvec_mul_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rz() に従う。
  @code{.c}
- icvec_mul_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @endif
  */
-void icvec_mul_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_sub_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zr().
  @code{.c}
- icvec_mul_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zr() に従う。
  @code{.c}
- icvec_mul_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @endif
  */
-void icvec_mul_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_sub_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cc().
  @code{.c}
- icvec_mul_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cc() に従う。
  @code{.c}
- icvec_mul_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @endif
  */
-void icvec_mul_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_sub_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cr().
  @code{.c}
- icvec_mul_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cr() に従う。
  @code{.c}
- icvec_mul_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @endif
  */
-void icvec_mul_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
+void libis_icvec_sub_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rc().
  @code{.c}
- icvec_mul_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rc() に従う。
  @code{.c}
- icvec_mul_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @endif
  */
-void icvec_mul_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_sub_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cz().
  @code{.c}
- icvec_mul_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cz() に従う。
  @code{.c}
- icvec_mul_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @endif
  */
-void icvec_mul_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_sub_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zc().
  @code{.c}
- icvec_mul_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zc() に従う。
  @code{.c}
- icvec_mul_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @endif
  */
-void icvec_mul_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_sub_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cd().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cd().
  @code{.c}
- icvec_mul_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cd() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cd() に従う。
  @code{.c}
- icvec_mul_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @endif
  */
-void icvec_mul_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
+void libis_icvec_sub_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_dc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_dc().
  @code{.c}
- icvec_mul_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_dc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_dc() に従う。
  @code{.c}
- icvec_mul_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @endif
  */
-void icvec_mul_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_sub_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rz().
  @code{.c}
- icvec_mul_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rz() に従う。
  @code{.c}
- icvec_mul_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @endif
  */
-void icvec_mul_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_sub_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zr().
  @code{.c}
- icvec_mul_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zr() に従う。
  @code{.c}
- icvec_mul_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @endif
  */
-void icvec_mul_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
+void libis_icvec_sub_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icsub_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cc().
  @code{.c}
- icvec_mul_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cc() に従う。
  @code{.c}
- icvec_mul_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cc()
+ @see libis_icsub_cc()
  @endif
  */
-void icvec_mul_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cr().
  @code{.c}
- icvec_mul_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cr() に従う。
  @code{.c}
- icvec_mul_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cr()
+ @see libis_icsub_cr()
  @endif
  */
-void icvec_mul_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_sub_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rc().
  @code{.c}
- icvec_mul_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rc() に従う。
  @code{.c}
- icvec_mul_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rc()
+ @see libis_icsub_rc()
  @endif
  */
-void icvec_mul_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cz().
  @code{.c}
- icvec_mul_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cz() に従う。
  @code{.c}
- icvec_mul_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cz()
+ @see libis_icsub_cz()
  @endif
  */
-void icvec_mul_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_sub_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zc().
  @code{.c}
- icvec_mul_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zc() に従う。
  @code{.c}
- icvec_mul_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zc()
+ @see libis_icsub_zc()
  @endif
  */
-void icvec_mul_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_cd().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_cd().
  @code{.c}
- icvec_mul_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_cd() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_cd() に従う。
  @code{.c}
- icvec_mul_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_cd()
+ @see libis_icsub_cd()
  @endif
  */
-void icvec_mul_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
+void libis_icvec_sub_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_dc().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_dc().
  @code{.c}
- icvec_mul_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_dc() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_dc() に従う。
  @code{.c}
- icvec_mul_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_dc()
+ @see libis_icsub_dc()
  @endif
  */
-void icvec_mul_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
+void libis_icvec_sub_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_rz().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_rz().
  @code{.c}
- icvec_mul_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_rz() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_rz() に従う。
  @code{.c}
- icvec_mul_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_rz()
+ @see libis_icsub_rz()
  @endif
  */
-void icvec_mul_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_sub_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Multiplication. For `0 <= i < n`, evaluate `icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmul_zr().
+ @brief Subtraction. For `0 <= i < n`, evaluate `libis_icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icsub_zr().
  @code{.c}
- icvec_mul_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @else
- @brief 乗算。`0 <= i < n` の各添字で `icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmul_zr() に従う。
+ @brief 減算。`0 <= i < n` の各添字で `libis_icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icsub_zr() に従う。
  @code{.c}
- icvec_mul_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_sub_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmul_zr()
+ @see libis_icsub_zr()
  @endif
  */
-void icvec_mul_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
+void libis_icvec_sub_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icsub_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+///////////////////////////////////////////////////
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cc().
+ @code{.c}
+ libis_icvec_mul_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cc() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @endif
+ */
+void libis_icvec_mul_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cr().
+ @code{.c}
+ libis_icvec_mul_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cr() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @endif
+ */
+void libis_icvec_mul_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rc().
+ @code{.c}
+ libis_icvec_mul_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rc() に従う。
+ @code{.c}
+ libis_icvec_mul_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @endif
+ */
+void libis_icvec_mul_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cz().
+ @code{.c}
+ libis_icvec_mul_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cz() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @endif
+ */
+void libis_icvec_mul_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zc().
+ @code{.c}
+ libis_icvec_mul_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zc() に従う。
+ @code{.c}
+ libis_icvec_mul_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @endif
+ */
+void libis_icvec_mul_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cd().
+ @code{.c}
+ libis_icvec_mul_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cd() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @endif
+ */
+void libis_icvec_mul_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_dc().
+ @code{.c}
+ libis_icvec_mul_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_dc() に従う。
+ @code{.c}
+ libis_icvec_mul_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @endif
+ */
+void libis_icvec_mul_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rz().
+ @code{.c}
+ libis_icvec_mul_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rz() に従う。
+ @code{.c}
+ libis_icvec_mul_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @endif
+ */
+void libis_icvec_mul_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zr().
+ @code{.c}
+ libis_icvec_mul_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zr() に従う。
+ @code{.c}
+ libis_icvec_mul_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @endif
+ */
+void libis_icvec_mul_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cc().
+ @code{.c}
+ libis_icvec_mul_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cc() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @endif
+ */
+void libis_icvec_mul_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cr().
+ @code{.c}
+ libis_icvec_mul_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cr() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @endif
+ */
+void libis_icvec_mul_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rc().
+ @code{.c}
+ libis_icvec_mul_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rc() に従う。
+ @code{.c}
+ libis_icvec_mul_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @endif
+ */
+void libis_icvec_mul_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cz().
+ @code{.c}
+ libis_icvec_mul_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cz() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @endif
+ */
+void libis_icvec_mul_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zc().
+ @code{.c}
+ libis_icvec_mul_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zc() に従う。
+ @code{.c}
+ libis_icvec_mul_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @endif
+ */
+void libis_icvec_mul_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cd().
+ @code{.c}
+ libis_icvec_mul_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cd() に従う。
+ @code{.c}
+ libis_icvec_mul_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @endif
+ */
+void libis_icvec_mul_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_dc().
+ @code{.c}
+ libis_icvec_mul_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_dc() に従う。
+ @code{.c}
+ libis_icvec_mul_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @endif
+ */
+void libis_icvec_mul_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rz().
+ @code{.c}
+ libis_icvec_mul_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rz() に従う。
+ @code{.c}
+ libis_icvec_mul_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @endif
+ */
+void libis_icvec_mul_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zr().
+ @code{.c}
+ libis_icvec_mul_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zr() に従う。
+ @code{.c}
+ libis_icvec_mul_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @endif
+ */
+void libis_icvec_mul_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cc().
+ @code{.c}
+ libis_icvec_mul_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cc() に従う。
+ @code{.c}
+ libis_icvec_mul_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cc()
+ @endif
+ */
+void libis_icvec_mul_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cr().
+ @code{.c}
+ libis_icvec_mul_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cr() に従う。
+ @code{.c}
+ libis_icvec_mul_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cr()
+ @endif
+ */
+void libis_icvec_mul_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rc().
+ @code{.c}
+ libis_icvec_mul_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rc() に従う。
+ @code{.c}
+ libis_icvec_mul_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rc()
+ @endif
+ */
+void libis_icvec_mul_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cz().
+ @code{.c}
+ libis_icvec_mul_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cz() に従う。
+ @code{.c}
+ libis_icvec_mul_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cz()
+ @endif
+ */
+void libis_icvec_mul_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zc().
+ @code{.c}
+ libis_icvec_mul_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zc() に従う。
+ @code{.c}
+ libis_icvec_mul_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zc()
+ @endif
+ */
+void libis_icvec_mul_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_cd().
+ @code{.c}
+ libis_icvec_mul_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_cd() に従う。
+ @code{.c}
+ libis_icvec_mul_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_cd()
+ @endif
+ */
+void libis_icvec_mul_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_dc().
+ @code{.c}
+ libis_icvec_mul_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_dc() に従う。
+ @code{.c}
+ libis_icvec_mul_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_dc()
+ @endif
+ */
+void libis_icvec_mul_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_rz().
+ @code{.c}
+ libis_icvec_mul_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_rz() に従う。
+ @code{.c}
+ libis_icvec_mul_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_rz()
+ @endif
+ */
+void libis_icvec_mul_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+}
+
+/**
+ @if en
+ @brief Multiplication. For `0 <= i < n`, evaluate `libis_icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmul_zr().
+ @code{.c}
+ libis_icvec_mul_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @else
+ @brief 乗算。`0 <= i < n` の各添字で `libis_icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmul_zr() に従う。
+ @code{.c}
+ libis_icvec_mul_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ @endcode
+ @see libis_icmul_zr()
+ @endif
+ */
+void libis_icvec_mul_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
+{
+  int i;
+  for(i=0; i<n; i++){ libis_icmul_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 ///////////////////////////////////////////////////
@@ -4744,1133 +4721,1133 @@ void icvec_mul_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcom
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cc().
  @code{.c}
- icvec_div_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cc() に従う。
  @code{.c}
- icvec_div_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @endif
  */
-void icvec_div_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_icvec_icvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cr().
  @code{.c}
- icvec_div_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cr() に従う。
  @code{.c}
- icvec_div_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @endif
  */
-void icvec_div_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
+void libis_icvec_div_icvec_irvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rc().
  @code{.c}
- icvec_div_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rc() に従う。
  @code{.c}
- icvec_div_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @endif
  */
-void icvec_div_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_irvec_icvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cz().
  @code{.c}
- icvec_div_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cz() に従う。
  @code{.c}
- icvec_div_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @endif
  */
-void icvec_div_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_div_icvec_izvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zc().
  @code{.c}
- icvec_div_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zc() に従う。
  @code{.c}
- icvec_div_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @endif
  */
-void icvec_div_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_izvec_icvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cd().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cd().
  @code{.c}
- icvec_div_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cd() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cd() に従う。
  @code{.c}
- icvec_div_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @endif
  */
-void icvec_div_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
+void libis_icvec_div_icvec_idvec(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_dc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_dc().
  @code{.c}
- icvec_div_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_dc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_dc() に従う。
  @code{.c}
- icvec_div_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @endif
  */
-void icvec_div_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_idvec_icvec(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rz().
  @code{.c}
- icvec_div_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rz() に従う。
  @code{.c}
- icvec_div_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @endif
  */
-void icvec_div_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_div_irvec_izvec(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zr().
  @code{.c}
- icvec_div_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zr() に従う。
  @code{.c}
- icvec_div_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @endif
  */
-void icvec_div_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_div_izvec_irvec(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cc().
  @code{.c}
- icvec_div_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cc() に従う。
  @code{.c}
- icvec_div_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @endif
  */
-void icvec_div_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_div_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_cc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cr().
  @code{.c}
- icvec_div_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cr() に従う。
  @code{.c}
- icvec_div_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @endif
  */
-void icvec_div_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
+void libis_icvec_div_icvec_irscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_cr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rc().
  @code{.c}
- icvec_div_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rc() に従う。
  @code{.c}
- icvec_div_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @endif
  */
-void icvec_div_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
+void libis_icvec_div_irvec_icscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_rc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cz().
  @code{.c}
- icvec_div_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cz() に従う。
  @code{.c}
- icvec_div_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @endif
  */
-void icvec_div_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_div_icvec_izscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_cz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zc().
  @code{.c}
- icvec_div_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zc() に従う。
  @code{.c}
- icvec_div_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @endif
  */
-void icvec_div_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_div_izvec_icscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_zc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cd().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cd().
  @code{.c}
- icvec_div_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cd() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cd() に従う。
  @code{.c}
- icvec_div_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icvec_idscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @endif
  */
-void icvec_div_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
+void libis_icvec_div_icvec_idscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, double y0, double y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_cd(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_dc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_dc().
  @code{.c}
- icvec_div_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_dc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_dc() に従う。
  @code{.c}
- icvec_div_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @endif
  */
-void icvec_div_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
+void libis_icvec_div_idvec_icscalar(int n, cmulti **z0, cmulti **z1, double *x0, double *x1, cmulti *y0, cmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_dc(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rz().
  @code{.c}
- icvec_div_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rz() に従う。
  @code{.c}
- icvec_div_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irvec_izscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @endif
  */
-void icvec_div_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
+void libis_icvec_div_irvec_izscalar(int n, cmulti **z0, cmulti **z1, rmulti **x0, rmulti **x1, dcomplex y0, dcomplex y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_rz(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zr().
  @code{.c}
- icvec_div_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zr() に従う。
  @code{.c}
- icvec_div_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izvec_irscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @endif
  */
-void icvec_div_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
+void libis_icvec_div_izvec_irscalar(int n, cmulti **z0, cmulti **z1, dcomplex *x0, dcomplex *x1, rmulti *y0, rmulti *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
+  for(i=0; i<n; i++){ libis_icdiv_zr(z0[i],z1[i],x0[i],x1[i],y0,y1); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cc().
  @code{.c}
- icvec_div_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cc() に従う。
  @code{.c}
- icvec_div_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cc()
+ @see libis_icdiv_cc()
  @endif
  */
-void icvec_div_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_icscalar_icvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cr().
  @code{.c}
- icvec_div_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cr() に従う。
  @code{.c}
- icvec_div_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cr()
+ @see libis_icdiv_cr()
  @endif
  */
-void icvec_div_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
+void libis_icvec_div_icscalar_irvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rc().
  @code{.c}
- icvec_div_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rc() に従う。
  @code{.c}
- icvec_div_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rc()
+ @see libis_icdiv_rc()
  @endif
  */
-void icvec_div_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_irscalar_icvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_rc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cz().
  @code{.c}
- icvec_div_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cz() に従う。
  @code{.c}
- icvec_div_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cz()
+ @see libis_icdiv_cz()
  @endif
  */
-void icvec_div_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_div_icscalar_izvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zc().
  @code{.c}
- icvec_div_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zc() に従う。
  @code{.c}
- icvec_div_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zc()
+ @see libis_icdiv_zc()
  @endif
  */
-void icvec_div_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_izscalar_icvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_zc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_cd().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_cd().
  @code{.c}
- icvec_div_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_cd() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_cd() に従う。
  @code{.c}
- icvec_div_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_icscalar_idvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_cd()
+ @see libis_icdiv_cd()
  @endif
  */
-void icvec_div_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
+void libis_icvec_div_icscalar_idvec(int n, cmulti **z0, cmulti **z1, cmulti *x0, cmulti *x1, double *y0, double *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_cd(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_dc().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_dc().
  @code{.c}
- icvec_div_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_dc() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_dc() に従う。
  @code{.c}
- icvec_div_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_idscalar_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_dc()
+ @see libis_icdiv_dc()
  @endif
  */
-void icvec_div_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
+void libis_icvec_div_idscalar_icvec(int n, cmulti **z0, cmulti **z1, double x0, double x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_dc(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_rz().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_rz().
  @code{.c}
- icvec_div_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_rz() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_rz() に従う。
  @code{.c}
- icvec_div_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_irscalar_izvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_rz()
+ @see libis_icdiv_rz()
  @endif
  */
-void icvec_div_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
+void libis_icvec_div_irscalar_izvec(int n, cmulti **z0, cmulti **z1, rmulti *x0, rmulti *x1, dcomplex *y0, dcomplex *y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_rz(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Division. For `0 <= i < n`, evaluate `icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Shared across iterations.
- @param[in] x1 Shared across iterations.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icdiv_zr().
+ @brief Division. For `0 <= i < n`, evaluate `libis_icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoint of the interval shared across all entries.
+ @param[in] x1 Upper endpoint of the interval shared across all entries.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icdiv_zr().
  @code{.c}
- icvec_div_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @else
- @brief 除算。`0 <= i < n` の各添字で `icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 全反復で共通の入力。
- @param[in] x1 全反復で共通の入力。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icdiv_zr() に従う。
+ @brief 除算。`0 <= i < n` の各添字で `libis_icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 全要素で共通の入力区間の下端。
+ @param[in] x1 全要素で共通の入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icdiv_zr() に従う。
  @code{.c}
- icvec_div_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_div_izscalar_irvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icdiv_zr()
+ @see libis_icdiv_zr()
  @endif
  */
-void icvec_div_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
+void libis_icvec_div_izscalar_irvec(int n, cmulti **z0, cmulti **z1, dcomplex x0, dcomplex x1, rmulti **y0, rmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_icdiv_zr(z0[i],z1[i],x0,x1,y0[i],y1[i]); }
 }
 
 ///////////////////////////////////////////////////
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmax2_cc().
+ @brief For `0 <= i < n`, evaluate `libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmax2_cc().
  @code{.c}
- icvec_max2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_max2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmax2_cc()
+ @see libis_icmax2_cc()
  @else
- @brief `0 <= i < n` の各添字で `icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmax2_cc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmax2_cc() に従う。
  @code{.c}
- icvec_max2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_max2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmax2_cc()
+ @see libis_icmax2_cc()
  @endif
  */
-void icvec_max2_icvec_icvec   (int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1){ int i; for(i=0; i<n; i++){ icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }}
+void libis_icvec_max2_icvec_icvec   (int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1){ int i; for(i=0; i<n; i++){ libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmax2_cc().
+ @brief For `0 <= i < n`, evaluate `libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmax2_cc().
  @code{.c}
- icvec_max2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_max2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmax2_cc()
+ @see libis_icmax2_cc()
  @else
- @brief `0 <= i < n` の各添字で `icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmax2_cc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmax2_cc() に従う。
  @code{.c}
- icvec_max2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_max2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmax2_cc()
+ @see libis_icmax2_cc()
  @endif
  */
-void icvec_max2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,   y1); }}
+void libis_icvec_max2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ libis_icmax2_cc(z0[i],z1[i],x0[i],x1[i],y0,   y1); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmin2_cc().
+ @brief For `0 <= i < n`, evaluate `libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmin2_cc().
  @code{.c}
- icvec_min2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_min2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmin2_cc()
+ @see libis_icmin2_cc()
  @else
- @brief `0 <= i < n` の各添字で `icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmin2_cc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmin2_cc() に従う。
  @code{.c}
- icvec_min2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_min2_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmin2_cc()
+ @see libis_icmin2_cc()
  @endif
  */
-void icvec_min2_icvec_icvec   (int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1){ int i; for(i=0; i<n; i++){ icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }}
+void libis_icvec_min2_icvec_icvec   (int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1){ int i; for(i=0; i<n; i++){ libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow icmin2_cc().
+ @brief For `0 <= i < n`, evaluate `libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoint of the interval shared across all entries.
+ @param[in] y1 Upper endpoint of the interval shared across all entries.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_icmin2_cc().
  @code{.c}
- icvec_min2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_min2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmin2_cc()
+ @see libis_icmin2_cc()
  @else
- @brief `0 <= i < n` の各添字で `icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは icmin2_cc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,y1)` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 全要素で共通の入力区間の下端。
+ @param[in] y1 全要素で共通の入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_icmin2_cc() に従う。
  @code{.c}
- icvec_min2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
+ libis_icvec_min2_icvec_icscalar(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see icmin2_cc()
+ @see libis_icmin2_cc()
  @endif
  */
-void icvec_min2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,   y1); }}
+void libis_icvec_min2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmulti **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ libis_icmin2_cc(z0[i],z1[i],x0[i],x1[i],y0,   y1); }}
 
 ///////////////////////////////////////////////////
 
@@ -5884,9 +5861,9 @@ void icvec_min2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmu
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- irsum_pow2_abs_icvec(y0, y1, n, x0, x1);
+ libis_irsum_pow2_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see irset_d(), iradd_abs2_c()
+ @see libis_irset_d(), libis_iradd_abs2_c()
  @else
  @brief 絶対値の二乗和。
  @param[out] y0 結果の下端。
@@ -5896,91 +5873,91 @@ void icvec_min2_icvec_icscalar(int n, cmulti **z0, cmulti **z1, cmulti **x0, cmu
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- irsum_pow2_abs_icvec(y0, y1, n, x0, x1);
+ libis_irsum_pow2_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see irset_d(), iradd_abs2_c()
+ @see libis_irset_d(), libis_iradd_abs2_c()
  @endif
  */
-void irsum_pow2_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_irsum_pow2_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
   int i;
-  irset_d(y0,y1,0,0);
-  for(i=0; i<n; i++){ iradd_abs2_c(y0,y1,x0[i],x1[i]); }
+  libis_irset_d(y0,y1,0,0);
+  for(i=0; i<n; i++){ libis_iradd_abs2_c(y0,y1,x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief Absolute value. For `0 <= i < n`, evaluate `irabs_c(y0[i],y1[i],x0[i],x1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] y0 Writable result storage.
- @param[out] y1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irabs_c().
+ @brief Absolute value. For `0 <= i < n`, evaluate `libis_irabs_c(y0[i],y1[i],x0[i],x1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] y0 Lower endpoints of the output intervals.
+ @param[out] y1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irabs_c().
  @code{.c}
- irvec_abs_icvec(n, y0, y1, x0, x1);
+ libis_irvec_abs_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irabs_c()
+ @see libis_irabs_c()
  @else
- @brief 絶対値。`0 <= i < n` の各添字で `irabs_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] y0 書き込み可能な結果格納先。
- @param[out] y1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irabs_c() に従う。
+ @brief 絶対値。`0 <= i < n` の各添字で `libis_irabs_c(y0[i],y1[i],x0[i],x1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] y0 出力区間の下端。
+ @param[out] y1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irabs_c() に従う。
  @code{.c}
- irvec_abs_icvec(n, y0, y1, x0, x1);
+ libis_irvec_abs_icvec(n, y0, y1, x0, x1);
  @endcode
- @see irabs_c()
+ @see libis_irabs_c()
  @endif
  */
-void irvec_abs_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
+void libis_irvec_abs_icvec(int n, rmulti **y0, rmulti **y1, cmulti **x0, cmulti **x1)
 {
   int i;
-  for(i=0; i<n; i++){ irabs_c(y0[i],y1[i],x0[i],x1[i]); }
+  for(i=0; i<n; i++){ libis_irabs_c(y0[i],y1[i],x0[i],x1[i]); }
 }
 
 /**
  @if en
- @brief For `0 <= i < n`, evaluate `irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
- @param[in] n Iteration count for i (nonnegative).
- @param[out] z0 Writable result storage.
- @param[out] z1 Writable result storage.
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow irabs_sub_cc().
+ @brief For `0 <= i < n`, evaluate `libis_irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])`.
+ @param[in] n Number of entries (nonnegative).
+ @param[out] z0 Lower endpoints of the output intervals.
+ @param[out] z1 Upper endpoints of the output intervals.
+ @param[in] x0 Lower endpoints of the input intervals.
+ @param[in] x1 Upper endpoints of the input intervals.
+ @param[in] y0 Lower endpoints of the input intervals.
+ @param[in] y1 Upper endpoints of the input intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. Precision, rounding and exceptional values follow libis_irabs_sub_cc().
  @code{.c}
- irvec_abs_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_irvec_abs_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see irabs_sub_cc()
+ @see libis_irabs_sub_cc()
  @else
- @brief `0 <= i < n` の各添字で `irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
- @param[in] n i の反復数（非負）。
- @param[out] z0 書き込み可能な結果格納先。
- @param[out] z1 書き込み可能な結果格納先。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは irabs_sub_cc() に従う。
+ @brief `0 <= i < n` の各添字で `libis_irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @param[in] n 要素数（非負）。
+ @param[out] z0 出力区間の下端。
+ @param[out] z1 出力区間の上端。
+ @param[in] x0 入力区間の下端。
+ @param[in] x1 入力区間の上端。
+ @param[in] y0 入力区間の下端。
+ @param[in] y1 入力区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 精度・丸め・特殊値の扱いは libis_irabs_sub_cc() に従う。
  @code{.c}
- irvec_abs_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
+ libis_irvec_abs_sub_icvec_icvec(n, z0, z1, x0, x1, y0, y1);
  @endcode
- @see irabs_sub_cc()
+ @see libis_irabs_sub_cc()
  @endif
  */
-void irvec_abs_sub_icvec_icvec(int n, rmulti **z0, rmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+void libis_irvec_abs_sub_icvec_icvec(int n, rmulti **z0, rmulti **z1, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
+  for(i=0; i<n; i++){ libis_irabs_sub_cc(z0[i],z1[i],x0[i],x1[i],y0[i],y1[i]); }
 }
 
 /**
  @if en
- @brief Maximum entry.
+ @brief Select the first interval with the largest computed midpoint before rounding its endpoints for output.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -5988,11 +5965,11 @@ void irvec_abs_sub_icvec_icvec(int n, rmulti **z0, rmulti **z1, cmulti **x0, cmu
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmax_icvec(y0, y1, n, x0, x1);
+ libis_icmax_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_icc()
+ @see libis_icset_c(), libis_gt_icc()
  @else
- @brief 最大要素。
+ @brief 計算した中点が最大の最初の区間を選び、その後で出力精度に丸める。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6000,25 +5977,23 @@ void irvec_abs_sub_icvec_icvec(int n, rmulti **z0, rmulti **z1, cmulti **x0, cmu
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmax_icvec(y0, y1, n, x0, x1);
+ libis_icmax_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_icc()
+ @see libis_icset_c(), libis_gt_icc()
  @endif
  */
-void icmax_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmax_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y=x[0]
-  for(i=1; i<n; i++){
-    if(gt_icc(x0[i],x1[i],y0,y1)){ // x[i]>y
-      icset_c(y0,y1,x0[i],x1[i]);  // y=x[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_gt_icc(x0[i],x1[i],x0[best],x1[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 /**
  @if en
- @brief Upper maximum bound.
+ @brief For n > 0 select the first interval with the largest upper endpoint before output rounding.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -6026,11 +6001,11 @@ void icmax_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmax_up_icvec(y0, y1, n, x0, x1);
+ libis_icmax_up_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_cc()
+ @see libis_icset_c(), libis_gt_cc()
  @else
- @brief 最大値の上端。
+ @brief n > 0 とし、出力丸めの前に上端が最大の最初の区間を選ぶ。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6038,25 +6013,23 @@ void icmax_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmax_up_icvec(y0, y1, n, x0, x1);
+ libis_icmax_up_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_cc()
+ @see libis_icset_c(), libis_gt_cc()
  @endif
  */
-void icmax_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmax_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y0=x0[0], y1=x1[0]
-  for(i=1; i<n; i++){
-    if(gt_cc(x1[i],y1)){            // x1[i]>y1
-      icset_c(y0,y1,x0[i],x1[i]);  // y0=x0[i], y1=x1[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_gt_cc(x1[i],x1[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 /**
  @if en
- @brief Lower maximum bound.
+ @brief For n > 0 select the first interval with the largest lower endpoint before output rounding.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -6064,11 +6037,11 @@ void icmax_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmax_down_icvec(y0, y1, n, x0, x1);
+ libis_icmax_down_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_cc()
+ @see libis_icset_c(), libis_gt_cc()
  @else
- @brief 最大値の下端。
+ @brief n > 0 とし、出力丸めの前に下端が最大の最初の区間を選ぶ。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6076,25 +6049,23 @@ void icmax_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmax_down_icvec(y0, y1, n, x0, x1);
+ libis_icmax_down_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), gt_cc()
+ @see libis_icset_c(), libis_gt_cc()
  @endif
  */
-void icmax_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmax_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y0=x0[0], y1=x1[0]
-  for(i=1; i<n; i++){
-    if(gt_cc(x0[i],y0)){            // x0[i]>y0
-      icset_c(y0,y1,x0[i],x1[i]);  // y0=x0[i], y1=x1[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_gt_cc(x0[i],x0[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 /**
  @if en
- @brief Minimum entry.
+ @brief Select the first interval with the smallest computed midpoint before rounding its endpoints for output.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -6102,11 +6073,11 @@ void icmax_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmin_icvec(y0, y1, n, x0, x1);
+ libis_icmin_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_icc()
+ @see libis_icset_c(), libis_lt_icc()
  @else
- @brief 最小要素。
+ @brief 計算した中点が最小の最初の区間を選び、その後で出力精度に丸める。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6114,27 +6085,25 @@ void icmax_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmin_icvec(y0, y1, n, x0, x1);
+ libis_icmin_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_icc()
+ @see libis_icset_c(), libis_lt_icc()
  @endif
  */
-void icmin_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmin_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y=x[0]
-  for(i=1; i<n; i++){
-    if(lt_icc(x0[i],x1[i],y0,y1)){ // x[i]<y
-      icset_c(y0,y1,x0[i],x1[i]);  // y=x[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_lt_icc(x0[i],x1[i],x0[best],x1[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 //ここまで
 
 /**
  @if en
- @brief Upper minimum bound.
+ @brief For n > 0 select the first interval with the smallest upper endpoint before output rounding.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -6142,11 +6111,11 @@ void icmin_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmin_up_icvec(y0, y1, n, x0, x1);
+ libis_icmin_up_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_cc()
+ @see libis_icset_c(), libis_lt_cc()
  @else
- @brief 最小値の上端。
+ @brief n > 0 とし、出力丸めの前に上端が最小の最初の区間を選ぶ。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6154,25 +6123,23 @@ void icmin_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmin_up_icvec(y0, y1, n, x0, x1);
+ libis_icmin_up_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_cc()
+ @see libis_icset_c(), libis_lt_cc()
  @endif
  */
-void icmin_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmin_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y0=x0[0], y1=x1[0]
-  for(i=1; i<n; i++){
-    if(lt_cc(x1[i],y1)){            // x1[i]<y1
-      icset_c(y0,y1,x0[i],x1[i]);  // y0=x0[i], y1=x1[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_lt_cc(x1[i],x1[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 /**
  @if en
- @brief Lower minimum bound.
+ @brief For n > 0 select the first interval with the smallest lower endpoint before output rounding.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] n Positive element count.
@@ -6180,11 +6147,11 @@ void icmin_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icmin_down_icvec(y0, y1, n, x0, x1);
+ libis_icmin_down_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_cc()
+ @see libis_icset_c(), libis_lt_cc()
  @else
- @brief 最小値の下端。
+ @brief n > 0 とし、出力丸めの前に下端が最小の最初の区間を選ぶ。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] n 正の要素数。
@@ -6192,97 +6159,95 @@ void icmin_up_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icmin_down_icvec(y0, y1, n, x0, x1);
+ libis_icmin_down_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_c(), lt_cc()
+ @see libis_icset_c(), libis_lt_cc()
  @endif
  */
-void icmin_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icmin_down_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
-  int i;
-  icset_c(y0,y1,x0[0],x1[0]);      // y0=x0[0], y1=x1[0]
-  for(i=1; i<n; i++){
-    if(lt_cc(x0[i],y0)){            // x0[i]<y0
-      icset_c(y0,y1,x0[i],x1[i]);  // y0=x0[i], y1=x1[i]
-    }
+  int best=0;
+  for(int i=1;i<n;i++){
+    if(libis_lt_cc(x0[i],x0[best])) best=i;
   }
+  libis_icset_c(y0,y1,x0[best],x1[best]);
 }
 
 /**
  @if en
- @brief Upper bound on maximum magnitude.
+ @brief Return both endpoints of the first magnitude interval with the largest upper endpoint.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
- @param[in] n Dimension n.
+ @param[in] n Positive element count.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- irmax_up_abs_icvec(y0, y1, n, x0, x1);
+ libis_irmax_up_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see rget_prec(), rvec_allocate_prec(), irvec_abs_icvec(), irmax_up_irvec()
+ @see libis_rget_prec(), libis_rvec_allocate_prec(), libis_irvec_abs_icvec(), libis_irmax_up_irvec()
  @else
- @brief 絶対値の最大値の上限。
+ @brief 絶対値を表す区間のうち、上端が最大の最初の区間の両端を格納する。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
- @param[in] n 寸法 n。
+ @param[in] n 正の要素数。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- irmax_up_abs_icvec(y0, y1, n, x0, x1);
+ libis_irmax_up_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see rget_prec(), rvec_allocate_prec(), irvec_abs_icvec(), irmax_up_irvec()
+ @see libis_rget_prec(), libis_rvec_allocate_prec(), libis_irvec_abs_icvec(), libis_irmax_up_irvec()
  @endif
  */
-void irmax_up_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_irmax_up_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
   int prec;
   rmulti **ax0=NULL,**ax1=NULL;
-  prec=MAX2(rget_prec(y0),rget_prec(y1));
-  ax0=rvec_allocate_prec(n,prec);
-  ax1=rvec_allocate_prec(n,prec);
-  irvec_abs_icvec(n,ax0,ax1,x0,x1);
-  irmax_up_irvec(y0,y1,n,ax0,ax1);
+  prec=MAX2(libis_rget_prec(y0),libis_rget_prec(y1));
+  ax0=libis_rvec_allocate_prec(n,prec);
+  ax1=libis_rvec_allocate_prec(n,prec);
+  libis_irvec_abs_icvec(n,ax0,ax1,x0,x1);
+  libis_irmax_up_irvec(y0,y1,n,ax0,ax1);
   RVF(ax0,n); RVF(ax1,n);
 }
 
 /**
  @if en
- @brief Lower bound on minimum magnitude.
+ @brief Return both endpoints of the first magnitude interval with the smallest lower endpoint.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
- @param[in] n Dimension n.
+ @param[in] n Positive element count.
  @param[in] x0 Lower bounds.
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- irmin_down_abs_icvec(y0, y1, n, x0, x1);
+ libis_irmin_down_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see rget_prec(), rvec_allocate_prec(), irvec_abs_icvec(), irmin_down_irvec()
+ @see libis_rget_prec(), libis_rvec_allocate_prec(), libis_irvec_abs_icvec(), libis_irmin_down_irvec()
  @else
- @brief 絶対値の最小値の下限。
+ @brief 絶対値を表す区間のうち、下端が最小の最初の区間の両端を格納する。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
- @param[in] n 寸法 n。
+ @param[in] n 正の要素数。
  @param[in] x0 下端。
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- irmin_down_abs_icvec(y0, y1, n, x0, x1);
+ libis_irmin_down_abs_icvec(y0, y1, n, x0, x1);
  @endcode
- @see rget_prec(), rvec_allocate_prec(), irvec_abs_icvec(), irmin_down_irvec()
+ @see libis_rget_prec(), libis_rvec_allocate_prec(), libis_irvec_abs_icvec(), libis_irmin_down_irvec()
  @endif
  */
-void irmin_down_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_irmin_down_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
   int prec;
   rmulti **ax0=NULL,**ax1=NULL;
-  prec=MAX2(rget_prec(y0),rget_prec(y1));
-  ax0=rvec_allocate_prec(n,prec);
-  ax1=rvec_allocate_prec(n,prec);
-  irvec_abs_icvec(n,ax0,ax1,x0,x1);
-  irmin_down_irvec(y0,y1,n,ax0,ax1);
+  prec=MAX2(libis_rget_prec(y0),libis_rget_prec(y1));
+  ax0=libis_rvec_allocate_prec(n,prec);
+  ax1=libis_rvec_allocate_prec(n,prec);
+  libis_irvec_abs_icvec(n,ax0,ax1,x0,x1);
+  libis_irmin_down_irvec(y0,y1,n,ax0,ax1);
   RVF(ax0,n); RVF(ax1,n);
 }
 
@@ -6296,9 +6261,9 @@ void irmin_down_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icsum_icvec(y0, y1, n, x0, x1);
+ libis_icsum_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_d(), icadd_cc()
+ @see libis_icset_d(), libis_icadd_cc()
  @else
  @brief 要素の総和。
  @param[out] y0 結果の下端。
@@ -6308,23 +6273,23 @@ void irmin_down_abs_icvec(rmulti *y0, rmulti *y1, int n, cmulti **x0, cmulti **x
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icsum_icvec(y0, y1, n, x0, x1);
+ libis_icsum_icvec(y0, y1, n, x0, x1);
  @endcode
- @see icset_d(), icadd_cc()
+ @see libis_icset_d(), libis_icadd_cc()
  @endif
  */
-void icsum_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
+void libis_icsum_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
 {
   int i;
-  icset_d(y0,y1,0,0);
-  for(i=0; i<n; i++){ icadd_cc(y0,y1,y0,y1,x0[i],x1[i]); }
+  libis_icset_d(y0,y1,0,0);
+  for(i=0; i<n; i++){ libis_icadd_cc(y0,y1,y0,y1,x0[i],x1[i]); }
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y = A x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are n, m respectively.
+ @param[in] n Column count of A.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] A0 Lower bounds.
@@ -6335,13 +6300,13 @@ void icsum_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y = A x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ n, m。
+ @param[in] n A の列数。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] A0 下端。
@@ -6352,32 +6317,32 @@ void icsum_icvec(cmulti *y0, cmulti *y1, int n, cmulti **x0, cmulti **x1)
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(m,y0),cvec_get_prec_max(m,y1));
+  prec=MAX2(libis_cvec_get_prec_max(m,y0),libis_cvec_get_prec_max(m,y1));
   CVA(z0,m,prec); CVA(z1,m,prec);
   for(i=0; i<m; i++){
-    icset_d(z0[i],z1[i],0,0);
+    libis_icset_d(z0[i],z1[i],0,0);
     for(j=0; j<n; j++){
-      icadd_mul_rr(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
+      libis_icadd_mul_cc(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
     }
   }
-  icvec_copy_icvec(m,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(m,y0,y1,z0,z1);
   CVF(z0,m); CVF(z1,m);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y += A x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are n, m respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6388,13 +6353,13 @@ void icvec_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, 
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_add_lintr(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y += A x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ n, m。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6405,32 +6370,32 @@ void icvec_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, 
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_add_lintr(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_add_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_add_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(m,y0),cvec_get_prec_max(m,y1));
+  prec=MAX2(libis_cvec_get_prec_max(m,y0),libis_cvec_get_prec_max(m,y1));
   CVA(z0,m,prec); CVA(z1,m,prec);
   for(i=0; i<m; i++){
-    icset_c(z0[i],z1[i],y0[i],y1[i]);
+    libis_icset_c(z0[i],z1[i],y0[i],y1[i]);
     for(j=0; j<n; j++){
-      icadd_mul_rr(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
+      libis_icadd_mul_cc(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
     }
   }
-  icvec_copy_icvec(m,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(m,y0,y1,z0,z1);
   CVF(z0,m); CVF(z1,m);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y -= A x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are n, m respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6441,13 +6406,13 @@ void icvec_add_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LD
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_sub_lintr(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_mul_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y -= A x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ n, m。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6458,32 +6423,32 @@ void icvec_add_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LD
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_sub_lintr(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_mul_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_sub_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_sub_mul_icmat_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(m,y0),cvec_get_prec_max(m,y1));
+  prec=MAX2(libis_cvec_get_prec_max(m,y0),libis_cvec_get_prec_max(m,y1));
   CVA(z0,m,prec); CVA(z1,m,prec);
   for(i=0; i<m; i++){
-    icset_c(z0[i],z1[i],y0[i],y1[i]);
+    libis_icset_c(z0[i],z1[i],y0[i],y1[i]);
     for(j=0; j<n; j++){
-      icsub_mul_cc(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
+      libis_icsub_mul_cc(z0[i],z1[i],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[j],x1[j]);
     }
   }
-  icvec_copy_icvec(m,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(m,y0,y1,z0,z1);
   CVF(z0,m); CVF(z1,m);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y = A^T x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] A0 Lower bounds.
@@ -6494,13 +6459,13 @@ void icvec_sub_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LD
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y = A^T x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] A0 下端。
@@ -6511,32 +6476,32 @@ void icvec_sub_lintr(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LD
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_mul_icmat_t_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_d(z0[j],z1[j],0,0);
+    libis_icset_d(z0[j],z1[j],0,0);
     for(i=0; i<m; i++){
-      icadd_mul_rr(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icadd_mul_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y += A^T x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6547,13 +6512,13 @@ void icvec_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_add_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y += A^T x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6564,32 +6529,32 @@ void icvec_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_add_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_mul_rr(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_add_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_add_mul_icmat_t_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_c(z0[j],z1[j],y0[j],y1[j]);
+    libis_icset_c(z0[j],z1[j],y0[j],y1[j]);
     for(i=0; i<m; i++){
-      icadd_mul_rr(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icadd_mul_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y -= A^T x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6600,13 +6565,13 @@ void icvec_add_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int 
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_sub_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_mul_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_mul_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y -= A^T x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6617,32 +6582,32 @@ void icvec_add_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int 
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_sub_lintr_t(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_t_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_mul_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_mul_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_sub_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_sub_mul_icmat_t_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_c(z0[j],z1[j],y0[j],y1[j]);
+    libis_icset_c(z0[j],z1[j],y0[j],y1[j]);
     for(i=0; i<m; i++){
-      icsub_mul_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icsub_mul_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y = A^H x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[out] y0 Lower result bounds.
  @param[out] y1 Upper result bounds.
  @param[in] A0 Lower bounds.
@@ -6653,13 +6618,13 @@ void icvec_sub_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int 
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_dot_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y = A^H x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[out] y0 結果の下端。
  @param[out] y1 結果の上端。
  @param[in] A0 下端。
@@ -6670,32 +6635,32 @@ void icvec_sub_lintr_t(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int 
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_d(), icadd_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_d(), libis_icadd_dot_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_mul_icmat_ct_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_d(z0[j],z1[j],0,0);
+    libis_icset_d(z0[j],z1[j],0,0);
     for(i=0; i<m; i++){
-      icadd_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icadd_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y += A^H x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6706,13 +6671,13 @@ void icvec_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_add_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_dot_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y += A^H x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6723,32 +6688,32 @@ void icvec_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_add_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_add_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icadd_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icadd_dot_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_add_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_add_mul_icmat_ct_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_c(z0[j],z1[j],y0[j],y1[j]);
+    libis_icset_c(z0[j],z1[j],y0[j],y1[j]);
     for(i=0; i<m; i++){
-      icadd_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icadd_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
 /**
  @if en
  @brief Matrix-vector operation `y -= A^H x`.
- @param[in] m Dimension m.
- @param[in] n Dimension n.
+ @param[in] m Row count of A. The lengths of x and y are m, n respectively.
+ @param[in] n Column count of A.
  @param[in,out] y0 Initial data and updated result.
  @param[in,out] y1 Initial data and updated result.
  @param[in] A0 Lower bounds.
@@ -6759,13 +6724,13 @@ void icvec_add_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int
  @param[in] x1 Upper bounds.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Initialize multiprecision entries before use. Scalar steps can round at their own precision. No return value.
  @code{.c}
- icvec_sub_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_dot_cc(), libis_icvec_copy_icvec()
  @else
  @brief 行列ベクトル演算 `y -= A^H x`。
- @param[in] m 寸法 m。
- @param[in] n 寸法 n。
+ @param[in] m A の行数。x と y の長さはそれぞれ m, n。
+ @param[in] n A の列数。
  @param[in,out] y0 初期値と更新後の値。
  @param[in,out] y1 初期値と更新後の値。
  @param[in] A0 下端。
@@ -6776,24 +6741,24 @@ void icvec_add_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int
  @param[in] x1 上端。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り値なし。
  @code{.c}
- icvec_sub_lintr_ct(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
+ libis_icvec_sub_mul_icmat_ct_icvec(m, n, y0, y1, A0, LDA0, A1, LDA1, x0, x1);
  @endcode
- @see cvec_get_prec_max(), icset_c(), icsub_dot_cc(), icvec_copy_icvec()
+ @see libis_cvec_get_prec_max(), libis_icset_c(), libis_icsub_dot_cc(), libis_icvec_copy_icvec()
  @endif
  */
-void icvec_sub_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
+void libis_icvec_sub_mul_icmat_ct_icvec(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int LDA0, cmulti **A1, int LDA1, cmulti **x0, cmulti **x1)
 {
   int prec,i,j;
   cmulti **z0=NULL,**z1=NULL;
-  prec=MAX2(cvec_get_prec_max(n,y0),cvec_get_prec_max(n,y1));
+  prec=MAX2(libis_cvec_get_prec_max(n,y0),libis_cvec_get_prec_max(n,y1));
   CVA(z0,n,prec); CVA(z1,n,prec);
   for(j=0; j<n; j++){
-    icset_c(z0[j],z1[j],y0[j],y1[j]);
+    libis_icset_c(z0[j],z1[j],y0[j],y1[j]);
     for(i=0; i<m; i++){
-      icsub_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
+      libis_icsub_dot_cc(z0[j],z1[j],MAT(A0,i,j,LDA0),MAT(A1,i,j,LDA1),x0[i],x1[i]);
     }
   }
-  icvec_copy_icvec(n,y0,y1,z0,z1);
+  libis_icvec_copy_icvec(n,y0,y1,z0,z1);
   CVF(z0,n); CVF(z1,n);
 }
 
@@ -6811,2692 +6776,2692 @@ void icvec_sub_lintr_ct(int m, int n, cmulti **y0, cmulti **y1, cmulti **A0, int
 
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icc()
+ @see libis_eq_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icc()
+ @see libis_eq_icc()
  @endif
  */
-void eq_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icr()
+ @see libis_eq_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icr()
+ @see libis_eq_icr()
  @endif
  */
-void eq_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_irc()
+ @see libis_eq_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_irc()
+ @see libis_eq_irc()
  @endif
  */
-void eq_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=eq_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icz()
+ @see libis_eq_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icz()
+ @see libis_eq_icz()
  @endif
  */
-void eq_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_izc()
+ @see libis_eq_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_izc()
+ @see libis_eq_izc()
  @endif
  */
-void eq_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=eq_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icd()
+ @see libis_eq_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icd()
+ @see libis_eq_icd()
  @endif
  */
-void eq_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_idc()
+ @see libis_eq_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_eq_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_idc()
+ @see libis_eq_idc()
  @endif
  */
-void eq_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=eq_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_eq_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icc()
+ @see libis_ne_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icc()
+ @see libis_ne_icc()
  @endif
  */
-void ne_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icr()
+ @see libis_ne_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icr()
+ @see libis_ne_icr()
  @endif
  */
-void ne_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_irc()
+ @see libis_ne_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_irc()
+ @see libis_ne_irc()
  @endif
  */
-void ne_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ne_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icz()
+ @see libis_ne_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icz()
+ @see libis_ne_icz()
  @endif
  */
-void ne_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_izc()
+ @see libis_ne_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_izc()
+ @see libis_ne_izc()
  @endif
  */
-void ne_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ne_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icd()
+ @see libis_ne_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icd()
+ @see libis_ne_icd()
  @endif
  */
-void ne_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_idc()
+ @see libis_ne_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ne_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_idc()
+ @see libis_ne_idc()
  @endif
  */
-void ne_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ne_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ne_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icc()
+ @see libis_gt_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icc()
+ @see libis_gt_icc()
  @endif
  */
-void gt_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icr()
+ @see libis_gt_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icr()
+ @see libis_gt_icr()
  @endif
  */
-void gt_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_irc()
+ @see libis_gt_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_irc()
+ @see libis_gt_irc()
  @endif
  */
-void gt_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=gt_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icz()
+ @see libis_gt_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icz()
+ @see libis_gt_icz()
  @endif
  */
-void gt_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_izc()
+ @see libis_gt_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_izc()
+ @see libis_gt_izc()
  @endif
  */
-void gt_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=gt_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icd()
+ @see libis_gt_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icd()
+ @see libis_gt_icd()
  @endif
  */
-void gt_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_idc()
+ @see libis_gt_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_gt_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_idc()
+ @see libis_gt_idc()
  @endif
  */
-void gt_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=gt_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_gt_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icc()
+ @see libis_ge_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icc()
+ @see libis_ge_icc()
  @endif
  */
-void ge_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icr()
+ @see libis_ge_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icr()
+ @see libis_ge_icr()
  @endif
  */
-void ge_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_irc()
+ @see libis_ge_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_irc()
+ @see libis_ge_irc()
  @endif
  */
-void ge_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ge_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icz()
+ @see libis_ge_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icz()
+ @see libis_ge_icz()
  @endif
  */
-void ge_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_izc()
+ @see libis_ge_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_izc()
+ @see libis_ge_izc()
  @endif
  */
-void ge_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ge_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icd()
+ @see libis_ge_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icd()
+ @see libis_ge_icd()
  @endif
  */
-void ge_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_idc()
+ @see libis_ge_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_ge_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_idc()
+ @see libis_ge_idc()
  @endif
  */
-void ge_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=ge_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_ge_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icc()
+ @see libis_lt_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icc()
+ @see libis_lt_icc()
  @endif
  */
-void lt_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icr()
+ @see libis_lt_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icr()
+ @see libis_lt_icr()
  @endif
  */
-void lt_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_irc()
+ @see libis_lt_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_irc()
+ @see libis_lt_irc()
  @endif
  */
-void lt_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=lt_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icz()
+ @see libis_lt_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icz()
+ @see libis_lt_icz()
  @endif
  */
-void lt_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_izc()
+ @see libis_lt_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_izc()
+ @see libis_lt_izc()
  @endif
  */
-void lt_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=lt_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icd()
+ @see libis_lt_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icd()
+ @see libis_lt_icd()
  @endif
  */
-void lt_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_idc()
+ @see libis_lt_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_lt_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_idc()
+ @see libis_lt_idc()
  @endif
  */
-void lt_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=lt_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_lt_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icc()
+ @see libis_le_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icc()
+ @see libis_le_icc()
  @endif
  */
-void le_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=le_icc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_icvec_icvec(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icr(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icr(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icr()
+ @see libis_le_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icr(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_irvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_irvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icr()
+ @see libis_le_icr()
  @endif
  */
-void le_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=le_icr(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_icvec_irvec(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  **y0, rmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icr(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_irc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_irc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_irc()
+ @see libis_le_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_irc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_irvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_irvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_irc()
+ @see libis_le_irc()
  @endif
  */
-void le_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=le_irc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_irvec_icvec(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_irc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icz(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icz(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icz()
+ @see libis_le_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icz(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_izvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_izvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icz()
+ @see libis_le_icz()
  @endif
  */
-void le_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=le_icz(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_icvec_izvec(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex *y0, dcomplex *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icz(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_izc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_izc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_izc()
+ @see libis_le_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_izc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_izvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_izvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_izc()
+ @see libis_le_izc()
  @endif
  */
-void le_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=le_izc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_izvec_icvec(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_izc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icd(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icd(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icd()
+ @see libis_le_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icd(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_idvec(n, z, x0, x1, y0, y1);
+ libis_le_icvec_idvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icd()
+ @see libis_le_icd()
  @endif
  */
-void le_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=le_icd(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_icvec_idvec(int n, int *z, cmulti  **x0, cmulti  **x1, double   *y0, double   *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icd(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_idc(x0[i],x1[i],y0[i],y1[i])`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_idc(x0[i],x1[i],y0[i],y1[i])`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Input array indexed in the expression.
- @param[in] y1 Input array indexed in the expression.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoints of the right intervals.
+ @param[in] y1 Upper endpoints of the right intervals.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_idc()
+ @see libis_le_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_idc(x0[i],x1[i],y0[i],y1[i])` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 式中の添字で参照する入力配列。
- @param[in] y1 式中の添字で参照する入力配列。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 右辺の各区間の下端。
+ @param[in] y1 右辺の各区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_idvec_icvec(n, z, x0, x1, y0, y1);
+ libis_le_idvec_icvec(n, z, x0, x1, y0, y1);
  @endcode
- @see le_idc()
+ @see libis_le_idc()
  @endif
  */
-void le_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=le_idc(x0[i],x1[i],y0[i],y1[i]); }}
+void libis_le_idvec_icvec(int n, int *z, double   *x0, double   *x1, cmulti  **y0, cmulti  **y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_idc(x0[i],x1[i],y0[i],y1[i]); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icc()
+ @see libis_eq_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icc()
+ @see libis_eq_icc()
  @endif
  */
-void eq_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icc(x0[i],x1[i],y0,y1); }}
+void libis_eq_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icr()
+ @see libis_eq_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icr()
+ @see libis_eq_icr()
  @endif
  */
-void eq_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icr(x0[i],x1[i],y0,y1); }}
+void libis_eq_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_irc()
+ @see libis_eq_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_irc()
+ @see libis_eq_irc()
  @endif
  */
-void eq_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_irc(x0[i],x1[i],y0,y1); }}
+void libis_eq_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icz()
+ @see libis_eq_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icz()
+ @see libis_eq_icz()
  @endif
  */
-void eq_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icz(x0[i],x1[i],y0,y1); }}
+void libis_eq_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_izc()
+ @see libis_eq_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_izc()
+ @see libis_eq_izc()
  @endif
  */
-void eq_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_izc(x0[i],x1[i],y0,y1); }}
+void libis_eq_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icd()
+ @see libis_eq_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_eq_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_icd()
+ @see libis_eq_icd()
  @endif
  */
-void eq_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=eq_icd(x0[i],x1[i],y0,y1); }}
+void libis_eq_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=eq_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_eq_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. eq_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_eq_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- eq_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_idc()
+ @see libis_eq_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=eq_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_eq_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは eq_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_eq_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- eq_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_eq_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see eq_idc()
+ @see libis_eq_idc()
  @endif
  */
-void eq_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=eq_idc(x0[i],x1[i],y0,y1); }}
+void libis_eq_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_eq_idc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icc()
+ @see libis_ne_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icc()
+ @see libis_ne_icc()
  @endif
  */
-void ne_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icc(x0[i],x1[i],y0,y1); }}
+void libis_ne_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icr()
+ @see libis_ne_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icr()
+ @see libis_ne_icr()
  @endif
  */
-void ne_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icr(x0[i],x1[i],y0,y1); }}
+void libis_ne_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_irc()
+ @see libis_ne_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_irc()
+ @see libis_ne_irc()
  @endif
  */
-void ne_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_irc(x0[i],x1[i],y0,y1); }}
+void libis_ne_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icz()
+ @see libis_ne_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icz()
+ @see libis_ne_icz()
  @endif
  */
-void ne_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icz(x0[i],x1[i],y0,y1); }}
+void libis_ne_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_izc()
+ @see libis_ne_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_izc()
+ @see libis_ne_izc()
  @endif
  */
-void ne_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_izc(x0[i],x1[i],y0,y1); }}
+void libis_ne_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icd()
+ @see libis_ne_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_ne_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_icd()
+ @see libis_ne_icd()
  @endif
  */
-void ne_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=ne_icd(x0[i],x1[i],y0,y1); }}
+void libis_ne_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ne_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ne_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ne_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ne_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ne_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_idc()
+ @see libis_ne_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ne_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ne_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ne_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ne_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ne_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ne_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ne_idc()
+ @see libis_ne_idc()
  @endif
  */
-void ne_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ne_idc(x0[i],x1[i],y0,y1); }}
+void libis_ne_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ne_idc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icc()
+ @see libis_gt_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icc()
+ @see libis_gt_icc()
  @endif
  */
-void gt_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icc(x0[i],x1[i],y0,y1); }}
+void libis_gt_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icr()
+ @see libis_gt_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icr()
+ @see libis_gt_icr()
  @endif
  */
-void gt_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icr(x0[i],x1[i],y0,y1); }}
+void libis_gt_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_irc()
+ @see libis_gt_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_irc()
+ @see libis_gt_irc()
  @endif
  */
-void gt_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_irc(x0[i],x1[i],y0,y1); }}
+void libis_gt_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icz()
+ @see libis_gt_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icz()
+ @see libis_gt_icz()
  @endif
  */
-void gt_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icz(x0[i],x1[i],y0,y1); }}
+void libis_gt_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_izc()
+ @see libis_gt_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_izc()
+ @see libis_gt_izc()
  @endif
  */
-void gt_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_izc(x0[i],x1[i],y0,y1); }}
+void libis_gt_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icd()
+ @see libis_gt_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_gt_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_icd()
+ @see libis_gt_icd()
  @endif
  */
-void gt_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=gt_icd(x0[i],x1[i],y0,y1); }}
+void libis_gt_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=gt_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_gt_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. gt_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_gt_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- gt_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_idc()
+ @see libis_gt_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=gt_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_gt_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは gt_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_gt_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- gt_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_gt_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see gt_idc()
+ @see libis_gt_idc()
  @endif
  */
-void gt_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=gt_idc(x0[i],x1[i],y0,y1); }}
+void libis_gt_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_gt_idc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icc()
+ @see libis_ge_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icc()
+ @see libis_ge_icc()
  @endif
  */
-void ge_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icc(x0[i],x1[i],y0,y1); }}
+void libis_ge_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icr()
+ @see libis_ge_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icr()
+ @see libis_ge_icr()
  @endif
  */
-void ge_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icr(x0[i],x1[i],y0,y1); }}
+void libis_ge_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_irc()
+ @see libis_ge_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_irc()
+ @see libis_ge_irc()
  @endif
  */
-void ge_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_irc(x0[i],x1[i],y0,y1); }}
+void libis_ge_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icz()
+ @see libis_ge_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icz()
+ @see libis_ge_icz()
  @endif
  */
-void ge_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icz(x0[i],x1[i],y0,y1); }}
+void libis_ge_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_izc()
+ @see libis_ge_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_izc()
+ @see libis_ge_izc()
  @endif
  */
-void ge_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_izc(x0[i],x1[i],y0,y1); }}
+void libis_ge_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icd()
+ @see libis_ge_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_ge_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_icd()
+ @see libis_ge_icd()
  @endif
  */
-void ge_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=ge_icd(x0[i],x1[i],y0,y1); }}
+void libis_ge_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=ge_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_ge_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. ge_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_ge_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- ge_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_idc()
+ @see libis_ge_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=ge_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_ge_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは ge_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_ge_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- ge_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_ge_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see ge_idc()
+ @see libis_ge_idc()
  @endif
  */
-void ge_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=ge_idc(x0[i],x1[i],y0,y1); }}
+void libis_ge_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_ge_idc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icc()
+ @see libis_lt_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icc()
+ @see libis_lt_icc()
  @endif
  */
-void lt_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icc(x0[i],x1[i],y0,y1); }}
+void libis_lt_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icr()
+ @see libis_lt_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icr()
+ @see libis_lt_icr()
  @endif
  */
-void lt_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icr(x0[i],x1[i],y0,y1); }}
+void libis_lt_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_irc()
+ @see libis_lt_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_irc()
+ @see libis_lt_irc()
  @endif
  */
-void lt_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_irc(x0[i],x1[i],y0,y1); }}
+void libis_lt_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icz()
+ @see libis_lt_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icz()
+ @see libis_lt_icz()
  @endif
  */
-void lt_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icz(x0[i],x1[i],y0,y1); }}
+void libis_lt_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_izc()
+ @see libis_lt_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_izc()
+ @see libis_lt_izc()
  @endif
  */
-void lt_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_izc(x0[i],x1[i],y0,y1); }}
+void libis_lt_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icd()
+ @see libis_lt_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_lt_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_icd()
+ @see libis_lt_icd()
  @endif
  */
-void lt_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=lt_icd(x0[i],x1[i],y0,y1); }}
+void libis_lt_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=lt_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_lt_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. lt_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_lt_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- lt_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_idc()
+ @see libis_lt_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=lt_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_lt_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは lt_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_lt_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- lt_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_lt_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see lt_idc()
+ @see libis_lt_idc()
  @endif
  */
-void lt_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=lt_idc(x0[i],x1[i],y0,y1); }}
+void libis_lt_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_lt_idc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icc()
+ @see libis_le_icc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icc()
+ @see libis_le_icc()
  @endif
  */
-void le_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=le_icc(x0[i],x1[i],y0,y1); }}
+void libis_le_icvec_icscalar(int n, int *z, cmulti  **x0, cmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icr(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icr(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icr() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icr() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icr()
+ @see libis_le_icr()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icr(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icr(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icr() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icr() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_irscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_irscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icr()
+ @see libis_le_icr()
  @endif
  */
-void le_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=le_icr(x0[i],x1[i],y0,y1); }}
+void libis_le_icvec_irscalar(int n, int *z, cmulti  **x0, cmulti  **x1, rmulti  *y0, rmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icr(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_irc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_irc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_irc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_irc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_irc()
+ @see libis_le_irc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_irc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_irc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_irc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_irc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_irvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_irvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_irc()
+ @see libis_le_irc()
  @endif
  */
-void le_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=le_irc(x0[i],x1[i],y0,y1); }}
+void libis_le_irvec_icscalar(int n, int *z, rmulti  **x0, rmulti  **x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_irc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icz(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icz(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icz() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icz() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icz()
+ @see libis_le_icz()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icz(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icz(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icz() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icz() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_izscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_izscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icz()
+ @see libis_le_icz()
  @endif
  */
-void le_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=le_icz(x0[i],x1[i],y0,y1); }}
+void libis_le_icvec_izscalar(int n, int *z, cmulti  **x0, cmulti  **x1, dcomplex y0, dcomplex y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icz(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_izc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_izc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_izc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_izc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_izc()
+ @see libis_le_izc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_izc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_izc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_izc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_izc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_izvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_izvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_izc()
+ @see libis_le_izc()
  @endif
  */
-void le_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=le_izc(x0[i],x1[i],y0,y1); }}
+void libis_le_izvec_icscalar(int n, int *z, dcomplex *x0, dcomplex *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_izc(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_icd(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_icd(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_icd() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_icd() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icd()
+ @see libis_le_icd()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_icd(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_icd(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_icd() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_icd() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_icvec_idscalar(n, z, x0, x1, y0, y1);
+ libis_le_icvec_idscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_icd()
+ @see libis_le_icd()
  @endif
  */
-void le_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=le_icd(x0[i],x1[i],y0,y1); }}
+void libis_le_icvec_idscalar(int n, int *z, cmulti  **x0, cmulti  **x1, double   y0, double   y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_icd(x0[i],x1[i],y0,y1); }}
 /**
  @if en
- @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=le_idc(x0[i],x1[i],y0,y1)`.
+ @brief Comparison mask. For `0 <= i < n`, evaluate `z[i]=libis_le_idc(x0[i],x1[i],y0,y1)`.
  @param[in] n Iteration count for i (nonnegative).
  @param[out] z Integer mask (1 true, 0 false).
- @param[in] x0 Input array indexed in the expression.
- @param[in] x1 Input array indexed in the expression.
- @param[in] y0 Shared across iterations.
- @param[in] y1 Shared across iterations.
- @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. le_idc() defines comparison and NaN handling. The mask is exact.
- @note Comparison uses interval midpoints. Equal midpoints need not imply equal endpoints.
+ @param[in] x0 Lower endpoints of the left intervals.
+ @param[in] x1 Upper endpoints of the left intervals.
+ @param[in] y0 Lower endpoint of the common right interval.
+ @param[in] y1 Upper endpoint of the common right interval.
+ @details Use initialized, caller-owned storage covering all indices. Keep outputs disjoint from inputs and each other. Bounds are unchecked. No return value. libis_le_idc() defines comparison and NaN handling. The mask is exact.
+ @note Compare computed midpoints. Equal midpoints need not imply equal endpoints. Compare real then imaginary parts, or magnitude then argument in polar mode.
  @code{.c}
- le_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_idc()
+ @see libis_le_idc()
  @else
- @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=le_idc(x0[i],x1[i],y0,y1)` を実行する。
+ @brief 比較結果の整数配列。`0 <= i < n` の各添字で `z[i]=libis_le_idc(x0[i],x1[i],y0,y1)` を実行する。
  @param[in] n i の反復数（非負）。
  @param[out] z 真なら 1、偽なら 0 を格納する整数配列。
- @param[in] x0 式中の添字で参照する入力配列。
- @param[in] x1 式中の添字で参照する入力配列。
- @param[in] y0 全反復で共通の入力。
- @param[in] y1 全反復で共通の入力。
- @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは le_idc() に従う。判定値の丸めなし。
- @note 区間の中点を比較する。中点が等しくても端点が一致するとは限らない。
+ @param[in] x0 左辺の各区間の下端。
+ @param[in] x1 左辺の各区間の上端。
+ @param[in] y0 全要素に共通する右辺区間の下端。
+ @param[in] y1 全要素に共通する右辺区間の上端。
+ @details 全添字を収める初期化済みの領域を呼出側で用意し、出力は入力および他の出力と分ける。範囲検査なし。戻り値なし。 比較と NaN の扱いは libis_le_idc() に従う。判定値の丸めなし。
+ @note 計算した中点を比較する。中点が等しくても端点が一致するとは限らない。実部、虚部の順に比較する。極座標モードでは絶対値、偏角の順に比較する。
  @code{.c}
- le_idvec_icscalar(n, z, x0, x1, y0, y1);
+ libis_le_idvec_icscalar(n, z, x0, x1, y0, y1);
  @endcode
- @see le_idc()
+ @see libis_le_idc()
  @endif
  */
-void le_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=le_idc(x0[i],x1[i],y0,y1); }}
+void libis_le_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, cmulti  *y1){ int i; for(i=0; i<n; i++){ z[i]=libis_le_idc(x0[i],x1[i],y0,y1); }}
 
 /** @} */
 
@@ -9515,12 +9480,12 @@ void le_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, c
  @param[in] x1 Upper bounds.
  @param[in] y0 Lower bounds.
  @param[in] y1 Upper bounds.
- @return Find a NaN in x paired with a finite y (int).
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. Return expressions include `1`, `0`.
+ @return 1 if any index meets the condition, otherwise 0.
+ @details Supply n initialized entries for each bound.
  @code{.c}
- int result = icvec_has_nan_finite(n, x0, x1, y0, y1);
+ int result = libis_icvec_has_nan_finite(n, x0, x1, y0, y1);
  @endcode
- @see icis_nan(), icis_finite()
+ @see libis_icis_nan(), libis_icis_finite()
  @else
  @brief x が NaN で y が有限となる組を検出。
  @param[in] n 寸法 n。
@@ -9528,18 +9493,18 @@ void le_idvec_icscalar(int n, int *z, double   *x0, double   *x1, cmulti  *y0, c
  @param[in] x1 上端。
  @param[in] y0 下端。
  @param[in] y1 上端。
- @return x が NaN で y が有限となる組を検出（int）。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り式の例は `1`, `0`。
+ @return 条件を満たす添字があれば 1、なければ 0。
+ @details 各端点の配列に n 個の初期化済み要素を用意する。
  @code{.c}
- int result = icvec_has_nan_finite(n, x0, x1, y0, y1);
+ int result = libis_icvec_has_nan_finite(n, x0, x1, y0, y1);
  @endcode
- @see icis_nan(), icis_finite()
+ @see libis_icis_nan(), libis_icis_finite()
  @endif
  */
-int icvec_has_nan_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
+int libis_icvec_has_nan_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1)
 {
   int i;
-  for(i=0; i<n; i++){ if(icis_nan(x0[i],x1[i]) && icis_finite(y0[i],y1[i])){ return 1; } }
+  for(i=0; i<n; i++){ if(libis_icis_nan(x0[i],x1[i]) && libis_icis_finite(y0[i],y1[i])){ return 1; } }
   return 0;
 }
 
@@ -9553,12 +9518,12 @@ int icvec_has_nan_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **
  @param[in] y1 Upper bounds.
  @param[in] z0 Input z0.
  @param[in] z1 Input z1.
- @return Find a NaN in x paired with finite y and z (int).
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Initialize multiprecision entries before use. Scalar steps can round at their own precision. Return expressions include `1`, `0`.
+ @return 1 if any index meets the condition, otherwise 0.
+ @details Supply n initialized entries for each bound.
  @code{.c}
- int result = icvec_has_nan_finite_finite(n, x0, x1, y0, y1, z0, z1);
+ int result = libis_icvec_has_nan_finite_finite(n, x0, x1, y0, y1, z0, z1);
  @endcode
- @see icis_nan(), icis_finite()
+ @see libis_icis_nan(), libis_icis_finite()
  @else
  @brief x が NaN で y と z が有限となる組を検出。
  @param[in] n 寸法 n。
@@ -9568,18 +9533,18 @@ int icvec_has_nan_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **
  @param[in] y1 上端。
  @param[in] z0 入力 z0。
  @param[in] z1 入力 z1。
- @return x が NaN で y と z が有限となる組を検出（int）。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 多倍長要素は使用前に初期化する。スカラー演算ごとにその精度で丸めが生じ得る。 戻り式の例は `1`, `0`。
+ @return 条件を満たす添字があれば 1、なければ 0。
+ @details 各端点の配列に n 個の初期化済み要素を用意する。
  @code{.c}
- int result = icvec_has_nan_finite_finite(n, x0, x1, y0, y1, z0, z1);
+ int result = libis_icvec_has_nan_finite_finite(n, x0, x1, y0, y1, z0, z1);
  @endcode
- @see icis_nan(), icis_finite()
+ @see libis_icis_nan(), libis_icis_finite()
  @endif
  */
-int icvec_has_nan_finite_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1, cmulti **z0, cmulti **z1)
+int libis_icvec_has_nan_finite_finite(int n, cmulti **x0, cmulti **x1, cmulti **y0, cmulti **y1, cmulti **z0, cmulti **z1)
 {
   int i;
-  for(i=0; i<n; i++){ if(icis_nan(x0[i],x1[i]) && icis_finite(y0[i],y1[i]) && icis_finite(z0[i],z1[i])){ return 1; } }
+  for(i=0; i<n; i++){ if(libis_icis_nan(x0[i],x1[i]) && libis_icis_finite(y0[i],y1[i]) && libis_icis_finite(z0[i],z1[i])){ return 1; } }
   return 0;
 }
 

@@ -13,13 +13,13 @@ void multi_complex(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     // input
     x=mxArray_to_array(prhs[N0]);
     // y=get_complex(x)
-    y=array_get_complex(x);
+    y=libis_array_get_complex(x);
     // error
     if(y==NULL){ MATLAB_ERROR("y=multi_complex(x): not supported type, or not supported size."); }
     // output
     plhs[0]=array_to_mxArray(y);
-    x=array_free(x);
-    y=array_free(y);
+    x=libis_array_free(x);
+    y=libis_array_free(y);
     return;
   }
   // Case: z=complex(x,y)
@@ -28,14 +28,14 @@ void multi_complex(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     x=mxArray_to_array(prhs[N0]);
     y=mxArray_to_array(prhs[N0+1]);
     // y=get_complex(x)
-    z=array_get_complex2(x,y);
+    z=libis_array_complex_from_parts(x,y);
     // error
     if(z==NULL){ MATLAB_ERROR("z=multi_complex(x,y): not supported type, or not supported size."); }
     // output
     plhs[0]=array_to_mxArray(z);
-    x=array_free(x);
-    y=array_free(y);    
-    z=array_free(z);
+    x=libis_array_free(x);
+    y=libis_array_free(y);
+    z=libis_array_free(z);
   }
 }
 

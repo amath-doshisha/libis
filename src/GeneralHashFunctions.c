@@ -50,26 +50,26 @@
 
 /**
  @if en
- @brief Compute RSHash over the bytes preceding NUL.
+ @brief Compute libis_rs_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute RSHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = RSHash(str);
+ unsigned int result = libis_rs_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に RSHash を適用。
+ @brief NUL の手前までの文字列に libis_rs_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に RSHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = RSHash(str);
+ unsigned int result = libis_rs_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int RSHash(const char *str)
+unsigned int libis_rs_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int b    = 378551;
@@ -90,26 +90,26 @@ unsigned int RSHash(const char *str)
 
 /**
  @if en
- @brief Compute JSHash over the bytes preceding NUL.
+ @brief Compute libis_js_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute JSHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = JSHash(str);
+ unsigned int result = libis_js_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に JSHash を適用。
+ @brief NUL の手前までの文字列に libis_js_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に JSHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = JSHash(str);
+ unsigned int result = libis_js_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int JSHash(const char *str)
+unsigned int libis_js_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 1315423911;
@@ -127,26 +127,26 @@ unsigned int JSHash(const char *str)
 
 /**
  @if en
- @brief Compute PJWHash over the bytes preceding NUL.
+ @brief Compute libis_pjw_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute PJWHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = PJWHash(str);
+ unsigned int result = libis_pjw_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に PJWHash を適用。
+ @brief NUL の手前までの文字列に libis_pjw_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に PJWHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = PJWHash(str);
+ unsigned int result = libis_pjw_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int PJWHash(const char *str)
+unsigned int libis_pjw_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    const unsigned int BitsInUnsignedInt = (unsigned int)(sizeof(unsigned int) * 8);
@@ -174,26 +174,26 @@ unsigned int PJWHash(const char *str)
 
 /**
  @if en
- @brief Compute ELFHash over the bytes preceding NUL.
+ @brief Compute libis_elf_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute ELFHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = ELFHash(str);
+ unsigned int result = libis_elf_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に ELFHash を適用。
+ @brief NUL の手前までの文字列に libis_elf_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に ELFHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = ELFHash(str);
+ unsigned int result = libis_elf_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int ELFHash(const char *str)
+unsigned int libis_elf_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 0;
@@ -217,26 +217,26 @@ unsigned int ELFHash(const char *str)
 
 /**
  @if en
- @brief Compute BKDRHash over the bytes preceding NUL.
+ @brief Compute libis_bkdr_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute BKDRHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = BKDRHash(str);
+ unsigned int result = libis_bkdr_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に BKDRHash を適用。
+ @brief NUL の手前までの文字列に libis_bkdr_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に BKDRHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = BKDRHash(str);
+ unsigned int result = libis_bkdr_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int BKDRHash(const char *str)
+unsigned int libis_bkdr_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int seed = 131; /* 31 131 1313 13131 131313 etc.. */
@@ -255,26 +255,26 @@ unsigned int BKDRHash(const char *str)
 
 /**
  @if en
- @brief Compute SDBMHash over the bytes preceding NUL.
+ @brief Compute libis_sdbm_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute SDBMHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = SDBMHash(str);
+ unsigned int result = libis_sdbm_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に SDBMHash を適用。
+ @brief NUL の手前までの文字列に libis_sdbm_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に SDBMHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = SDBMHash(str);
+ unsigned int result = libis_sdbm_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int SDBMHash(const char *str)
+unsigned int libis_sdbm_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 0;
@@ -292,26 +292,26 @@ unsigned int SDBMHash(const char *str)
 
 /**
  @if en
- @brief Compute DJBHash over the bytes preceding NUL.
+ @brief Compute libis_djb_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute DJBHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = DJBHash(str);
+ unsigned int result = libis_djb_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に DJBHash を適用。
+ @brief NUL の手前までの文字列に libis_djb_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に DJBHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = DJBHash(str);
+ unsigned int result = libis_djb_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int DJBHash(const char *str)
+unsigned int libis_djb_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 5381;
@@ -329,26 +329,26 @@ unsigned int DJBHash(const char *str)
 
 /**
  @if en
- @brief Compute DEKHash over the bytes preceding NUL.
+ @brief Compute libis_dek_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute DEKHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = DEKHash(str);
+ unsigned int result = libis_dek_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に DEKHash を適用。
+ @brief NUL の手前までの文字列に libis_dek_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に DEKHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = DEKHash(str);
+ unsigned int result = libis_dek_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int DEKHash(const char *str)
+unsigned int libis_dek_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = len;
@@ -365,26 +365,26 @@ unsigned int DEKHash(const char *str)
 
 /**
  @if en
- @brief Compute BPHash over the bytes preceding NUL.
+ @brief Compute libis_bp_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute BPHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = BPHash(str);
+ unsigned int result = libis_bp_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に BPHash を適用。
+ @brief NUL の手前までの文字列に libis_bp_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に BPHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = BPHash(str);
+ unsigned int result = libis_bp_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int BPHash(const char *str)
+unsigned int libis_bp_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 0;
@@ -401,26 +401,26 @@ unsigned int BPHash(const char *str)
 
 /**
  @if en
- @brief Compute FNVHash over the bytes preceding NUL.
+ @brief Apply the GeneralHashFunctions FNV variant (initial value 0, multiplier 0x811C9DC5).
  @param[in] str Borrowed NUL-terminated text.
- @return Compute FNVHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = FNVHash(str);
+ unsigned int result = libis_fnv_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に FNVHash を適用。
+ @brief GeneralHashFunctions 版の FNV を適用する（初期値 0、乗数 0x811C9DC5）。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に FNVHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = FNVHash(str);
+ unsigned int result = libis_fnv_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int FNVHash(const char *str)
+unsigned int libis_fnv_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    const unsigned int fnv_prime = 0x811C9DC5;
@@ -440,26 +440,26 @@ unsigned int FNVHash(const char *str)
 
 /**
  @if en
- @brief Compute APHash over the bytes preceding NUL.
+ @brief Compute libis_ap_hash over the bytes preceding NUL.
  @param[in] str Borrowed NUL-terminated text.
- @return Compute APHash over the bytes preceding NUL (unsigned int).
- @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Return expressions include `hash`.
+ @return Unsigned hash value excluding the terminating NUL.
+ @details Uses unsigned integer arithmetic. No allocation or rounding. Supply a non-null string with length representable by unsigned int. Bytes above 127 can give different results with signed and unsigned char.
  @code{.c}
- unsigned int result = APHash(str);
+ unsigned int result = libis_ap_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @else
- @brief NUL の手前までの文字列に APHash を適用。
+ @brief NUL の手前までの文字列に libis_ap_hash を適用。
  @param[in] str 借用する NUL 終端文字列。
- @return NUL の手前までの文字列に APHash を適用（unsigned int）。
- @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 戻り式の例は `hash`。
+ @return 終端の NUL を除いて計算した符号なしハッシュ値。
+ @details 符号なし整数演算。確保・丸めなし。長さが unsigned int で表現できる非 NULL の文字列を渡す。 128 以上のバイトがある場合、char の符号の有無で結果が変わり得る。
  @code{.c}
- unsigned int result = APHash(str);
+ unsigned int result = libis_ap_hash(str);
  @endcode
  @see GeneralHashFunctions.h
  @endif
  */
-unsigned int APHash(const char *str)
+unsigned int libis_ap_hash(const char *str)
 {
    const unsigned int len = (unsigned int)strlen(str);
    unsigned int hash = 0xAAAAAAAA;

@@ -31,62 +31,62 @@ int main(int argc, char *argv[])
   const int expected = tp[3]!=0 ? n/3 + (n%3!=0) : n;
 
   // set default precision
-  set_default_prec(prec);
+  libis_set_default_prec(prec);
   printf("prec=%d\n",prec);
   
   // allocation
-  LDA=n; A=rmat_allocate(LDA,n);
-  LDX=n; X=rmat_allocate(LDX,n);
-  lambda=rvec_allocate(n);
-  E=rvec_allocate(n);
-  Ebin=rvec_allocate(n);
-  a=rallocate();
+  LDA=n; A=libis_rmat_allocate(LDA,n);
+  LDX=n; X=libis_rmat_allocate(LDX,n);
+  lambda=libis_rvec_allocate(n);
+  E=libis_rvec_allocate(n);
+  Ebin=libis_rvec_allocate(n);
+  a=libis_rallocate();
   
   // initialize
-  rmat_toeplitz(n,n,A,LDA,4,tp,1);
-  rmat_set_eye(n,n,X,LDX);
-  rvec_set_zeros(n,lambda);
+  libis_rmat_toeplitz(n,n,A,LDA,4,tp,1);
+  libis_rmat_set_eye(n,n,X,LDX);
+  libis_rvec_set_zeros(n,lambda);
 
   // print
-  rmat_print(n,n,A,LDA,"A=",'f',0);
+  libis_rmat_print(n,n,A,LDA,"A=",'f',0);
 
   // compute
-  k=rhpeig(n,X,LDX,lambda,A,LDA,debug);
+  k=libis_rhpeig(n,X,LDX,lambda,A,LDA,debug);
   printf("Number of expected independent real eigenpairs = %d\n",expected);
   printf("Number of computed eigenpairs = %d\n",k);
   puts(k==expected ? "Succeeded to compute." : "Failed to compute.");
 
   // Use all n rows for each of the k returned eigenpairs.
   if(k>0 && k<=n){
-    reig_sort(n,k,lambda,X,LDX);
-    rmulti **F=rvec_allocate(n);
+    libis_reig_sort(n,k,lambda,X,LDX);
+    rmulti **F=libis_rvec_allocate(n);
     for(i=0; i<k; ++i){
-      reig_residual(n,F,A,LDA,&COL(X,i,LDX),lambda[i]);
-      rmax_abs_rvec(E[i],n,F);
+      libis_reig_residual(n,F,A,LDA,&COL(X,i,LDX),lambda[i]);
+      libis_rmax_abs_rvec(E[i],n,F);
     }
-    rvec_free(n,F);
-    rvec_log2_abs_rvec(k,Ebin,E);
+    libis_rvec_free(n,F);
+    libis_rvec_log2_abs_rvec(k,Ebin,E);
 
-    rmat_print(n,k,X,LDX,"X=",'f',1);
-    rvec_print(k,lambda,"lambda=",'e',2);
-    rvec_print(k,E,"E=",'e',0);
-    rvec_print(k,Ebin,"log2(E)=",'f',1);
-    rmax_abs_rvec(a,k,E); mpfr_printf("max(E)=%.0Re\n",a);
-    rmax_rvec(a,k,Ebin);  mpfr_printf("max(log2(E))=%.2Rf\n",a);
+    libis_rmat_print(n,k,X,LDX,"X=",'f',1);
+    libis_rvec_print(k,lambda,"lambda=",'e',2);
+    libis_rvec_print(k,E,"E=",'e',0);
+    libis_rvec_print(k,Ebin,"log2(E)=",'f',1);
+    libis_rmax_abs_rvec(a,k,E); mpfr_printf("max(E)=%.0Re\n",a);
+    libis_rmax_rvec(a,k,Ebin);  mpfr_printf("max(log2(E))=%.2Rf\n",a);
   }
 
-  int valid=k==expected && rvec_is_finite(k,E);
+  int valid=k==expected && libis_rvec_is_finite(k,E);
   if(valid && prec==256){
-    rmax_abs_rvec(a,k,E);
+    libis_rmax_abs_rvec(a,k,E);
     valid=mpfr_cmp_d(a,1e-70)<0;
   }
   // free
-  A=rmat_free(LDA,n,A);
-  X=rmat_free(LDX,n,X);
-  lambda=rvec_free(n,lambda);
-  E=rvec_free(n,E);
-  Ebin=rvec_free(n,Ebin);
-  a=rmfree(a);
+  A=libis_rmat_free(LDA,n,A);
+  X=libis_rmat_free(LDX,n,X);
+  lambda=libis_rvec_free(n,lambda);
+  E=libis_rvec_free(n,E);
+  Ebin=libis_rvec_free(n,Ebin);
+  a=libis_rmfree(a);
 
   // done
   return !valid;

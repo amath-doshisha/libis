@@ -21,7 +21,7 @@ subs_index_t *subs_index_allocate(const mxArray *s)
   // allocate
   ret=malloc(sizeof(subs_index_t)*1);
   ret->ndim=0;
-  ret->dims=ivec_allocate(3);
+  ret->dims=libis_ivec_allocate(3);
   ivec_zeros(3,ret->dims);
   ret->index=malloc(sizeof(int*)*3);
   for(i=0; i<3; i++){ ret->index[i]=NULL; }
@@ -54,7 +54,7 @@ subs_index_t *subs_index_allocate(const mxArray *s)
       ret->dims[i]=(int)mxGetDimensions(mxGetCell(subs,i))[1];
       // get indecies
       if(mxGetPr(mxGetCell(subs,i))==NULL){ SUBS_2ND_ERROR; }
-      ret->index[i]=ivec_allocate(ret->dims[i]);      
+      ret->index[i]=libis_ivec_allocate(ret->dims[i]);
       for(j=0; j<ret->dims[i]; j++){ ret->index[i][j]=(int)(mxGetPr(mxGetCell(subs,i))[j])-1; }
     }else if(mxIsChar(mxGetCell(subs,i))){
       // check ':'
@@ -75,8 +75,8 @@ subs_index_t *subs_index_allocate(const mxArray *s)
 void subs_index_free(subs_index_t *s){
   int i;
   if(s==NULL){ return; }
-  s->dims=ivec_free(s->dims);
-  for(i=0; i<3; i++){ s->index[i]=ivec_free(s->index[i]); }
+  s->dims=libis_ivec_free(s->dims);
+  for(i=0; i<3; i++){ s->index[i]=libis_ivec_free(s->index[i]); }
   if(s->index!=NULL){ free(s->index); }
   if(s!=NULL){ free(s); }
   return;

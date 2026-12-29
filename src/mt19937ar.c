@@ -45,6 +45,7 @@
 
 #include <stdio.h>
 #include "mt19937ar.h"
+#include "is_macros.h"
 
 /* Period parameters */  
 #define N 624
@@ -60,31 +61,29 @@ static int mti=N+1; /* mti==N+1 means mt[N] is not initialized */
 /**
  @if en
  @brief Seed the MT19937 state from s.
- @param[in] s Input s.
- @details Updates shared generator state. Integer shifts precede any conversion to double. No return value.
+ @param[in] s Seed. Only the low 32 bits are used.
+ @details Shared MT19937 state. Serialize concurrent access, including seeding.
  @code{.c}
- init_genrand(s);
+ libis_init_genrand(s);
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief s で MT19937 の状態を初期化。
- @param[in] s 入力 s。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り値なし。
+ @param[in] s 乱数の種。下位 32 ビットを使用する。
+ @details MT19937 の状態を共有する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- init_genrand(s);
+ libis_init_genrand(s);
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-void init_genrand(unsigned long s)
+void libis_init_genrand(unsigned long s)
 {
     mt[0]= s & 0xffffffffUL;
     for (mti=1; mti<N; mti++) {
         mt[mti] = 
 	    (1812433253UL * (mt[mti-1] ^ (mt[mti-1] >> 30)) + mti); 
         /* See Knuth TAOCP Vol2. 3rd Ed. P.106 for multiplier. */
-        /* In the previous versions, MSBs of the seed affect   */
-        /* only MSBs of the array mt[].                        */
         /* 2002/01/09 modified by Makoto Matsumoto             */
         mt[mti] &= 0xffffffffUL;
         /* for >32 bit machines */
@@ -97,29 +96,30 @@ void init_genrand(unsigned long s)
 /* slight change for C++, 2004/2/26 */
 /**
  @if en
- @brief Seed MT19937 with key_length positive in length.
- @param[in] init_key Input init_key.
- @param[in] key_length Input key_length.
- @details Updates shared generator state. Integer shifts precede any conversion to double. No return value.
+ @brief Seed MT19937 from a nonempty key array.
+ @param[in] init_key Borrowed array of key_length words. Only the low 32 bits of each word contribute.
+ @param[in] key_length Positive word count. A null key or nonpositive count triggers LIBIS_FAIL before reseeding.
+ @details Shared MT19937 state. Serialize concurrent access, including seeding.
  @code{.c}
- init_by_array(init_key, key_length);
+ libis_init_by_array(init_key, key_length);
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 正の長さ key_length の配列で MT19937 を初期化。
- @param[in] init_key 入力 init_key。
- @param[in] key_length 入力 key_length。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り値なし。
+ @param[in] init_key 呼出側が所有する key_length 個の初期値。各要素の下位 32 ビットを使用する。
+ @param[in] key_length 正の要素数。配列が NULL または要素数が 0 以下なら状態変更前に LIBIS_FAIL を呼ぶ。
+ @details MT19937 の状態を共有する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- init_by_array(init_key, key_length);
+ libis_init_by_array(init_key, key_length);
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-void init_by_array(unsigned long init_key[], int key_length)
+void libis_init_by_array(unsigned long init_key[], int key_length)
 {
     int i, j, k;
-    init_genrand(19650218UL);
+    if(!init_key || key_length<=0) LIBIS_FAIL();
+    libis_init_genrand(19650218UL);
     i=1; j=0;
     k = (N>key_length ? N : key_length);
     for (; k; k--) {
@@ -146,22 +146,22 @@ void init_by_array(unsigned long init_key[], int key_length)
  @if en
  @brief Generate a 32-bit unsigned integer.
  @return Generate a 32-bit unsigned integer (unsigned long).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `y`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- unsigned long result = genrand_int32();
+ unsigned long result = libis_genrand_int32();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 符号なし32ビット整数を生成。
  @return 符号なし32ビット整数を生成（unsigned long）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `y`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- unsigned long result = genrand_int32();
+ unsigned long result = libis_genrand_int32();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-unsigned long genrand_int32(void)
+unsigned long libis_genrand_int32(void)
 {
     unsigned long y;
     static unsigned long mag01[2]={0x0UL, MATRIX_A};
@@ -170,8 +170,8 @@ unsigned long genrand_int32(void)
     if (mti >= N) { /* generate N words at one time */
         int kk;
 
-        if (mti == N+1)   /* if init_genrand() has not been called, */
-            init_genrand(5489UL); /* a default initial seed is used */
+        if (mti == N+1)   /* if libis_init_genrand() has not been called, */
+            libis_init_genrand(5489UL); /* a default initial seed is used */
 
         for (kk=0;kk<N-M;kk++) {
             y = (mt[kk]&UPPER_MASK)|(mt[kk+1]&LOWER_MASK);
@@ -203,24 +203,24 @@ unsigned long genrand_int32(void)
  @if en
  @brief Generate an integer in [0, 2^31−1].
  @return Generate an integer in [0, 2^31−1] (long).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `(long)(genrand_int32()>>1)`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- long result = genrand_int31();
+ long result = libis_genrand_int31();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 区間 [0, 2^31−1] の整数を生成。
  @return 区間 [0, 2^31−1] の整数を生成（long）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `(long)(genrand_int32()>>1)`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- long result = genrand_int31();
+ long result = libis_genrand_int31();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-long genrand_int31(void)
+long libis_genrand_int31(void)
 {
-    return (long)(genrand_int32()>>1);
+    return (long)(libis_genrand_int32()>>1);
 }
 
 /* generates a random number on [0,1]-real-interval */
@@ -228,24 +228,24 @@ long genrand_int31(void)
  @if en
  @brief Generate a double in [0,1].
  @return Generate a double in [0,1] (double).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `genrand_int32()*(1.0/4294967295.0)`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- double result = genrand_real1();
+ double result = libis_genrand_real1();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 閉区間 [0,1] の倍精度乱数を生成。
  @return 閉区間 [0,1] の倍精度乱数を生成（double）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `genrand_int32()*(1.0/4294967295.0)`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- double result = genrand_real1();
+ double result = libis_genrand_real1();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-double genrand_real1(void)
+double libis_genrand_real1(void)
 {
-    return genrand_int32()*(1.0/4294967295.0); 
+    return libis_genrand_int32()*(1.0/4294967295.0);
     /* divided by 2^32-1 */ 
 }
 
@@ -254,24 +254,24 @@ double genrand_real1(void)
  @if en
  @brief Generate a double in [0,1).
  @return Generate a double in [0,1) (double).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `genrand_int32()*(1.0/4294967296.0)`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- double result = genrand_real2();
+ double result = libis_genrand_real2();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 半開区間 [0,1) の倍精度乱数を生成。
  @return 半開区間 [0,1) の倍精度乱数を生成（double）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `genrand_int32()*(1.0/4294967296.0)`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- double result = genrand_real2();
+ double result = libis_genrand_real2();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-double genrand_real2(void)
+double libis_genrand_real2(void)
 {
-    return genrand_int32()*(1.0/4294967296.0); 
+    return libis_genrand_int32()*(1.0/4294967296.0);
     /* divided by 2^32 */
 }
 
@@ -280,24 +280,24 @@ double genrand_real2(void)
  @if en
  @brief Generate a double in (0,1).
  @return Generate a double in (0,1) (double).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `((((double)1.0)*genrand_int32())+0.5)*(1.0/4294967296.0)`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- double result = genrand_real3();
+ double result = libis_genrand_real3();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 開区間 (0,1) の倍精度乱数を生成。
  @return 開区間 (0,1) の倍精度乱数を生成（double）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `((((double)1.0)*genrand_int32())+0.5)*(1.0/4294967296.0)`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- double result = genrand_real3();
+ double result = libis_genrand_real3();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-double genrand_real3(void)
+double libis_genrand_real3(void)
 {
-  return ((((double)1.0)*genrand_int32()) + 0.5)*(1.0/4294967296.0);
+  return ((((double)1.0)*libis_genrand_int32()) + 0.5)*(1.0/4294967296.0);
     /* divided by 2^32 */
 }
 
@@ -306,24 +306,24 @@ double genrand_real3(void)
  @if en
  @brief Combine two draws into a 53-bit value in [0,1).
  @return Combine two draws into a 53-bit value in [0,1) (double).
- @details Updates shared generator state. Integer shifts precede any conversion to double. Return expressions include `(a*67108864.0+b)*(1.0/9007199254740992.0)`.
+ @details The default seed is 5489 if the state has not been initialized. Serialize concurrent access, including seeding.
  @code{.c}
- double result = genrand_res53();
+ double result = libis_genrand_res53();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @else
  @brief 二つの乱数から [0,1) の53ビット値を生成。
  @return 二つの乱数から [0,1) の53ビット値を生成（double）。
- @details 共有の生成器状態を更新する。倍精度への変換前に整数のシフト演算を行う。 戻り式の例は `(a*67108864.0+b)*(1.0/9007199254740992.0)`。
+ @details 未初期化の場合は種 5489 を使用する。初期化を含め、複数スレッドからの利用時は排他制御する。
  @code{.c}
- double result = genrand_res53();
+ double result = libis_genrand_res53();
  @endcode
  @see Matsumoto and Nishimura, Mersenne Twister (1998).
  @endif
  */
-double genrand_res53(void) 
+double libis_genrand_res53(void)
 { 
-    unsigned long a=genrand_int32()>>5, b=genrand_int32()>>6; 
+    unsigned long a=libis_genrand_int32()>>5, b=libis_genrand_int32()>>6;
     return(a*67108864.0+b)*(1.0/9007199254740992.0); 
 } 
 /* These real versions are due to Isaku Wada, 2002/01/09 added */

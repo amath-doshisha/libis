@@ -17,13 +17,13 @@ void multi_get(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     type=buf[0];
   }
   // y=get(type,x)
-  y=array_get(type,x);
+  y=libis_array_get(type,x);
   // error
   if(y==NULL){ MATLAB_ERROR("y=multi_get(x): not supported type, or not supported size."); }
   // output
   plhs[0]=array_to_mxArray(y);
-  x=array_free(x);
-  y=array_free(y);
+  x=libis_array_free(x);
+  y=libis_array_free(y);
   if(buf!=NULL){ mxFree(buf); }
   return;
 }

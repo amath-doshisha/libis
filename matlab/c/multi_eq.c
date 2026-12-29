@@ -12,14 +12,14 @@ void multi_eq(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   x=mxArray_to_array(prhs[N0]);
   y=mxArray_to_array(prhs[N0+1]);
   // z=eq(x,y)
-  z=array_eq(x,y);
+  z=libis_array_eq(x,y);
   // error
   if(z==NULL){ MATLAB_ERROR("z=multi_eq(x,y): not supported type, or not supported size."); }
   // output
   plhs[0]=array_to_mxArray(z);  
-  x=array_free(x);
-  y=array_free(y);
-  z=array_free(z);
+  x=libis_array_free(x);
+  y=libis_array_free(y);
+  z=libis_array_free(z);
   return;
 }
   

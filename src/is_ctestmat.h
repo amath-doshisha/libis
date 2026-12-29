@@ -5,7 +5,7 @@
 
 #include<is_cmulti.h>
 
-void cmat_toeplitz(int m, int n, cmulti **A, int LDA, int k, double *a, int offset);
-void cmat_cauchy(int m, int n, cmulti **A, int LDA);
+void libis_cmat_toeplitz(int m, int n, cmulti **A, int LDA, int k, double *a, int offset);
+void libis_cmat_hilbert(int m, int n, cmulti **A, int LDA);
 
 #endif

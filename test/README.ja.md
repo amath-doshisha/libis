@@ -23,14 +23,14 @@ ctest --test-dir build/tests -C Release -L numerical --output-on-failure
 
 |場所|CTest ラベル|確認する内容|
 |---|---|---|
-|unit/|unit|mt19937_sequence（単一シードと配列初期化の乱数列）、行列の列間隔と余白、対数の底、文字列分割、エラー処理、hash_compat（11関数の旧版出力と PJWHash 衝突時の記号検索）|
+|unit/|unit|mt19937_sequence（単一シードと配列初期化の乱数列）、行列の列間隔と余白、対数の底、文字列分割、エラー処理、hash_compat（11関数の旧版出力と libis_pjw_hash 衝突時の記号検索）|
 |numerical/|numerical|MPFR の参照値、区間包含、LU 分解、有理数演算、ヤコビ行列、重複固有値|
-|regression/|regression、diagnostic、numerical|既存の C 例題18本。従来の実行名を維持。test_strings は分割した各成分と NULL の位置も検査|
+|regression/|regression、diagnostic、numerical|C の回帰試験 18 本。test_strings は分割した各成分と NULL の位置も検査|
 |integration/|integration、api、cli|配布 API、保存形式、入出力障害、部分解放、CLI 実行|
 |api/|api、integration、package、別途実行|compat.c による API 互換性、Clang による公開宣言の照合。手順は [API ガイド](../docs/guides/api.ja.md)|
 |package/|package、integration|mt19937_notice（原著作権表示・再配布3条件・免責文と欠落時の拒否）、インストール先のライブラリを使った外部プログラムのビルドと実行|
 |matlab/|matlab、static|クラスからの呼び出しと MEX 登録の静的照合。MEX ビルドでは MATLAB 実行試験も登録|
-|docs/|docs、static、integration|同梱ガイドのリンク、Doxygen の生成先と旧 HTML の保護|
+|docs/|docs、static、integration|同梱ガイドのリンク、Doxygen の生成先と日英の言語選択|
 |../samples/|samples、numerical、matlab|C の7例と MEX 有効時の配布先 MATLAB 用例|
 |plot/|対象外|semilogy.par は Grace 用の作図設定（横軸は線形、縦軸は対数）。合否判定には使用しない|
 
@@ -84,7 +84,7 @@ Python 3 があれば `python3 -B test/docs/check.py` で同梱ガイドのリ�
 
 `docs_ai_example` は Python 3 があり、`installed_package` と同じインストール条件を満たすと登録される。ビルド先の guide-test 以下に別途インストールし、日英で一致した C と CMake の掲載例を取り出してビルド・実行する。最小例は終了値と本文の期待出力を照合し、連立方程式の例は別ビルドで残差判定の終了値を確認する。プリセット、インストール先、型別の関数対応表、試験登録条件も文書検査で照合する。シェルのコードブロックは自動実行しない。
 
-CMake 構成時に Doxygen と make も見つかると `ctest --test-dir build/tests -L docs --output-on-failure` に生成試験が加わる。一時コピーで `make docs` を実行し、日英の利用ガイド、公開関数一覧、HTML 内のローカル参照、C 用例7本と原本の一致、既存の docs/html の保護を確認する。外部サイトの応答や個別の関数説明の正しさは検査対象外。
+CMake 構成時に Doxygen と make も見つかると `ctest --test-dir build/tests -L docs --output-on-failure` に生成試験が加わる。一時コピーで `make docs` を実行し、日英の利用ガイド、公開関数一覧、HTML 内のローカル参照、C 用例7本と原本の一致、言語選択ページと公開・未提供の関数一覧の一致を確認する。外部サイトの応答や個別の関数説明の正しさは検査対象外。
 
 生成前に Doxygen の版を記録する。1.18.0 はコメント解析中に異常終了（SIGBUS）する場合があるため、過去の生成に成功していても使用を停止する。修正を含む [上流の開発版 26e90877](https://github.com/doxygen/doxygen/commit/26e908779f448574c6b8918aff21a40565a89a57) などを使う。この開発版は 1.19.0 と表示される。版番号だけでは開発版のコミットを特定できない。
 
@@ -119,7 +119,7 @@ Visual Studio の場合は実行ファイルがある Release 等のディレク
 - interval_operations.c は実区間と複素区間の中点比較、混合型の両端、比較モード、中点の二進指数、実部と虚部の整数化・桁調整を検査する。
 - complex_qr.c は複素 QR 法の固有値と重複度、Schur 形、Frobenius ノルム、入力と列の余白の保持を 53・128・256 ビットで検査する。
 - interval_bounds.c は MPFR の方向丸めを有理数 1/3 と比較する。区間除算の零端点、整数の単一点指数、非単一点指数の未対応も検査する。区間包含と Krawczyk 法の背景は Moore, Kearfott, Cloud, *Introduction to Interval Analysis* を参照。
-- lu.c の後退誤差と eigenpairs.c の正規化残差は無限大ノルムを使う。重複固有値では既知の基底を deig_sort に渡し、並べ替え後の射影行列を比較する。超平面制約法 dhpeig は収束した実固有対の個数 k を返す。重複固有値がある場合は全数を保証しない。diag(2,2,5) と diag(5,2,2) では 0 ≤ k ≤ 3 を認め、先頭 k 組だけについて固有ベクトルが非零であることと正規化残差を検査する。誤差の解釈は Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed. を参照。
+- lu.c の後退誤差と eigenpairs.c の正規化残差は無限大ノルムを使う。重複固有値では既知の基底を libis_deig_sort に渡し、並べ替え後の射影行列を比較する。超平面制約法 libis_dhpeig は収束した実固有対の個数 k を返す。重複固有値がある場合は全数を保証しない。diag(2,2,5) と diag(5,2,2) では 0 ≤ k ≤ 3 を認め、先頭 k 組だけについて固有ベクトルが非零であることと正規化残差を検査する。誤差の解釈は Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed. を参照。
 - newton.py は三角関数系と多項式系の残差を別に再計算する。両者が許容値内でも、前者では証明不成立、後者では成功を期待する。
 
 ## MATLAB ゲートウェイの構成

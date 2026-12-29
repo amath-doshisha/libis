@@ -1,13 +1,13 @@
 # iSystem Library (libis)
 
-[日本語版](README.ja.md) · [Manual](docs/guides/manual.md) · [AI guide](docs/guides/ai.md)
+[日本語版](README.ja.md) · [Manual](docs/README.md) · [AI guide](docs/guides/ai.md) · [Online C API](https://amath-doshisha.github.io/libis/)
 
 libis provides multiple-precision arithmetic, interval operations, linear solvers and eigenvalue routines for C and MATLAB.
 
 <!-- LIBIS:SELECTION -->
 **Release**
 
-Selected binaries · `a446a0706438e37c9f1b7fcb0648fd4de7bc289a`
+Selected binaries · `b718f42e76b90f16683cd33d1edabf830802a1ce`
 
 [C kits](lib/PACKAGES.md) · macos/arm64/appleclang, macos/arm64/gcc, macos/arm64/llvm, macos/universal2/appleclang
 Build MEX locally from source.
@@ -89,6 +89,8 @@ A successful delivery check prints `FILES OK`. For a development checkout withou
 <a id="step-3-1"></a>
 
 ### 3.1 macOS
+
+The prebuilt C libraries are tested on macOS 27.3.1 with Apple silicon. The x86_64 slice is tested under Rosetta. Earlier macOS versions and Intel hardware remain unverified. Use route III to build for your own system.
 
 <a id="step-3-1-1"></a>
 
@@ -286,11 +288,11 @@ For method III, continue below. For a verified kit, use the project above with t
 ```c
 #include <isys.h>
 int main(void) {
-    rmulti *x = rallocate_prec(128);
+    rmulti *x = libis_rallocate_prec(128);
     mpfr_set_ui(x, 3, MPFR_RNDN);
     mpfr_sub_ui(x, x, 2, MPFR_RNDN);
     mpfr_printf("difference = %.0Rf\n", x);
-    rmfree(x);
+    libis_rmfree(x);
     return 0;
 }
 ```
@@ -514,7 +516,7 @@ libis('copy')
 libis('install')
 ```
 
-[Legacy commands and name conflicts](matlab/README.md#compatibility)
+[Name conflicts](matlab/README.md#compatibility)
 
 Activation with `libis('start')` or `libis('build',...)` removes the temporary `setup/` path when it finishes. The paths needed for calculations remain available.
 

@@ -283,7 +283,7 @@ libis_test_driver(test_manual test/numerical/manual.c)
 add_test(NAME manual_contracts COMMAND test_manual)
 set_tests_properties(manual_contracts PROPERTIES LABELS "docs;numerical" TIMEOUT 15)
 
-foreach(case IN ITEMS interval_bounds interval_operations complex_qr eigenpairs bigint_arithmetic jacobian)
+foreach(case IN ITEMS interval_bounds interval_operations api_shapes api_review array_ops complex_qr eigenpairs bigint_arithmetic jacobian)
   libis_test_driver(test_${case} test/numerical/${case}.c)
   add_test(NAME ${case} COMMAND test_${case})
   set_tests_properties(${case} PROPERTIES LABELS numerical TIMEOUT 15)

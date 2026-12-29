@@ -10,38 +10,38 @@
 #include"is_rmulti.h"
 #include"is_cmulti.h"
 
-#define FR(F) func_retain(F)
+#define FR(F) libis_func_retain(F)
 
 //////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: degree.
+ @brief Return the degree of an expression or the maximum degree in a polynomial list.
  @param[in] f Expression node f.
  @return Result of type int.
- @details No explicit precision or rounding argument.
+ @details Returns zero for NULL or unrecognized expressions.
  @code{.c}
- int result = func_degree(f);
+ int result = libis_func_degree(f);
  @endcode
- @see func_is_var(), func_is_mono_not_num(), func_is_poly(), func_is_poly_list()
+ @see libis_func_is_var(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_is_poly_list()
  @else
- @brief 数式処理の次数。
+ @brief 式の次数を返す。多項式リストでは次数の最大値を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 明示的な精度・丸め引数なし。
+ @details NULL または対象外の式では 0 を返す。
  @code{.c}
- int result = func_degree(f);
+ int result = libis_func_degree(f);
  @endcode
- @see func_is_var(), func_is_mono_not_num(), func_is_poly(), func_is_poly_list()
+ @see libis_func_is_var(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_is_poly_list()
  @endif
  */
-int func_degree(func_t *f)
+int libis_func_degree(func_t *f)
 {
   if(f==NULL)                     { return 0; }
-  else if(func_is_var(f))         { return func_var_degree(f); }
-  else if(func_is_mono_not_num(f)){ return func_mono_degree(f); }
-  else if(func_is_poly(f))        { return func_poly_degree_max(f); }
-  else if(func_is_poly_list(f))   { return func_list_degree_max(f); }
+  else if(libis_func_is_var(f))         { return libis_func_var_degree(f); }
+  else if(libis_func_is_mono_not_num(f)){ return libis_func_mono_degree(f); }
+  else if(libis_func_is_poly(f))        { return libis_func_poly_degree_max(f); }
+  else if(libis_func_is_poly_list(f))   { return libis_func_list_degree_max(f); }
   else                            { return 0; }
 }
 
@@ -49,34 +49,32 @@ int func_degree(func_t *f)
 
 /**
  @if en
- @brief Test for poly.
+ @brief Test for a monomial or an unpowered sum of monomials.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `0`, `1`.
  @code{.c}
- int result = func_is_poly(f);
+ int result = libis_func_is_poly(f);
  @endcode
- @see func_is_mono_not_num(), func_is_number(), func_is_add(), func_power(), func_asize()
+ @see libis_func_is_mono_not_num(), libis_func_is_number(), libis_func_is_add(), libis_func_power(), libis_func_asize()
  @else
- @brief 多項式かどうかを判定。
+ @brief 単項式または指数 1 の単項式の和かどうかを判定する。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `0`, `1`。
  @code{.c}
- int result = func_is_poly(f);
+ int result = libis_func_is_poly(f);
  @endcode
- @see func_is_mono_not_num(), func_is_number(), func_is_add(), func_power(), func_asize()
+ @see libis_func_is_mono_not_num(), libis_func_is_number(), libis_func_is_add(), libis_func_power(), libis_func_asize()
  @endif
  */
-int func_is_poly(func_t *f)                                     //多項式であるか
+int libis_func_is_poly(func_t *f)                                     //多項式であるか
 {
   int i;
   if(f==NULL) return 0;
-  if(func_is_mono_not_num(f)) return 1;
-  if(func_is_number(f)) return 1;
-  if(func_is_add(f) && func_power(f)==1){
-    for(i=0; i<func_asize(f); i++){
-      if(!func_is_mono_not_num(f->a[i]) && !func_is_number(f->a[i])) return 0;
+  if(libis_func_is_mono_not_num(f)) return 1;
+  if(libis_func_is_number(f)) return 1;
+  if(libis_func_is_add(f) && libis_func_power(f)==1){
+    for(i=0; i<libis_func_asize(f); i++){
+      if(!libis_func_is_mono_not_num(f->a[i]) && !libis_func_is_number(f->a[i])) return 0;
     }
     return 1;
   }
@@ -85,32 +83,30 @@ int func_is_poly(func_t *f)                                     //多項式で�
 
 /**
  @if en
- @brief Test for poly list.
+ @brief Test whether f is a list consisting entirely of polynomials.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `0`, `1`.
  @code{.c}
- int result = func_is_poly_list(f);
+ int result = libis_func_is_poly_list(f);
  @endcode
- @see func_is_list(), func_asize(), func_is_poly()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_is_poly()
  @else
- @brief 多項式・リストかどうかを判定。
+ @brief すべての要素が多項式であるリストかどうかを判定する。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `0`, `1`。
  @code{.c}
- int result = func_is_poly_list(f);
+ int result = libis_func_is_poly_list(f);
  @endcode
- @see func_is_list(), func_asize(), func_is_poly()
+ @see libis_func_is_list(), libis_func_asize(), libis_func_is_poly()
  @endif
  */
-int func_is_poly_list(func_t *f)                                 //listかつ多項式であるか
+int libis_func_is_poly_list(func_t *f)                                 //listかつ多項式であるか
 {
   int i;
   if(f==NULL) return 0;
-  if(!func_is_list(f)) return 0;
-  for(i=0;i<func_asize(f);i++){
-    if(!func_is_poly(f->a[i])) return 0;
+  if(!libis_func_is_list(f)) return 0;
+  for(i=0;i<libis_func_asize(f);i++){
+    if(!libis_func_is_poly(f->a[i])) return 0;
   }
   return 1;
 }
@@ -119,82 +115,76 @@ int func_is_poly_list(func_t *f)                                 //listかつ多
 
 /**
  @if en
- @brief Symbolic expressions: poly get lt.
+ @brief Borrow the leading term of f.
  @param[in] f Expression node f.
  @return Borrowed node. Retain it before releasing its owner.
- @details Return expressions include `NULL`, `f->a[0]`, `f`.
  @code{.c}
- func_t * result = func_poly_get_lt(f);
+ func_t * result = libis_func_poly_get_lt(f);
  @endcode
- @see func_is_poly(), func_is_add(), func_power(), func_asize()
+ @see libis_func_is_poly(), libis_func_is_add(), libis_func_power(), libis_func_asize()
  @else
- @brief 数式処理の多項式・取得・先頭項。
+ @brief f の先頭項を借用する。
  @param[in] f 式ノード f。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 戻り式の例は `NULL`, `f->a[0]`, `f`。
+ @return 借用ノード。所有元を解放した後も使う場合は事前に libis_func_retain() する。
  @code{.c}
- func_t * result = func_poly_get_lt(f);
+ func_t * result = libis_func_poly_get_lt(f);
  @endcode
- @see func_is_poly(), func_is_add(), func_power(), func_asize()
+ @see libis_func_is_poly(), libis_func_is_add(), libis_func_power(), libis_func_asize()
  @endif
  */
-func_t *func_poly_get_lt(func_t *f)
+func_t *libis_func_poly_get_lt(func_t *f)
 {
-  if     (!func_is_poly(f))                                   { return NULL; }
-  else if(func_is_add(f) && func_power(f)==1 && func_asize(f)>0){ return f->a[0]; }
+  if     (!libis_func_is_poly(f))                                   { return NULL; }
+  else if(libis_func_is_add(f) && libis_func_power(f)==1 && libis_func_asize(f)>0){ return f->a[0]; }
   return f;
 }
 
 /**
  @if en
- @brief Symbolic expressions: poly get lc.
+ @brief Borrow the explicit coefficient of a nonconstant leading term. Return NULL for constants and implicit coefficients.
  @param[in] f Expression node f.
  @return Borrowed node. Retain it before releasing its owner.
- @details Return expressions include `func_mono_get_coeff(func_poly_get_lt(f))`.
  @code{.c}
- func_t * result = func_poly_get_lc(f);
+ func_t * result = libis_func_poly_get_lc(f);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @else
- @brief 数式処理の多項式・取得・先頭係数。
+ @brief 非定数の先頭項の明示係数を借用する。定数や係数が省略された場合は NULL を返す。
  @param[in] f 式ノード f。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 戻り式の例は `func_mono_get_coeff(func_poly_get_lt(f))`。
+ @return 借用ノード。所有元を解放した後も使う場合は事前に libis_func_retain() する。
  @code{.c}
- func_t * result = func_poly_get_lc(f);
+ func_t * result = libis_func_poly_get_lc(f);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @endif
  */
-func_t *func_poly_get_lc(func_t *f)
+func_t *libis_func_poly_get_lc(func_t *f)
 {
-  return func_mono_get_coeff(func_poly_get_lt(f));
+  return libis_func_mono_get_coeff(libis_func_poly_get_lt(f));
 }
 
 /**
  @if en
- @brief Symbolic expressions: poly get lm.
+ @brief Borrow the variable part of the leading term, or NULL if absent.
  @param[in] f Expression node f.
  @return Borrowed node. Retain it before releasing its owner.
- @details Return expressions include `func_mono_get_var(func_poly_get_lt(f))`.
  @code{.c}
- func_t * result = func_poly_get_lm(f);
+ func_t * result = libis_func_poly_get_lm(f);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @else
- @brief 数式処理の多項式・取得・先頭単項式。
+ @brief 先頭項の変数部分を借用する。存在しない場合は NULL を返す。
  @param[in] f 式ノード f。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 戻り式の例は `func_mono_get_var(func_poly_get_lt(f))`。
+ @return 借用ノード。所有元を解放した後も使う場合は事前に libis_func_retain() する。
  @code{.c}
- func_t * result = func_poly_get_lm(f);
+ func_t * result = libis_func_poly_get_lm(f);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @endif
  */
-func_t *func_poly_get_lm(func_t *f)
+func_t *libis_func_poly_get_lm(func_t *f)
 {
-  return func_mono_get_var(func_poly_get_lt(f));
+  return libis_func_mono_get_var(libis_func_poly_get_lt(f));
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -202,37 +192,35 @@ func_t *func_poly_get_lm(func_t *f)
 //n次の項をget x^n
 /**
  @if en
- @brief Symbolic expressions: poly get mono ntarm.
+ @brief Find the first term of total degree n.
  @param[in] f Expression node f.
- @param[in] n Integer count, index or exponent for this operation.
- @return Borrowed node. Retain it before releasing its owner.
- @details Return expressions include `f`, `NULL`, `f->a[i]`.
+ @param[in] n Total degree to match.
+ @return Borrowed monomial or NULL if absent.
  @code{.c}
- func_t * result = func_poly_get_mono_ntarm(f, n);
+ func_t * result = libis_func_poly_get_mono_degree_n(f, n);
  @endcode
- @see func_is_mono(), func_mono_degree(), func_is_poly(), func_asize()
+ @see libis_func_is_mono(), libis_func_mono_degree(), libis_func_is_poly(), libis_func_asize()
  @else
- @brief 数式処理の多項式・取得・単項式・指定項。
+ @brief 全次数が n の最初の項を探す。
  @param[in] f 式ノード f。
- @param[in] n 処理対象の個数、添字または指数。
- @return 借用ノード。所有元を解放した後も使う場合は事前に func_retain() する。
- @details 戻り式の例は `f`, `NULL`, `f->a[i]`。
+ @param[in] n 検索する全次数。
+ @return 借用した単項式。該当しなければ NULL。
  @code{.c}
- func_t * result = func_poly_get_mono_ntarm(f, n);
+ func_t * result = libis_func_poly_get_mono_degree_n(f, n);
  @endcode
- @see func_is_mono(), func_mono_degree(), func_is_poly(), func_asize()
+ @see libis_func_is_mono(), libis_func_mono_degree(), libis_func_is_poly(), libis_func_asize()
  @endif
  */
-func_t *func_poly_get_mono_ntarm(func_t *f,int n)
+func_t *libis_func_poly_get_mono_degree_n(func_t *f,int n)
 { 
   int i,j;
-  if(func_is_mono(f)){
-    j=func_mono_degree(f);
+  if(libis_func_is_mono(f)){
+    j=libis_func_mono_degree(f);
     if(n==j){ return f; }else{ return NULL; }
   }
-  else if(func_is_poly(f)){
-    for(i=0; i<func_asize(f); i++){
-      j=func_mono_degree(f->a[i]);
+  else if(libis_func_is_poly(f)){
+    for(i=0; i<libis_func_asize(f); i++){
+      j=libis_func_mono_degree(f->a[i]);
       if(n==j){ return f->a[i]; }
     }
   }
@@ -241,37 +229,35 @@ func_t *func_poly_get_mono_ntarm(func_t *f,int n)
 
 /**
  @if en
- @brief Symbolic expressions: poly clone coeff ntarm.
+ @brief Clone the coefficient of the first term of total degree n. A missing term gives zero and an implicit coefficient gives one.
  @param[in] f Expression node f.
- @param[in] n Integer count, index or exponent for this operation.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `NULL`, `func_zero()`, `func_clone(FR(a))`, `func_one()`.
+ @param[in] n Total degree to match.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_poly_clone_coeff_ntarm(f, n);
+ func_t * result = libis_func_poly_clone_coeff_degree_n(f, n);
  @endcode
- @see func_is_poly(), func_poly_get_mono_ntarm(), func_is_number(), func_mono_get_coeff()
+ @see libis_func_is_poly(), libis_func_poly_get_mono_degree_n(), libis_func_is_number(), libis_func_mono_get_coeff()
  @else
- @brief 数式処理の多項式・複製・係数・指定項。
+ @brief 全次数が n の最初の項の係数を複製する。該当項がなければ零、係数省略時は一。
  @param[in] f 式ノード f。
- @param[in] n 処理対象の個数、添字または指数。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `NULL`, `func_zero()`, `func_clone(FR(a))`, `func_one()`。
+ @param[in] n 検索する全次数。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_poly_clone_coeff_ntarm(f, n);
+ func_t * result = libis_func_poly_clone_coeff_degree_n(f, n);
  @endcode
- @see func_is_poly(), func_poly_get_mono_ntarm(), func_is_number(), func_mono_get_coeff()
+ @see libis_func_is_poly(), libis_func_poly_get_mono_degree_n(), libis_func_is_number(), libis_func_mono_get_coeff()
  @endif
  */
-func_t *func_poly_clone_coeff_ntarm(func_t *f,int n)
+func_t *libis_func_poly_clone_coeff_degree_n(func_t *f,int n)
 {
   func_t *a;
-  if(!func_is_poly(f)){ return NULL; }
-  a=func_poly_get_mono_ntarm(f,n);
-  if(a==NULL){ return func_zero(); }
-  if(func_is_number(a)){ return func_clone(FR(a)); }
-  a=func_mono_get_coeff(a);
-  if(a==NULL){ return func_one(); }
-  return func_clone(FR(a));
+  if(!libis_func_is_poly(f)){ return NULL; }
+  a=libis_func_poly_get_mono_degree_n(f,n);
+  if(a==NULL){ return libis_func_zero(); }
+  if(libis_func_is_number(a)){ return libis_func_clone(FR(a)); }
+  a=libis_func_mono_get_coeff(a);
+  if(a==NULL){ return libis_func_one(); }
+  return libis_func_clone(FR(a));
 }
 
 /////////////////////////////////////////////////////////////////////
@@ -279,86 +265,71 @@ func_t *func_poly_clone_coeff_ntarm(func_t *f,int n)
 //変数の個数を数える
 /**
  @if en
- @brief Symbolic expressions: poly n var.
+ @brief Count distinct polynomial variables, or return -1 for a non-polynomial.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Return expressions include `func_mono_n_var(f)`, `-1`, `count`.
  @code{.c}
- int result = func_poly_n_var(f);
+ int result = libis_func_poly_n_var(f);
  @endcode
- @see func_is_mono(), func_is_poly(), func_asize(), func_mono_n_var(), func_mono_get_var()
+ @see libis_func_is_mono(), libis_func_is_poly(), libis_func_asize(), libis_func_mono_n_var(), libis_func_mono_get_var()
  @else
- @brief 数式処理の多項式・整数指数・変数。
+ @brief 多項式に現れる異なる変数の個数を返す。多項式以外では -1。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 戻り式の例は `func_mono_n_var(f)`, `-1`, `count`。
  @code{.c}
- int result = func_poly_n_var(f);
+ int result = libis_func_poly_n_var(f);
  @endcode
- @see func_is_mono(), func_is_poly(), func_asize(), func_mono_n_var(), func_mono_get_var()
+ @see libis_func_is_mono(), libis_func_is_poly(), libis_func_asize(), libis_func_mono_n_var(), libis_func_mono_get_var()
  @endif
  */
-int func_poly_n_var(func_t *f)
+int libis_func_poly_n_var(func_t *f)
 {
-  int i,j,k,a,b,count=0;
-  func_t *g=NULL,*h=NULL;
-  if(func_is_mono(f)) return func_mono_n_var(f);
-  if(!func_is_poly(f)) return -1;
-  for(i=0;i<func_asize(f);i++){
-    a=func_mono_n_var(f->a[i]);
-    count=count+a;
-  }
-  for(i=0;i<func_asize(f)-1;i++){
-    g=func_mono_get_var(f->a[i]);
-    h=func_mono_get_var(f->a[i+1]);
-    if(g!=NULL && h!=NULL){
-      for(j=0;j<func_var_size(g); j++){
-	a=g->p.var->num[j];
-	for(k=0;k<func_var_size(h); k++){
-	  b=h->p.var->num[k];
-	  if(a==b) count=count-1;
-	}
+  int i,j,k,count=0;
+  if(libis_func_is_mono(f)) return libis_func_mono_n_var(f);
+  if(!libis_func_is_poly(f)) return -1;
+  for(i=0; i<libis_func_asize(f); i++){
+    func_t *v=libis_func_mono_get_var(f->a[i]);
+    if(v==NULL) continue;
+    for(j=0; j<libis_func_var_size(v); j++){
+      int n=v->p.var->num[j];
+      for(k=0; k<i; k++){
+        if(libis_func_mono_exist_varn(f->a[k],n)) break;
       }
+      if(k==i) count++;
     }
-    g=NULL;
-    h=NULL;
   }
-  g=func_del(g);
-  h=func_del(h);    
   return count;
 }
 
 //第n関数が存在するか
 /**
  @if en
- @brief Symbolic expressions: poly exist varn.
+ @brief Test whether variable n occurs in the polynomial.
  @param[in] f Expression node f.
- @param[in] n Integer count, index or exponent for this operation.
+ @param[in] n Variable index.
  @return Result of type int.
- @details Return expressions include `func_mono_exist_varn(f,n)`, `0`, `1`.
  @code{.c}
- int result = func_poly_exist_varn(f, n);
+ int result = libis_func_poly_exist_varn(f, n);
  @endcode
- @see func_is_mono(), func_is_poly(), func_asize(), func_mono_exist_varn()
+ @see libis_func_is_mono(), libis_func_is_poly(), libis_func_asize(), libis_func_mono_exist_varn()
  @else
- @brief 数式処理の多項式・存在・変数番号。
+ @brief 多項式に変数番号 n が現れるかを判定する。
  @param[in] f 式ノード f。
- @param[in] n 処理対象の個数、添字または指数。
+ @param[in] n 変数番号。
  @return int 型の結果。
- @details 戻り式の例は `func_mono_exist_varn(f,n)`, `0`, `1`。
  @code{.c}
- int result = func_poly_exist_varn(f, n);
+ int result = libis_func_poly_exist_varn(f, n);
  @endcode
- @see func_is_mono(), func_is_poly(), func_asize(), func_mono_exist_varn()
+ @see libis_func_is_mono(), libis_func_is_poly(), libis_func_asize(), libis_func_mono_exist_varn()
  @endif
  */
-int func_poly_exist_varn(func_t *f, int n)
+int libis_func_poly_exist_varn(func_t *f, int n)
 {
   int i;
-  if(func_is_mono(f)) return func_mono_exist_varn(f,n);
-  if(!func_is_poly(f)) return 0;
-  for(i=0; i<func_asize(f); i++){
-    if(func_mono_exist_varn(f->a[i],n)){ return 1; }
+  if(libis_func_is_mono(f)) return libis_func_mono_exist_varn(f,n);
+  if(!libis_func_is_poly(f)) return 0;
+  for(i=0; i<libis_func_asize(f); i++){
+    if(libis_func_mono_exist_varn(f->a[i],n)){ return 1; }
   }
   return 0;
 }
@@ -368,36 +339,34 @@ int func_poly_exist_varn(func_t *f, int n)
 //１変数多項式の判定 文字番号出力
 /**
  @if en
- @brief Symbolic expressions: poly var1n.
+ @brief Return the sole variable index, or -1 if there is no unique variable.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Return expressions include `-1`, `func_mono_var1n(f)`, `a`.
  @code{.c}
- int result = func_poly_var1n(f);
+ int result = libis_func_poly_var1n(f);
  @endcode
- @see func_is_number(), func_is_mono_not_num(), func_is_poly(), func_is_add(), func_power()
+ @see libis_func_is_number(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_is_add(), libis_func_power()
  @else
- @brief 数式処理の多項式・単一変数番号。
+ @brief 一変数多項式の変数番号を返す。変数が一意に定まらない場合は -1。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 戻り式の例は `-1`, `func_mono_var1n(f)`, `a`。
  @code{.c}
- int result = func_poly_var1n(f);
+ int result = libis_func_poly_var1n(f);
  @endcode
- @see func_is_number(), func_is_mono_not_num(), func_is_poly(), func_is_add(), func_power()
+ @see libis_func_is_number(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_is_add(), libis_func_power()
  @endif
  */
-int func_poly_var1n(func_t *f)
+int libis_func_poly_var1n(func_t *f)
 {
-  int i,a,b;
-  if     (func_is_number(f))             { return -1; }
-  else if(func_is_mono_not_num(f))       { return func_mono_var1n(f); }
-  else if(!func_is_poly(f))              { return -1; }
-  else if(!(func_is_add(f) && func_power(f)==1)){ return -1; }
-  a=func_mono_var1n(f->a[0]);
-  for(i=1; i<func_asize(f); i++){
-    b=func_mono_var1n(f->a[i]);
-    if(!func_is_number(f->a[i]) && a!=b) return -1;
+  int i,a=-1;
+  if(libis_func_is_mono(f)) return libis_func_mono_var1n(f);
+  if(!libis_func_is_poly(f)) return -1;
+  for(i=0; i<libis_func_asize(f); i++){
+    int b;
+    if(libis_func_is_number(f->a[i])) continue;
+    b=libis_func_mono_var1n(f->a[i]);
+    if(b<0 || (a>=0 && a!=b)) return -1;
+    a=b;
   }
   return a;
 }
@@ -406,42 +375,42 @@ int func_poly_var1n(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: poly lm lcm.
+ @brief Return the least common multiple of the two leading monomials.
  @param[in] f Transfer one owned reference.
  @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `lcm`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_poly_lm_lcm(f, g);
+ func_t * result = libis_func_poly_lm_lcm(f, g);
  @endcode
- @see func_is_poly(), func_poly_get_lm(), func_var_lcm(), func_one(), func_del()
+ @see libis_func_is_poly(), libis_func_poly_get_lm(), libis_func_var_lcm(), libis_func_one(), libis_func_del()
  @else
- @brief 数式処理の多項式・先頭単項式・最小公倍数。
+ @brief 二つの先頭単項式の最小公倍数を返す。
  @param[in] f 所有する参照を一つ渡す。
  @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `lcm`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_poly_lm_lcm(f, g);
+ func_t * result = libis_func_poly_lm_lcm(f, g);
  @endcode
- @see func_is_poly(), func_poly_get_lm(), func_var_lcm(), func_one(), func_del()
+ @see libis_func_is_poly(), libis_func_poly_get_lm(), libis_func_var_lcm(), libis_func_one(), libis_func_del()
  @endif
  */
-func_t *func_poly_lm_lcm(func_t *f, func_t *g)
+func_t *libis_func_poly_lm_lcm(func_t *f, func_t *g)
 {
   func_t *lcm=NULL,*f_lm=NULL,*g_lm=NULL;
-  if(func_is_poly(f) && func_is_poly(g)){
-    f_lm=func_poly_get_lm(f);
-    g_lm=func_poly_get_lm(g);
-    if     (f_lm!=NULL && g_lm!=NULL) { lcm=func_var_lcm(FR(f_lm),FR(g_lm)); }
+  if(libis_func_is_poly(f) && libis_func_is_poly(g)){
+    f_lm=libis_func_poly_get_lm(f);
+    g_lm=libis_func_poly_get_lm(g);
+    if     (f_lm!=NULL && g_lm!=NULL) { lcm=libis_func_var_lcm(FR(f_lm),FR(g_lm)); }
     else if(f_lm==NULL && g_lm!=NULL) { lcm=FR(g_lm); }
     else if(f_lm!=NULL && g_lm==NULL) { lcm=FR(f_lm); }
-    else                              { lcm=func_one(); }
+    else                              { lcm=libis_func_one(); }
   }
   f_lm=NULL;
   g_lm=NULL;
-  f=func_del(f);
-  g=func_del(g);
+  f=libis_func_del(f);
+  g=libis_func_del(g);
   return lcm;
 }
 
@@ -449,64 +418,60 @@ func_t *func_poly_lm_lcm(func_t *f, func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: poly can div.
+ @brief Test divisibility of the variable part of the leading term of f by that of g.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Return expressions include `func_mono_can_div(func_poly_get_lt(f),func_poly_get_lt(g))`.
+ @return 1 if both leading terms are nonzero and divisibility holds, 0 otherwise. A nonzero constant divisor is allowed.
  @code{.c}
- int result = func_poly_can_div(f, g);
+ int result = libis_func_poly_can_div(f, g);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @else
- @brief 数式処理の多項式・可否・商。
+ @brief f の先頭項の変数部分が g の先頭項の変数部分で割り切れるかを判定する。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 戻り式の例は `func_mono_can_div(func_poly_get_lt(f),func_poly_get_lt(g))`。
+ @return 両方の先頭項が非零かつ整除できれば 1、それ以外は 0。非零定数でも割れる。
  @code{.c}
- int result = func_poly_can_div(f, g);
+ int result = libis_func_poly_can_div(f, g);
  @endcode
- @see func_poly_get_lt()
+ @see libis_func_poly_get_lt()
  @endif
  */
-int func_poly_can_div(func_t *f, func_t *g)
+int libis_func_poly_can_div(func_t *f, func_t *g)
 {
-  return func_mono_can_div(func_poly_get_lt(f),func_poly_get_lt(g));
+  return libis_func_mono_can_div(libis_func_poly_get_lt(f),libis_func_poly_get_lt(g));
 }
 
 ////////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Symbolic expressions: poly degree max.
+ @brief Return the maximum total degree of the terms.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Return expressions include `0`, `func_mono_degree(f)`, `a`.
  @code{.c}
- int result = func_poly_degree_max(f);
+ int result = libis_func_poly_degree_max(f);
  @endcode
- @see func_is_number(), func_is_mono_not_num(), func_is_poly(), func_mono_degree(), func_asize()
+ @see libis_func_is_number(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_mono_degree(), libis_func_asize()
  @else
- @brief 数式処理の多項式・次数・最大。
+ @brief 各項の全次数の最大値を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 戻り式の例は `0`, `func_mono_degree(f)`, `a`。
  @code{.c}
- int result = func_poly_degree_max(f);
+ int result = libis_func_poly_degree_max(f);
  @endcode
- @see func_is_number(), func_is_mono_not_num(), func_is_poly(), func_mono_degree(), func_asize()
+ @see libis_func_is_number(), libis_func_is_mono_not_num(), libis_func_is_poly(), libis_func_mono_degree(), libis_func_asize()
  @endif
  */
-int func_poly_degree_max(func_t *f)
+int libis_func_poly_degree_max(func_t *f)
 {
   int a,b,i;
-  if(func_is_number(f)) return 0;
-  if(func_is_mono_not_num(f)) return func_mono_degree(f);
-  if(func_is_poly(f)){
-    a=func_mono_degree(f->a[0]);
-    for(i=1; i<func_asize(f); i++){
-      b=func_mono_degree(f->a[i]);
+  if(libis_func_is_number(f)) return 0;
+  if(libis_func_is_mono_not_num(f)) return libis_func_mono_degree(f);
+  if(libis_func_is_poly(f) && libis_func_asize(f)>0){
+    a=libis_func_mono_degree(f->a[0]);
+    for(i=1; i<libis_func_asize(f); i++){
+      b=libis_func_mono_degree(f->a[i]);
       if(a<b) a=b;
     }
     return a;
@@ -519,126 +484,134 @@ int func_poly_degree_max(func_t *f)
 //h={q,r}
 /**
  @if en
- @brief Return a two-element list with quotient first and remainder second.
+ @brief Compute the quotient q and remainder r of polynomial division.
  @param[in] f Transfer one owned reference.
- @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `h`.
+ @param[in] g Transfer a reference to a nonzero polynomial divisor.
+ @return Owned list [q, r], in that order. Release with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_poly_div_r_and_q(f, g);
+ func_t * result = libis_func_poly_div_q_and_r(f, g);
  @endcode
- @see func_list(), func_poly_div_q(), func_poly_div_r(), func_del()
+ @see libis_func_list(), libis_func_poly_div_q(), libis_func_poly_div_r(), libis_func_del()
  @else
- @brief 商、余りの順で2要素のリストを返す。
+ @brief 多項式除算の商 q と余り r を求める。
  @param[in] f 所有する参照を一つ渡す。
- @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `h`。
+ @param[in] g 非零の除数多項式の参照を一つ渡す。
+ @return 商 q、余り r の順に格納したリスト。libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_poly_div_r_and_q(f, g);
+ func_t * result = libis_func_poly_div_q_and_r(f, g);
  @endcode
- @see func_list(), func_poly_div_q(), func_poly_div_r(), func_del()
+ @see libis_func_list(), libis_func_poly_div_q(), libis_func_poly_div_r(), libis_func_del()
  @endif
  */
-func_t *func_poly_div_r_and_q(func_t *f, func_t *g)
+func_t *libis_func_poly_div_q_and_r(func_t *f, func_t *g)
 {
   func_t *h=NULL;
-  h=func_list(2);
-  h->a[0]=func_poly_div_q(FR(f),FR(g));
-  h->a[1]=func_poly_div_r(FR(f),FR(g));
-  f=func_del(f);
-  g=func_del(g);
+  h=libis_func_list(2);
+  h->a[0]=libis_func_poly_div_q(FR(f),FR(g));
+  h->a[1]=libis_func_poly_div_r(FR(f),FR(g));
+  f=libis_func_del(f);
+  g=libis_func_del(g);
   return h;
 }
 
 // q=f/g, where f=g*q+r
 /**
  @if en
- @brief Symbolic expressions: poly div q.
+ @brief Return the quotient from successive leading-term divisions of f by g.
  @param[in] f Transfer one owned reference.
- @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `q`.
+ @param[in] g Transfer a reference to a nonzero polynomial divisor.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_poly_div_q(f, g);
+ func_t * result = libis_func_poly_div_q(f, g);
  @endcode
- @see func_is_poly(), func_bigint_int(), func_zero(), func_poly_can_div(), func_div()
+ @see libis_func_is_poly(), libis_func_bigint_int(), libis_func_zero(), libis_func_poly_can_div(), libis_func_div()
  @else
- @brief 数式処理の多項式・商・商。
+ @brief f の先頭項を g の先頭項で順次割って得た商を返す。
  @param[in] f 所有する参照を一つ渡す。
- @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `q`。
+ @param[in] g 非零の除数多項式の参照を一つ渡す。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_poly_div_q(f, g);
+ func_t * result = libis_func_poly_div_q(f, g);
  @endcode
- @see func_is_poly(), func_bigint_int(), func_zero(), func_poly_can_div(), func_div()
+ @see libis_func_is_poly(), libis_func_bigint_int(), libis_func_zero(), libis_func_poly_can_div(), libis_func_div()
  @endif
  */
-func_t *func_poly_div_q(func_t *f, func_t *g)
+func_t *libis_func_poly_div_q(func_t *f, func_t *g)
 {
   func_t *r=NULL,*neg=NULL,*q=NULL,*a;
-  if(func_is_poly(f) && func_is_poly(g)){
-    neg=func_bigint_int(-1,1);
+  if(libis_func_is_poly(f) && libis_func_is_number(g) && !libis_func_is_zero(g)){
+    return libis_func_expand(libis_func_div(f,g));
+  }
+  if(libis_func_is_poly(f) && libis_func_is_poly(g)){
+    neg=libis_func_bigint_int(-1,1);
     r=FR(f);                                    // r=f
-    q=func_zero();
-    while(func_is_poly(r) && func_poly_can_div(r,g)) {
-      a=func_div(FR(func_poly_get_lt(r)),
-		 FR(func_poly_get_lt(g))); // a=LT(r)/LT(g)
-      q=func_add(q,FR(a));                      // q+=LT(r)/LT(g)
-      a=func_mul(FR(neg),a);                    // a=(-1)*LT(r)/LT(g)
-      a=func_expand(func_mul(a,FR(g)));         // a=((-1)*LT(r)/LT(g))*g
-      r=func_add(r,a);                          // r-=(LT(r)/LT(g))*g
+    q=libis_func_zero();
+    while(libis_func_is_poly(r) && libis_func_poly_can_div(r,g)) {
+      a=libis_func_div(FR(libis_func_poly_get_lt(r)),
+		 FR(libis_func_poly_get_lt(g))); // a=LT(r)/LT(g)
+      q=libis_func_add(q,FR(a));                      // q+=LT(r)/LT(g)
+      a=libis_func_mul(FR(neg),a);                    // a=(-1)*LT(r)/LT(g)
+      a=libis_func_expand(libis_func_mul(a,FR(g)));         // a=((-1)*LT(r)/LT(g))*g
+      r=libis_func_add(r,a);                          // r-=(LT(r)/LT(g))*g
     }
   }
-  f=func_del(f);
-  g=func_del(g);
-  neg=func_del(neg);
-  r=func_del(r);
+  f=libis_func_del(f);
+  g=libis_func_del(g);
+  neg=libis_func_del(neg);
+  r=libis_func_del(r);
   return q;
 }
 
 // r=mod(f,g), where f=g*q+r
 /**
  @if en
- @brief Symbolic expressions: poly div r.
+ @brief Return the remainder when the leading term can no longer be divided by that of g.
  @param[in] f Transfer one owned reference.
- @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `r`.
+ @param[in] g Transfer a reference to a nonzero polynomial divisor.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_poly_div_r(f, g);
+ func_t * result = libis_func_poly_div_r(f, g);
  @endcode
- @see func_is_poly(), func_bigint_int(), func_poly_can_div(), func_div(), func_poly_get_lt()
+ @see libis_func_is_poly(), libis_func_bigint_int(), libis_func_poly_can_div(), libis_func_div(), libis_func_poly_get_lt()
  @else
- @brief 数式処理の多項式・商・余り。
+ @brief g の先頭項でそれ以上割れなくなった時点の余りを返す。
  @param[in] f 所有する参照を一つ渡す。
- @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `r`。
+ @param[in] g 非零の除数多項式の参照を一つ渡す。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_poly_div_r(f, g);
+ func_t * result = libis_func_poly_div_r(f, g);
  @endcode
- @see func_is_poly(), func_bigint_int(), func_poly_can_div(), func_div(), func_poly_get_lt()
+ @see libis_func_is_poly(), libis_func_bigint_int(), libis_func_poly_can_div(), libis_func_div(), libis_func_poly_get_lt()
  @endif
  */
-func_t *func_poly_div_r(func_t *f, func_t *g)
+func_t *libis_func_poly_div_r(func_t *f, func_t *g)
 {
   func_t *r=NULL,*neg=NULL,*a;
-  if(func_is_poly(f) && func_is_poly(g)){
-    neg=func_bigint_int(-1,1);
+  if(libis_func_is_poly(f) && libis_func_is_number(g) && !libis_func_is_zero(g)){
+    libis_func_del(f);
+    libis_func_del(g);
+    return libis_func_zero();
+  }
+  if(libis_func_is_poly(f) && libis_func_is_poly(g)){
+    neg=libis_func_bigint_int(-1,1);
     r=FR(f);                                    // r=f
-    while(func_is_poly(r) && func_poly_can_div(r,g)) {
-      a=func_div(FR(func_poly_get_lt(r)),
-		 FR(func_poly_get_lt(g))); // a=LT(r)/LT(g)
-      a=func_mul(FR(neg),a);                    // a=(-1)*LT(r)/LT(g)
-      a=func_expand(func_mul(a,FR(g)));         // a=((-1)*LT(r)/LT(g))*g
-      r=func_add(r,a);                                   // r-=(LT(r)/LT(g))*g
+    while(libis_func_is_poly(r) && libis_func_poly_can_div(r,g)) {
+      a=libis_func_div(FR(libis_func_poly_get_lt(r)),
+		 FR(libis_func_poly_get_lt(g))); // a=LT(r)/LT(g)
+      a=libis_func_mul(FR(neg),a);                    // a=(-1)*LT(r)/LT(g)
+      a=libis_func_expand(libis_func_mul(a,FR(g)));         // a=((-1)*LT(r)/LT(g))*g
+      r=libis_func_add(r,a);                                   // r-=(LT(r)/LT(g))*g
     }
   }
-  f=func_del(f);
-  g=func_del(g);
-  neg=func_del(neg);
+  f=libis_func_del(f);
+  g=libis_func_del(g);
+  neg=libis_func_del(neg);
   return r;
 }
 
@@ -646,38 +619,38 @@ func_t *func_poly_div_r(func_t *f, func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: poly rm lt.
+ @brief Remove the leading term and return the remaining polynomial.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_poly_rm_lt(f);
+ func_t * result = libis_func_poly_rm_lt(f);
  @endcode
- @see func_is_poly(), func_is_add(), func_power(), func_asize(), func_clone()
+ @see libis_func_is_poly(), libis_func_is_add(), libis_func_power(), libis_func_asize(), libis_func_clone()
  @else
- @brief 数式処理の多項式・除去・先頭項。
+ @brief 先頭項を除いた多項式を返す。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_poly_rm_lt(f);
+ func_t * result = libis_func_poly_rm_lt(f);
  @endcode
- @see func_is_poly(), func_is_add(), func_power(), func_asize(), func_clone()
+ @see libis_func_is_poly(), libis_func_is_add(), libis_func_power(), libis_func_asize(), libis_func_clone()
  @endif
  */
-func_t *func_poly_rm_lt(func_t *f)
+func_t *libis_func_poly_rm_lt(func_t *f)
 {
   func_t *g=NULL;
-  if(func_is_poly(f)){
-    if(func_is_add(f) && func_power(f)==1 && func_asize(f)>=2){
-      g=func_clone(FR(f));
-      g->a[0]=func_del(g->a[0]);
-      g=func_add_eval(g);
+  if(libis_func_is_poly(f)){
+    if(libis_func_is_add(f) && libis_func_power(f)==1 && libis_func_asize(f)>=2){
+      g=libis_func_clone(FR(f));
+      g->a[0]=libis_func_del(g->a[0]);
+      g=libis_func_add_eval(g);
     }else{
-      g=func_zero();
+      g=libis_func_zero();
     }
   }
-  f=func_del(f);
+  f=libis_func_del(f);
   return g;
 }
 
@@ -685,61 +658,61 @@ func_t *func_poly_rm_lt(func_t *f)
 
 /**
  @if en
- @brief Symbolic expressions: poly list div r.
+ @brief Reduce f by the ordered list of divisors g and return the remainder.
  @param[in] f Transfer one owned reference.
  @param[in] g Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Return expressions include `r`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler.
  @code{.c}
- func_t * result = func_poly_list_div_r(f, g);
+ func_t * result = libis_func_poly_list_div_r(f, g);
  @endcode
- @see func_is_poly(), func_is_poly_list(), func_bigint_int(), func_clone(), func_zero()
+ @see libis_func_is_poly(), libis_func_is_poly_list(), libis_func_bigint_int(), libis_func_clone(), libis_func_zero()
  @else
- @brief 数式処理の多項式・リスト・商・余り。
+ @brief f を除数リスト g の順に簡約し、余りを返す。
  @param[in] f 所有する参照を一つ渡す。
  @param[in] g 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `r`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_t * result = func_poly_list_div_r(f, g);
+ func_t * result = libis_func_poly_list_div_r(f, g);
  @endcode
- @see func_is_poly(), func_is_poly_list(), func_bigint_int(), func_clone(), func_zero()
+ @see libis_func_is_poly(), libis_func_is_poly_list(), libis_func_bigint_int(), libis_func_clone(), libis_func_zero()
  @endif
  */
-func_t *func_poly_list_div_r(func_t *f, func_t *g)
+func_t *libis_func_poly_list_div_r(func_t *f, func_t *g)
 {
   int i,flag;
   func_t *p=NULL,*r=NULL,*neg=NULL,*a=NULL;
-  if(!(func_is_poly(f) && func_is_poly_list(g))){ FUNC_ERROR_ARG2("func_poly_list_div_r",f,g); }
-  neg=func_bigint_int(-1,1);
-  p=func_clone(FR(f));
-  r=func_zero();
-  while(!func_is_zero(p)){
+  if(!(libis_func_is_poly(f) && libis_func_is_poly_list(g))){ FUNC_ERROR_ARG2("libis_func_poly_list_div_r",f,g); }
+  neg=libis_func_bigint_int(-1,1);
+  p=libis_func_clone(FR(f));
+  r=libis_func_zero();
+  while(!libis_func_is_zero(p)){
     i=0;
     flag=0;
-    while(i<func_asize(g) && flag==0){
-      if(func_poly_can_div(p,g->a[i])){
-	a=func_div(FR(func_poly_get_lt(p)),FR(func_poly_get_lt(g->a[i])));  // a:=LT(p)/LT(g[i])
-	a=func_mul(FR(neg),a);                                                    // a:=-LT(p)/LT(g[i])
-	a=func_expand(func_mul(a,func_poly_rm_lt(FR(g->a[i]))));            // a:=expand((-LT(p)/LT(g[i]))*(g[i]-LT(g[i])))
-	p=func_poly_rm_lt(p);                                                     // p:=p-LT(p)
-	p=func_add(p,FR(a));                                                      // p:=(p-LT(p))-(LT(p)/LT(g[i]))*(g[i]-LT(g[i])))=p-(LT(p)/LT(g[i]))*g[i]
-	a=func_del(a);
+    while(i<libis_func_asize(g) && flag==0){
+      if(libis_func_poly_can_div(p,g->a[i])){
+	a=libis_func_div(FR(libis_func_poly_get_lt(p)),FR(libis_func_poly_get_lt(g->a[i])));  // a:=LT(p)/LT(g[i])
+	a=libis_func_mul(FR(neg),a);                                                    // a:=-LT(p)/LT(g[i])
+	a=libis_func_expand(libis_func_mul(a,libis_func_poly_rm_lt(FR(g->a[i]))));            // a:=expand((-LT(p)/LT(g[i]))*(g[i]-LT(g[i])))
+	p=libis_func_poly_rm_lt(p);                                                     // p:=p-LT(p)
+	p=libis_func_add(p,FR(a));                                                      // p:=(p-LT(p))-(LT(p)/LT(g[i]))*(g[i]-LT(g[i])))=p-(LT(p)/LT(g[i]))*g[i]
+	a=libis_func_del(a);
 	flag=1;
       }else{
 	i=i+1;
       }
     }
     if(flag==0){
-      r=func_add(r,FR(func_poly_get_lt(p)));
-      p=func_poly_rm_lt(p);
+      r=libis_func_add(r,FR(libis_func_poly_get_lt(p)));
+      p=libis_func_poly_rm_lt(p);
     }
   }
-  p=func_del(p);
-  f=func_del(f);
-  g=func_del(g);
-  neg=func_del(neg);
-  a=func_del(a);
+  p=libis_func_del(p);
+  f=libis_func_del(f);
+  g=libis_func_del(g);
+  neg=libis_func_del(neg);
+  a=libis_func_del(a);
   return r;
 }
 
@@ -747,65 +720,65 @@ func_t *func_poly_list_div_r(func_t *f, func_t *g)
 
 /**
  @if en
- @brief Symbolic expressions: poly monic.
- @param[in] f Expression node f.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Invalid arguments enter the expression error handler. Return expressions include `f`, `func_expand(func_mul(func_inv(FR(a)),f))`.
+ @brief Normalize by the explicit leading coefficient, leaving implicit unit coefficients and constants unchanged.
+ @param[in] f Transfer one owned reference.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_t * result = func_poly_monic(f);
+ func_t * result = libis_func_poly_monic(f);
  @endcode
- @see func_is_poly(), func_poly_get_lc(), func_is_one(), func_mul(), func_inv()
+ @see libis_func_is_poly(), libis_func_poly_get_lc(), libis_func_is_one(), libis_func_mul(), libis_func_inv()
  @else
- @brief 数式処理の多項式・モニック化。
- @param[in] f 式ノード f。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f`, `func_expand(func_mul(func_inv(FR(a)),f))`。
+ @brief 明示された先頭係数で割ってモニックにする。係数が省略された場合と定数はそのまま返す。
+ @param[in] f 所有する参照を 1 つ渡す。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_t * result = func_poly_monic(f);
+ func_t * result = libis_func_poly_monic(f);
  @endcode
- @see func_is_poly(), func_poly_get_lc(), func_is_one(), func_mul(), func_inv()
+ @see libis_func_is_poly(), libis_func_poly_get_lc(), libis_func_is_one(), libis_func_mul(), libis_func_inv()
  @endif
  */
-func_t *func_poly_monic(func_t *f)
+func_t *libis_func_poly_monic(func_t *f)
 {
   func_t *a=NULL;
-  if(!(func_is_poly(f))){ FUNC_ERROR_ARG1("func_poly_monic",f); }
-  a=func_poly_get_lc(f);
-  if(a==NULL || func_is_one(a)){ return f; }  
-  return func_expand(func_mul(func_inv(FR(a)),f));
+  if(!(libis_func_is_poly(f))){ FUNC_ERROR_ARG1("libis_func_poly_monic",f); }
+  a=libis_func_poly_get_lc(f);
+  if(a==NULL || libis_func_is_one(a)){ return f; }
+  return libis_func_expand(libis_func_mul(libis_func_inv(FR(a)),f));
 }
 
 /**
  @if en
- @brief Symbolic expressions: poly list monic.
+ @brief Apply libis_func_poly_monic() to each polynomial.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler. Return expressions include `g`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands. Invalid arguments enter the expression error handler.
  @code{.c}
- func_t * result = func_poly_list_monic(f);
+ func_t * result = libis_func_poly_list_monic(f);
  @endcode
- @see func_is_poly_list(), func_clone(), func_asize(), func_aset(), func_poly_monic()
+ @see libis_func_is_poly_list(), libis_func_clone(), libis_func_asize(), libis_func_aset(), libis_func_poly_monic()
  @else
- @brief 数式処理の多項式・リスト・モニック化。
+ @brief 各多項式に libis_func_poly_monic() を適用する。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `g`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_t * result = func_poly_list_monic(f);
+ func_t * result = libis_func_poly_list_monic(f);
  @endcode
- @see func_is_poly_list(), func_clone(), func_asize(), func_aset(), func_poly_monic()
+ @see libis_func_is_poly_list(), libis_func_clone(), libis_func_asize(), libis_func_aset(), libis_func_poly_monic()
  @endif
  */
-func_t *func_poly_list_monic(func_t *f)
+func_t *libis_func_poly_list_monic(func_t *f)
 {
   int i;
   func_t *g=NULL;
-  if(!(func_is_poly_list(f))){ FUNC_ERROR_ARG1("func_poly_list_monic",f); }
-  g=func_clone(FR(f));
-  for(i=0; i<func_asize(g); i++){
-    func_aset(g,i,func_poly_monic(FR(g->a[i])));
+  if(!(libis_func_is_poly_list(f))){ FUNC_ERROR_ARG1("libis_func_poly_list_monic",f); }
+  g=libis_func_clone(FR(f));
+  for(i=0; i<libis_func_asize(g); i++){
+    libis_func_aset(g,i,libis_func_poly_monic(FR(g->a[i])));
   }
-  f=func_del(f);
+  f=libis_func_del(f);
   return g;
 }
 

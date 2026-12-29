@@ -1,22 +1,21 @@
-# Public headers and API compatibility
+# Public headers and C API
 
 [日本語版](api.ja.md)
 
 Include isys.h. Edit public headers in src/ only. CMake configuration and `make headers` copy the files in cmake/public-headers.txt to include/. `src/libis_storage.h` is private.
+All public C functions start with `libis_`. Call `libis_func_end()` without arguments. The following declarations cover eigenpair computation and indexed copying.
 
-Use lowercase snake_case with the libis_ prefix for new external functions. Use static for file-local helpers. Retain existing names and calling conventions when restoring declarations and wrappers.
-
-|Operation|Preferred name|Compatible names|Contract|
-|---|---|---|---|
-|Clone double vector|libis_dvec_clone|dvec_allocate_clone, dvec_allocate_clone_dvec|Read n elements and release the copy with dvec_free|
-|Complex mean|libis_zvec_average|zvec_avarage, zaverage_zvec|For positive n divide the component sums by n|
-|Real matrix division|rmat_div_rmat_dscalar|rmat_div_d2|Use separate input and output column strides|
-
-The existing symbols cconj_clone, chouseholder_qr, chouseholder_qr_nstep, cvec_sub_mul_r and zpow_i retain their original names.
+~~~c
+int libis_dhpeig(int n, double *X, int LDX, double *Lambda, double *A, int LDA, int debug);
+int libis_dhpeig_1pair(int n, double *x, double *lambda, double *E, int *Step, double *A, int LDA, double *z, int debug);
+void libis_rvec_index_clone_rvec(int n, rmulti **y, int *I, rmulti **x);
+int libis_zhpeig(int n, dcomplex *X, int LDX, dcomplex *Lambda, dcomplex *A, int LDA, int debug);
+int libis_zhpeig_1pair(int n, dcomplex *x, dcomplex *lambda, double *E, int *Step, dcomplex *A, int LDA, dcomplex *z, int debug);
+~~~
 
 ## Check declarations and definitions
 
-cmake/public-symbols.txt lists linkable names, excluding macros and static inline definitions. The names in docs/guides/unavailable.txt are hidden by default. LIBIS_DECLARE_UNIMPLEMENTED exposes declarations for inspection only.
+cmake/public-symbols.txt lists linkable names, excluding macros and static inline definitions. The names in cmake/unavailable-symbols.txt are hidden by default. LIBIS_DECLARE_UNIMPLEMENTED exposes declarations for inspection only.
 
 For a Unix static build use Clang, nm and pkg-config with a dedicated empty staging directory.
 
@@ -31,11 +30,11 @@ cmake --build build/api-user
 ctest --test-dir build/api-user --output-on-failure
 ```
 
-The check compares installed headers, normal and legacy declarations, missing or extra definitions and duplicate strong symbols. Specify --archive for a nonstandard libis.a path. The installed_compat test exercises the three operations above. Binary compatibility across all releases and numerical accuracy require additional checks.
+The check compares installed headers, declarations with and without LIBIS_DECLARE_UNIMPLEMENTED, missing or extra definitions and duplicate strong symbols. Specify --archive for a nonstandard libis.a path. The installed_compat test exercises vector cloning, complex averaging and matrix division. Check numerical accuracy separately.
 
-## Retain existing names
+## Auditing later changes
 
-Run `make check-headers` to compare the list, originals and copies without writing files. Unexpected headers in include/ stop synchronization and are left intact. Commit the generated copies alongside their sources. Save the previous symbol list before adding an API. With --baseline the audit detects removed names and naming violations. Review exceptions for restored names individually.
+Run `make check-headers` to compare the list, originals and copies without writing files. Unexpected headers in include/ stop synchronization and are left intact. Commit the generated copies alongside their sources. Save the previous symbol list before adding an API. With --baseline the audit detects removed names and naming violations.
 
 ```sh
 git show HEAD:cmake/public-symbols.txt > build/api-before.txt
@@ -50,25 +49,25 @@ Here x and y are read-only inputs. The call writes 5 and 7 into z. All three arr
 
 ~~~c
 double x[] = {1, 2}, y[] = {4, 5}, z[2];
-dvec_add_dvec_dvec(2, z, x, y);
+libis_dvec_add_dvec_dvec(2, z, x, y);
 ~~~
 
-The multiprecision version rvec_add_rvec_rvec calls radd_rr for each element. Each destination precision and get_round_mode() determine rounding. Compound expressions can also round intermediate results. MAT and MAT3 in the element formulas follow the indexing rules in src/is_macros.h.
+The multiprecision version libis_rvec_add_rvec_rvec calls libis_radd_rr for each element. Each destination precision and libis_get_round_mode() determine rounding. Compound expressions can also round intermediate results. MAT and MAT3 in the element formulas follow the indexing rules in src/is_macros.h.
 
 ### Expression lifetimes
 
-func_aget borrows a child from its parent. Retain the child before releasing the parent if the child must survive. This example assumes that the caller owns one reference to parent and that argument zero exists.
+libis_func_aget borrows a child from its parent. Retain the child before releasing the parent if the child must survive. This example assumes that the caller owns one reference to parent and that argument zero exists.
 
 ~~~c
-func_t *child = func_retain(func_aget(parent, 0));
-parent = func_del(parent);
-func_print(child);
-child = func_del(child);
+func_t *child = libis_func_retain(libis_func_aget(parent, 0));
+parent = libis_func_del(parent);
+libis_func_print(child);
+child = libis_func_del(child);
 ~~~
 
 ### Current implementation limits
 
-- cmp_irr compares the midpoints computed by irmid_r using cmp_rr. cmp_icc compares componentwise midpoints in the current cmp_cc mode. Equal midpoints do not establish equal endpoints or interval containment.
-- irget_exp and irvec_get_exp return the binary exponent e of each finite nonzero midpoint m, with 2^(e−1) ≤ |m| < 2^e. They return 0 for a zero or nonfinite midpoint.
-- icintfloor_c, icintceil_c, icintround_c, icinttrunc_c, ictrunc10_c and ictrunc2_c process real and imaginary components independently. Digit adjustment preserves a component whose endpoints are both zero.
-- `ceig_hqr` and `ceig_hqr_mt` use both components of a square matrix in complex shifted QR. On convergence the eigenvalues are returned in descending `cvec_sort` order. The latter routine returns the complex Schur form in B, whose diagonal may be in a different order. Use leading dimensions of at least n. If an eigenvalue fails to converge within 128 steps, unresolved eigenvalues are NaN and B contains the last iterate.
+- libis_cmp_irr compares the midpoints computed by libis_irmid_r using libis_cmp_rr. libis_cmp_icc compares componentwise midpoints in the current libis_cmp_cc mode. Equal midpoints do not establish equal endpoints or interval containment.
+- libis_irget_mid_exp and libis_irvec_get_mid_exp return the binary exponent e of each finite nonzero midpoint m, with 2^(e−1) ≤ |m| < 2^e. They return 0 for a zero or nonfinite midpoint.
+- libis_icintfloor_c, libis_icintceil_c, libis_icintround_c, libis_icinttrunc_c, libis_ictrunc10_c and libis_ictrunc2_c process real and imaginary components independently. Digit adjustment preserves a component whose endpoints are both zero.
+- `libis_ceig_hqr` and `libis_ceig_hqr_mt` use both components of a square matrix in complex shifted QR. On convergence the eigenvalues are returned in descending `libis_cvec_sort` order. The latter routine returns the complex Schur form in B, whose diagonal may be in a different order. Use leading dimensions of at least n. If an eigenvalue fails to converge within 128 steps, unresolved eigenvalues are NaN and B contains the last iterate.

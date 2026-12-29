@@ -14,52 +14,52 @@
 
 /**
  @if en
- @brief Form the block Jacobian for a singular triplet.
+ @brief Form the block Jacobian for a singular triplet. The lower-right block is −σI−vwᵀ/C.
  @param[in] m Dimension m.
  @param[in] n Dimension n.
- @param[out] JM Result storage for JM.
+ @param[out] JM Square matrix of order m+n.
  @param[in] LDJM Leading dimension in elements.
  @param[in] A Input A.
  @param[in] LDA Leading dimension in elements.
- @param[in] u Input u.
- @param[in] v Input v.
- @param[in] w Input w.
+ @param[in] u Left vector of length m.
+ @param[in] v Right vector of length n.
+ @param[in] w Length n.
  @param[in] sigma Input sigma.
- @param[in] C Input C.
+ @param[in] C Nonzero divisor.
  @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. No return value.
  @code{.c}
- dhpsvd_jacobi_mat(m, n, JM, LDJM, A, LDA, u, v, w, sigma, C);
+ libis_dhpsvd_jacobi_mat(m, n, JM, LDJM, A, LDA, u, v, w, sigma, C);
  @endcode
- @see dmat_set_zeros(), dmat_diag_sub_scalar(), dmat_copy(), dmat_rank1op(), dmat_copy_t()
+ @see libis_dmat_set_zeros(), libis_dmat_diag_sub_scalar(), libis_dmat_copy(), libis_dmat_rank1op(), libis_dmat_copy_t()
  @else
- @brief 特異値と左右特異ベクトルのブロックヤコビ行列を構成。
+ @brief 特異値と左右特異ベクトルのブロックヤコビ行列を構成。 右下のブロックは −σI−vwᵀ/C。
  @param[in] m 寸法 m。
  @param[in] n 寸法 n。
- @param[out] JM 結果 JM の格納先。
+ @param[out] JM m+n 次の正方行列。
  @param[in] LDJM 格納寸法（要素単位）。
  @param[in] A 入力 A。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] u 入力 u。
- @param[in] v 入力 v。
- @param[in] w 入力 w。
+ @param[in] u 長さ m の左ベクトル。
+ @param[in] v 長さ n の右ベクトル。
+ @param[in] w 長さ n。
  @param[in] sigma 入力 sigma。
- @param[in] C 入力 C。
+ @param[in] C 非零の除数。
  @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 戻り値なし。
  @code{.c}
- dhpsvd_jacobi_mat(m, n, JM, LDJM, A, LDA, u, v, w, sigma, C);
+ libis_dhpsvd_jacobi_mat(m, n, JM, LDJM, A, LDA, u, v, w, sigma, C);
  @endcode
- @see dmat_set_zeros(), dmat_diag_sub_scalar(), dmat_copy(), dmat_rank1op(), dmat_copy_t()
+ @see libis_dmat_set_zeros(), libis_dmat_diag_sub_scalar(), libis_dmat_copy(), libis_dmat_rank1op(), libis_dmat_copy_t()
  @endif
  */
-void dhpsvd_jacobi_mat(int m, int n, double *JM, int LDJM, double *A, int LDA, double *u, double *v, double *w, double sigma, double C)
+void libis_dhpsvd_jacobi_mat(int m, int n, double *JM, int LDJM, double *A, int LDA, double *u, double *v, double *w, double sigma, double C)
 {
-  dmat_set_zeros(m+n,m+n,JM,LDJM);           // JM=zeros(m+n,m+n)
-  dmat_diag_sub_scalar(m,&J00,LDJM,sigma);   // JM(1:m,1:m)=-sigma*Im;
-  dmat_copy(m,n,&J01,LDJM,A,LDA);            // JM(1:m,(m+1):end)=A
-  dmat_rank1op(m,n,&J01,LDJM,(-1.0/C),u,w);  // JM(1:m,(m+1):end)=A-(u*w')/C;
-  dmat_copy_t(m,n,&J10,LDJM,A,LDA);          // JM((m+1):end,1:m)=A';
-  dmat_diag_sub_scalar(n,&J11,LDJM,-sigma);  // JM((m+1):end,(m+1):end)=-sigma*In
-  dmat_rank1op(n,n,&J11,LDJM,(-1.0/C),v,w);  // JM((m+1):end,(m+1):end)=-sigma_u*In-(v*wu')/Cu;
+  libis_dmat_set_zeros(m+n,m+n,JM,LDJM);           // JM=zeros(m+n,m+n)
+  libis_dmat_diag_sub_scalar(m,&J00,LDJM,sigma);   // JM(1:m,1:m)=-sigma*Im;
+  libis_dmat_copy(m,n,&J01,LDJM,A,LDA);            // JM(1:m,(m+1):end)=A
+  libis_dmat_rank1op(m,n,&J01,LDJM,(-1.0/C),u,w);  // JM(1:m,(m+1):end)=A-(u*w')/C;
+  libis_dmat_copy_t(m,n,&J10,LDJM,A,LDA);          // JM((m+1):end,1:m)=A';
+  libis_dmat_diag_sub_scalar(n,&J11,LDJM,sigma);  // JM((m+1):end,(m+1):end)=-sigma*In
+  libis_dmat_rank1op(n,n,&J11,LDJM,(-1.0/C),v,w);  // JM((m+1):end,(m+1):end)=-sigma*In-(v*w')/C;
 }
 
 /**
@@ -69,94 +69,94 @@ void dhpsvd_jacobi_mat(int m, int n, double *JM, int LDJM, double *A, int LDA, d
  @param[in] n Dimension n.
  @param[in] A Input A.
  @param[in] LDA Leading dimension in elements.
- @param[in] z Input z.
- @param[in,out] u Initial data and updated result.
- @param[in,out] v Initial data and updated result.
- @param[in,out] Sigma Initial data and updated result.
- @param[out] E Result storage for E.
+ @param[in] z Length m. The inner product with u must be nonzero.
+ @param[in,out] u Left vector of length m.
+ @param[in,out] v Right vector of length n.
+ @param[out] Sigma Final singular value. Supply starting vectors in u and v.
+ @param[out] E Maximum absolute residual entry, or 1 for DHPSVD_NAN.
  @param[out] Step Iteration count.
  @param[in] debug Diagnostic verbosity.
  @return Iteration status from the DHPSVD constants.
- @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. Failure path: LIBIS_FAIL. Return expressions include `ret`.
+ @details Use valid dimensions and indices. Keep caller-owned mutable storage separate from inputs. Column-major offset: i + j*LD. Native floating-point arithmetic uses double. Failure path: LIBIS_FAIL.
  @code{.c}
- int result = dhpsvd_1pair(m, n, A, LDA, z, u, v, Sigma, E, Step, debug);
+ int result = libis_dhpsvd_1pair(m, n, A, LDA, z, u, v, Sigma, E, Step, debug);
  @endcode
- @see dvec_allocate(), dmat_allocate(), dvec_mul_dmat_t_dvec(), dvec_normalize_dvec(), dinnprod_dvec_dvec()
+ @see libis_dvec_allocate(), libis_dmat_allocate(), libis_dvec_mul_dmat_t_dvec(), libis_dvec_normalize_dvec(), libis_dinnprod_dvec_dvec()
  @else
  @brief 特異値と左右特異ベクトルを改良。
  @param[in] m 寸法 m。
  @param[in] n 寸法 n。
  @param[in] A 入力 A。
  @param[in] LDA 格納寸法（要素単位）。
- @param[in] z 入力 z。
- @param[in,out] u 初期値と更新後の値。
- @param[in,out] v 初期値と更新後の値。
- @param[in,out] Sigma 初期値と更新後の値。
- @param[out] E 結果 E の格納先。
+ @param[in] z 長さ m。u との内積は非零とする。
+ @param[in,out] u 長さ m の左ベクトル。
+ @param[in,out] v 長さ n の右ベクトル。
+ @param[out] Sigma 最終特異値。初期入力ベクトルは u と v。
+ @param[out] E 残差成分の絶対値の最大値。DHPSVD_NAN の場合は 1。
  @param[out] Step 反復回数。
  @param[in] debug 診断出力の詳細度。
  @return DHPSVD の定数で表す反復状態。
- @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 異常経路では LIBIS_FAIL を呼ぶ。 戻り式の例は `ret`。
+ @details 有効な寸法と添字を使い、呼出側の更新領域は入力と分ける。 列優先の位置は i + j*LD。 浮動小数点演算は double 精度。 異常経路では LIBIS_FAIL を呼ぶ。
  @code{.c}
- int result = dhpsvd_1pair(m, n, A, LDA, z, u, v, Sigma, E, Step, debug);
+ int result = libis_dhpsvd_1pair(m, n, A, LDA, z, u, v, Sigma, E, Step, debug);
  @endcode
- @see dvec_allocate(), dmat_allocate(), dvec_mul_dmat_t_dvec(), dvec_normalize_dvec(), dinnprod_dvec_dvec()
+ @see libis_dvec_allocate(), libis_dmat_allocate(), libis_dvec_mul_dmat_t_dvec(), libis_dvec_normalize_dvec(), libis_dinnprod_dvec_dvec()
  @endif
  */
-int dhpsvd_1pair(int m, int n, double *A, int LDA, double *z, double *u, double *v, double *Sigma, double *E, int *Step, int debug)
+int libis_dhpsvd_1pair(int m, int n, double *A, int LDA, double *z, double *u, double *v, double *Sigma, double *E, int *Step, int debug)
 {
   int step,step_max,done,info=-1,ret=DHPSVD_NONE,LDJM;
   double *w=NULL,*H=NULL,*JM=NULL,h,e,C=1,eps_e,eps_r,sigma;
   // allocation
-  w=dvec_allocate(n);
-  H=dvec_allocate(m+n);
-  LDJM=m+n; JM=dmat_allocate(LDJM,m+n);
+  w=libis_dvec_allocate(n);
+  H=libis_dvec_allocate(m+n);
+  LDJM=m+n; JM=libis_dmat_allocate(LDJM,m+n);
   // constants
   step_max=DHPSVD_STEP_MAX;
   eps_e=DHPSVD_EPS_1ERROR;
   eps_r=DHPSVD_EPS_RESIDUAL;
   if(debug>0){
-    printf("[dhpsvd_1pair] eps_e=%.1e log2(eps_e)=%.2f\n",eps_e,log(fabs(eps_e))/log(2));
-    printf("[dhpsvd_1pair] eps_r=%.1e log2(eps_e)=%.2f\n",eps_r,log(fabs(eps_r))/log(2));
-    printf("[dhpsvd_1pair] step_max=%d\n",step_max);
+    printf("[libis_dhpsvd_1pair] eps_e=%.1e log2(eps_e)=%.2f\n",eps_e,log(fabs(eps_e))/log(2));
+    printf("[libis_dhpsvd_1pair] eps_r=%.1e log2(eps_r)=%.2f\n",eps_r,log(fabs(eps_r))/log(2));
+    printf("[libis_dhpsvd_1pair] step_max=%d\n",step_max);
   }
   // constants
-  dvec_mul_dmat_t_dvec(m,n,w,A,LDA,z);                          // w=A'*z
+  libis_dvec_mul_dmat_t_dvec(m,n,w,A,LDA,z);                          // w=A'*z
   // compute
   done=0; h=1; e=1;
   for(step=0; !done && step<step_max; step++){
-    dvec_normalize_dvec(m,u,u);                              // u=u/sqrt(u'*u)
-    dvec_normalize_dvec(n,v,v);                              // v=v/sqrt(v'*v)
-    C=dinnprod_dvec_dvec(m,z,u);                                  // C=z'*u
-    sigma=dinnprod_dvec_dvec(n,w,v)/C;                            // sigma=(w'*v)/C
-    dsvd_residual(m,n,H,A,LDA,u,v,sigma);               // H=[ A*v-sigma*u;  A'*u-sigma*v ]
-    e=dnorm_max_dvec(m+n,H);                             // e=max(abs(H))
-    dhpsvd_jacobi_mat(m,n,JM,LDJM,A,LDA,u,v,w,sigma,C); // Jacobi matrix
-    info=dsolve(m+n,1,H,m+n,JM,LDJM);                   // H=JM\H;
-    if(info<0)      { ERROR_EXIT("Error in dhpsvd_1pair(), dsolve, info=%d.\n",info); }
+    libis_dvec_normalize_dvec(m,u,u);                              // u=u/sqrt(u'*u)
+    libis_dvec_normalize_dvec(n,v,v);                              // v=v/sqrt(v'*v)
+    C=libis_dinnprod_dvec_dvec(m,z,u);                                  // C=z'*u
+    sigma=libis_dinnprod_dvec_dvec(n,w,v)/C;                            // sigma=(w'*v)/C
+    libis_dsvd_residual(m,n,H,A,LDA,u,v,sigma);               // H=[ A*v-sigma*u;  A'*u-sigma*v ]
+    e=libis_dnorm_max_dvec(m+n,H);                             // e=max(abs(H))
+    libis_dhpsvd_jacobi_mat(m,n,JM,LDJM,A,LDA,u,v,w,sigma,C); // Jacobi matrix
+    info=libis_dsolve(m+n,1,H,m+n,JM,LDJM);                   // H=JM\H;
+    if(info<0)      { ERROR_EXIT("Error in libis_dhpsvd_1pair(), libis_dsolve, info=%d.\n",info); }
     else if(info>0) { done=2; ret=DHPSVD_SINGULAR; }
     else{
-      h=dnorm_max_dvec(m+n,H);                           // h=norm_max(H)
-      dvec_sub_dvec_dvec(m,u,u,&Hu);                              // u=u-H(1:m);    
-      dvec_sub_dvec_dvec(n,v,v,&Hv);                              // v=v-H((m+1):end);
+      h=libis_dnorm_max_dvec(m+n,H);                           // h=norm_max(H)
+      libis_dvec_sub_dvec_dvec(m,u,u,&Hu);                              // u=u-H(1:m);
+      libis_dvec_sub_dvec_dvec(n,v,v,&Hv);                              // v=v-H((m+1):end);
     }
     if(h<eps_e || e<eps_r) { done=1; ret=DHPSVD_CONVERGENT; }
-    if(debug>0){ printf("[dhpsvd_1pair] done=%d ret=%d step=%02d log2(e)=%+6.2f log2(h)=%+6.2f sigma=%+.16e\n",done,ret,step,log(fabs(e))/log(2),log(fabs(h))/log(2),sigma); }
+    if(debug>0){ printf("[libis_dhpsvd_1pair] done=%d ret=%d step=%02d log2(e)=%+6.2f log2(h)=%+6.2f sigma=%+.16e\n",done,ret,step,log(fabs(e))/log(2),log(fabs(h))/log(2),sigma); }
   }
   if(!done) { ret=DHPSVD_DIVERGENT; }
-  dvec_normalize_sgn_dvec(m,u,u);                            // u=u/sqrt(u'*u)
-  dvec_normalize_sgn_dvec(n,v,v);                            // v=v/sqrt(v'*v)
-  dvec_mul_dmat_t_dvec(m,n,w,A,LDA,u);                          // w=A'*u
-  sigma=dinnprod_dvec_dvec(n,w,v)/C;                              // sigma=(w'*v)/C
-  if(sigma<0) { dvec_mul_dvec_dscalar(m,u,u,-1); sigma=-sigma; }     // if sigma<0
-  dsvd_residual(m,n,H,A,LDA,u,v,sigma);                 // H=[ A*v-sigma*u;  A'*u-sigma*v ]
-  e=dnorm_max_dvec(m+n,H);                               // e=max(abs(H))
-  if(isnan(u[0])) { ret=DHPSVD_NAN; e=1; }
-  if(debug>0){ printf("[dhpsvd_1pair] done=%d ret=%d step=%02d log2(e)=%+6.2f                sigma=%+.16e\n",done,ret,step,log(fabs(e))/log(2),sigma); }
+  libis_dvec_normalize_sgn_dvec(m,u,u);                            // u=u/sqrt(u'*u)
+  libis_dvec_normalize_sgn_dvec(n,v,v);                            // v=v/sqrt(v'*v)
+  libis_dvec_mul_dmat_t_dvec(m,n,w,A,LDA,u);                          // w=A'*u
+  sigma=libis_dinnprod_dvec_dvec(n,w,v); // w=A^T u and both vectors are unit length
+  if(sigma<0) { libis_dvec_mul_dvec_dscalar(m,u,u,-1); sigma=-sigma; }     // if sigma<0
+  libis_dsvd_residual(m,n,H,A,LDA,u,v,sigma);                 // H=[ A*v-sigma*u;  A'*u-sigma*v ]
+  e=libis_dnorm_max_dvec(m+n,H);                               // e=max(abs(H))
+  if(!isfinite(sigma) || !libis_dvec_is_finite(m,u) || !libis_dvec_is_finite(n,v) || !libis_dvec_is_finite(m+n,H)) { ret=DHPSVD_NAN; e=1; }
+  if(debug>0){ printf("[libis_dhpsvd_1pair] done=%d ret=%d step=%02d log2(e)=%+6.2f                sigma=%+.16e\n",done,ret,step,log(fabs(e))/log(2),sigma); }
   // free
-  w=dvec_free(w);
-  H=dvec_free(H);
-  JM=dmat_free(JM);
+  w=libis_dvec_free(w);
+  H=libis_dvec_free(H);
+  JM=libis_dmat_free(JM);
   // return values
   (*Sigma)=sigma;
   (*E)=e;
@@ -178,25 +178,25 @@ int dhpsvd(int m, int n, double *A, int LDA, double *U, int LDU, double *V, int 
     printf("[dhpsvd] eps=%.1e log2(eps)=%.2f\n",eps,log(fabs(eps))/log(2));
   }
   // allocate
-  u=dvec_allocate(m);
-  v=dvec_allocate(n);
-  z=dvec_allocate(m);
-  LDH=m; H=dmat_allocate(m,m);
-  alpha=dvec_allocate(m);
+  u=libis_dvec_allocate(m);
+  v=libis_dvec_allocate(n);
+  z=libis_dvec_allocate(m);
+  LDH=m; H=libis_dmat_allocate(m,m);
+  alpha=libis_dvec_allocate(m);
   // init
   dmat_eye(m,m,U,LDU);
   dmat_eye(n,n,V,LDV);
   dvec_zeros(m,Sigma);
   dvec_zeros(m,alpha);
   // initialize MT
-  init_genrand(0);
+  libis_init_genrand(0);
   // loop
   t=0; done=0; itr=0;
   for(k=0; !done && k<m; k++){
     dvec_copy(m,z,&Uk); // z=U(:,k)
     if(k==0){
-      dvec_set_rand(m,&Uk,2,-1);
-      dvec_set_rand(n,&Vk,2,-1);
+      libis_dvec_set_rand(m,&Uk,2,-1);
+      libis_dvec_set_rand(n,&Vk,2,-1);
       dvec_normalize(m,Uk);
       dvec_normalize(n,Vk);
     }
@@ -210,11 +210,11 @@ int dhpsvd(int m, int n, double *A, int LDA, double *U, int LDU, double *V, int 
       else if(!flag && info!=DHPSVD_CONVERGENT && E<eps)  { flag=0; msg='*'; }
       else if(!flag && info!=DHPSVD_CONVERGENT && E>=eps) { flag=1; msg='X'; }
       if(debug>0){
-	if(msg=='X') print_red(); 
-	else if(msg=='*') print_yellow();
-	else print_green();
-	printf("[dhpeig] t=%03d fail=%03d [%c] %03d/%03d info=%d step=%02d log2(E)=%+6.2f lambda=%+.16e\n",t,fail,msg,k+1,n,info,step,log(fabs(E))/log(2),Lambda[k]);
-	print_reset();
+	if(msg=='X') libis_print_red();
+	else if(msg=='*') libis_print_yellow();
+	else libis_print_green();
+	printf("[libis_dhpeig] t=%03d fail=%03d [%c] %03d/%03d info=%d step=%02d log2(E)=%+6.2f lambda=%+.16e\n",t,fail,msg,k+1,n,info,step,log(fabs(E))/log(2),Lambda[k]);
+	libis_print_reset();
       }
       if(flag){
 	dvec_rand(m,&Uk,2,-1);
@@ -227,8 +227,8 @@ int dhpsvd(int m, int n, double *A, int LDA, double *U, int LDU, double *V, int 
       done=1;
     }
     if(!done){
-      dhouseholder(0,k,Hu,LDHu,alpha_u,m,u,k,&COL(Hu,k,LDHu),&alpha_u[k]);  // u  -> Hu
-      dhouseholder_right(m,m,k,&COL(Hu,k,LDHu),alpha_u[k],U,LDU);   // Hu -> U
+      libis_dhouseholder(0,k,Hu,LDHu,alpha_u,m,u,k,&COL(Hu,k,LDHu),&alpha_u[k]);  // u  -> Hu
+      libis_dhouseholder_right(m,m,k,&COL(Hu,k,LDHu),alpha_u[k],U,LDU);   // Hu -> U
     }
 
     // re-compute Sigma

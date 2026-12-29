@@ -11,28 +11,28 @@
  */
 
 // solve A*X=B where A(n,n), B(n,m) and X(n,m)
-int rmat_lsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB);
+int libis_rmat_lsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB);
 // solve X*A=B where A(n,n), B(m,n) and X(m,n)
-int rmat_rsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB);
+int libis_rmat_rsolve_rmat_rmat(int n, int m, rmulti **X, int LDX, rmulti **A, int LDA, rmulti **B, int LDB);
 
 // Sove A*X=B by LU decomposition
 // X: input=B, output=X
 // A: input=A, output=destroyed
-void rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
+void libis_rsolve(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
 
 // R=B-A*X
-void rsolve_residual(int n, int NRHS, rmulti **R, int LDR, rmulti **A, int LDA, rmulti **X, int LDX, rmulti **B, int LDB);
+void libis_rsolve_residual(int n, int NRHS, rmulti **R, int LDR, rmulti **A, int LDA, rmulti **X, int LDX, rmulti **B, int LDB);
 
 // Sove A*X=B by LU decomposition
 // X: input=B, output=X
 // A: input=A, output=destroyed
-void rsolve_lu(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
-void rsolve_lu_decomp(int n, rmulti **A, int LDA, int *p, int *info);
-void rsolve_lu_backsubs(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *p);
+void libis_rsolve_lu(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
+void libis_rsolve_lu_decomp(int n, rmulti **A, int LDA, int *p, int *info);
+void libis_rsolve_lu_backsubs(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *p);
 
 // Sove A*X=B by Gauss sweeper
 // X: input=B, output=X
 // A: input=A, output=destroyed
-void rsolve_gauss_sweeper(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
+void libis_rsolve_gauss_sweeper(int n, int NRHS, rmulti **B, int LDB, rmulti **A, int LDA, int *info);
 
 #endif

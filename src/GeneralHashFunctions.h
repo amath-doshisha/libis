@@ -51,20 +51,20 @@
 #include <stdio.h>
 
 
-typedef unsigned int (*hash_function)(char*);
+typedef unsigned int (*hash_function)(const char *str);
 
 
-unsigned int RSHash  (const char *str);
-unsigned int JSHash  (const char *str);
-unsigned int PJWHash (const char *str);
-unsigned int ELFHash (const char *str);
-unsigned int BKDRHash(const char *str);
-unsigned int SDBMHash(const char *str);
-unsigned int DJBHash (const char *str);
-unsigned int DEKHash (const char *str);
-unsigned int BPHash  (const char *str);
-unsigned int FNVHash (const char *str);
-unsigned int APHash  (const char *str);
+unsigned int libis_rs_hash  (const char *str);
+unsigned int libis_js_hash  (const char *str);
+unsigned int libis_pjw_hash (const char *str);
+unsigned int libis_elf_hash (const char *str);
+unsigned int libis_bkdr_hash(const char *str);
+unsigned int libis_sdbm_hash(const char *str);
+unsigned int libis_djb_hash (const char *str);
+unsigned int libis_dek_hash (const char *str);
+unsigned int libis_bp_hash  (const char *str);
+unsigned int libis_fnv_hash (const char *str);
+unsigned int libis_ap_hash  (const char *str);
 
 
 #endif

@@ -12,14 +12,14 @@ void multi_ne(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
   x=mxArray_to_array(prhs[N0]);
   y=mxArray_to_array(prhs[N0+1]);
   // z=ne(x,y)
-  z=array_ne(x,y);
+  z=libis_array_ne(x,y);
   // error
   if(z==NULL){ MATLAB_ERROR("z=multi_ne(x,y): not supported type, or not supported size."); }
   // output
   plhs[0]=array_to_mxArray(z);  
-  x=array_free(x);
-  y=array_free(y);
-  z=array_free(z);
+  x=libis_array_free(x);
+  y=libis_array_free(y);
+  z=libis_array_free(z);
   return;
 }
 

@@ -44,8 +44,8 @@ def check(root):
 
     documents = load("documents.json")
     bases = set(documents)
-    if len(bases) != 26 or len(documents) != len(bases):
-        raise ValueError("Expected 26 document pairs")
+    if len(bases) != 27 or len(documents) != len(bases):
+        raise ValueError("Expected 27 document pairs")
     if load("selection.json")["source"] != "HEAD":
         bases.remove("matlab/preview/README")
     graph = {}

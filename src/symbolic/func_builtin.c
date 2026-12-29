@@ -17,59 +17,59 @@
  @if en
  @brief Parse builtin syntax.
  @param[in] f Transfer one owned reference.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Retain a separate reference before reuse, including repeated operands. Return expressions include `g`.
+ @return Parsed expression, or the input reference if parsing does not produce a built-in call. Release with libis_func_del().
+ @details Retain a separate reference before reuse, including repeated operands.
  @code{.c}
- func_t * result = func_builtin_script(f);
+ func_t * result = libis_func_builtin_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_scope_find()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_scope_find()
  @else
  @brief 組込み演算子の構文を解析。
  @param[in] f 所有する参照を一つ渡す。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。 戻り式の例は `g`。
+ @return 解析した式。組み込み演算子の呼び出しにならない場合は入力参照を返す。使用後は libis_func_del() で解放する。
+ @details 同一の式を複数回渡す場合や再利用時は参照を別途保持する。
  @code{.c}
- func_t * result = func_builtin_script(f);
+ func_t * result = libis_func_builtin_script(f);
  @endcode
- @see func_is_strings(), func_strings_size(), str_match(), func_strings_at(), func_scope_find()
+ @see libis_func_is_strings(), libis_func_strings_size(), libis_str_match(), libis_func_strings_at(), libis_func_scope_find()
  @endif
  */
-func_t *func_builtin_script(func_t *f)
+func_t *libis_func_builtin_script(func_t *f)
 {
   int i;
   strings *a=NULL,*b=NULL;
   func_t *g=NULL;
-  if(func_is_strings(f) && func_strings_size(f)==1){
-    if(str_match(func_strings_at(f,0),"^%A%I*$",BLK0,BLK1)){
+  if(libis_func_is_strings(f) && libis_func_strings_size(f)==1){
+    if(libis_str_match(libis_func_strings_at(f,0),"^%A%I*$",BLK0,BLK1)){
       // f
-      g=func_scope_find(0,func_strings_at(f,0));
-      if(func_is_builtin(g) && func_builtin_name(g)!=NULL){
-	g=func_new(func_builtin_name(g));
-	if(func_find_amin(g)!=0){ g=func_del(g); }
+      g=libis_func_scope_find(0,libis_func_strings_at(f,0));
+      if(libis_func_is_builtin(g) && libis_func_builtin_name(g)!=NULL){
+	g=libis_func_new(libis_func_builtin_name(g));
+	if(libis_func_find_amin(g)!=0){ g=libis_func_del(g); }
       }else{ g=NULL; }
-    }else if(str_match(func_strings_at(f,0),"^%A%I*(%m+)$",BLK0,BLK1)){
+    }else if(libis_str_match(libis_func_strings_at(f,0),"^%A%I*(%m+)$",BLK0,BLK1)){
       // f(.....) 
-      a=strings_split_mask(func_strings_at(f,0),BLK0,BLK1,SPC);
-      if(strings_size(a)==2){
-	g=func_scope_find(0,strings_at(a,0));
-	b=strings_split(strings_at(a,1),",",BLK0,BLK1,SPC);
-	if(func_is_builtin(g) && func_builtin_name(g)!=NULL && char_eq(func_builtin_name(g),"begin")){
-	  g=func_begin(func_strings_strings(b));
-	}else if(func_is_builtin(g) && func_builtin_name(g)!=NULL){
-	  g=func_new(func_builtin_name(g));
-	  if(func_find_amin(g)<=strings_size(b) && (strings_size(b)<=func_find_amax(g) || func_find_amax(g)!=FUNC_NOLIMIT)){
-	    for(i=0; i<strings_size(b); i++){
-	      if(func_asize(g)<=i+1){ func_a_resize(g,i+1); }
-	      func_aset(g,i,func_script(strings_at(b,i)));
+      a=libis_strings_split_mask(libis_func_strings_at(f,0),BLK0,BLK1,SPC);
+      if(libis_strings_size(a)==2){
+	g=libis_func_scope_find(0,libis_strings_at(a,0));
+	b=libis_strings_split(libis_strings_at(a,1),",",BLK0,BLK1,SPC);
+	if(libis_func_is_builtin(g) && libis_func_builtin_name(g)!=NULL && libis_char_eq(libis_func_builtin_name(g),"begin")){
+	  g=libis_func_begin(libis_func_strings_strings(b));
+	}else if(libis_func_is_builtin(g) && libis_func_builtin_name(g)!=NULL){
+	  g=libis_func_new(libis_func_builtin_name(g));
+	  if(libis_func_find_amin(g)<=libis_strings_size(b) && (libis_strings_size(b)<=libis_func_find_amax(g) || libis_func_find_amax(g)==FUNC_NOLIMIT)){
+	    for(i=0; i<libis_strings_size(b); i++){
+	      if(libis_func_asize(g)<=i){ libis_func_a_resize(g,i+1); }
+	      libis_func_aset(g,i,libis_func_script(libis_strings_at(b,i)));
 	    }
-	  }else{ g=func_del(g); }
+	  }else{ g=libis_func_del(g); }
 	}else{ g=NULL; }
       }
     }
   }
-  if(g==NULL){ g=f; }else{ f=func_del(f); }
-  a=strings_del(a);
-  b=strings_del(b);
+  if(g==NULL){ g=f; }else{ f=libis_func_del(f); }
+  a=libis_strings_del(a);
+  b=libis_strings_del(b);
   return g;
 }
 
@@ -83,32 +83,32 @@ static char *__func_builtin="@B";
 /**
  @if en
  @brief Build the operator descriptor for builtin.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Registered fields: `order = FUNC_ORDER_BUILTIN`, `ptype = FUNC_P_BUILTIN`, `print = func_builtin_print`. Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
+ @details Registered fields: `order = FUNC_ORDER_BUILTIN`, `ptype = FUNC_P_BUILTIN`, `print = libis_func_builtin_print`.
  @code{.c}
- func_t * result = func_op_builtin_new();
+ func_t * result = libis_func_op_builtin_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @else
  @brief builtin の演算子情報を生成。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 登録する属性は `order = FUNC_ORDER_BUILTIN`, `ptype = FUNC_P_BUILTIN`, `print = func_builtin_print`。 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
+ @details 登録する属性は `order = FUNC_ORDER_BUILTIN`, `ptype = FUNC_P_BUILTIN`, `print = libis_func_builtin_print`。
  @code{.c}
- func_t * result = func_op_builtin_new();
+ func_t * result = libis_func_op_builtin_new();
  @endcode
- @see func_builtin_new(), func_builtin_p()
+ @see libis_func_builtin_new(), libis_func_builtin_p()
  @endif
  */
-func_t *func_op_builtin_new(void)
+func_t *libis_func_op_builtin_new(void)
 {
-  func_t *f=func_builtin_new(__func_builtin);
-  func_builtin_p(f)->order=FUNC_ORDER_BUILTIN;
-  func_builtin_p(f)->ptype=FUNC_P_BUILTIN;
-  func_builtin_p(f)->p_new=func_builtin_p_new;
-  func_builtin_p(f)->p_del=func_builtin_p_del;
-  func_builtin_p(f)->p_clone=func_builtin_p_clone;
-  func_builtin_p(f)->p_cmp=func_builtin_p_cmp;
-  func_builtin_p(f)->print=func_builtin_print;
+  func_t *f=libis_func_builtin_new(__func_builtin);
+  libis_func_builtin_p(f)->order=FUNC_ORDER_BUILTIN;
+  libis_func_builtin_p(f)->ptype=FUNC_P_BUILTIN;
+  libis_func_builtin_p(f)->p_new=libis_func_builtin_p_new;
+  libis_func_builtin_p(f)->p_del=libis_func_builtin_p_del;
+  libis_func_builtin_p(f)->p_clone=libis_func_builtin_p_clone;
+  libis_func_builtin_p(f)->p_cmp=libis_func_builtin_p_cmp;
+  libis_func_builtin_p(f)->print=libis_func_builtin_print;
   return f;
 }
 
@@ -119,170 +119,166 @@ func_t *func_op_builtin_new(void)
  @brief Test for builtin.
  @param[in] f Expression node f.
  @return Nonzero when true, zero otherwise.
- @details Return expressions include `func_is(f,__func_builtin)`.
  @code{.c}
- int result = func_is_builtin(f);
+ int result = libis_func_is_builtin(f);
  @endcode
  @see func_builtin.c
  @else
  @brief 組込み演算子かどうかを判定。
  @param[in] f 式ノード f。
  @return 真なら非ゼロ、偽なら 0。
- @details 戻り式の例は `func_is(f,__func_builtin)`。
  @code{.c}
- int result = func_is_builtin(f);
+ int result = libis_func_is_builtin(f);
  @endcode
  @see func_builtin.c
  @endif
  */
-int func_is_builtin(func_t *f)
+int libis_func_is_builtin(func_t *f)
 {
-  return func_is(f,__func_builtin);
+  return libis_func_is(f,__func_builtin);
 }
 
 /**
  @if en
  @brief Construct builtin.
  @param[in] name Lookup or registration name.
- @return Result reference. Check for NULL. Release an owned result with func_del().
- @details Return expressions include `f`.
+ @return Result reference. Check for NULL. Release an owned result with libis_func_del().
  @code{.c}
- func_t * result = func_builtin_new(name);
+ func_t * result = libis_func_builtin_new(name);
  @endcode
- @see func_new(), char_new()
+ @see libis_func_new(), libis_char_new()
  @else
  @brief 組込み演算子を生成。
  @param[in] name 検索名または登録名。
- @return 結果の参照。NULL を確認し、所有する結果は func_del() で解放する。
- @details 戻り式の例は `f`。
+ @return 結果の参照。NULL を確認し、所有する結果は libis_func_del() で解放する。
  @code{.c}
- func_t * result = func_builtin_new(name);
+ func_t * result = libis_func_builtin_new(name);
  @endcode
- @see func_new(), char_new()
+ @see libis_func_new(), libis_char_new()
  @endif
  */
-func_t *func_builtin_new(char *name)
+func_t *libis_func_builtin_new(char *name)
 {
   func_t *f=NULL;
-  f=func_new(__func_builtin);
-  f->p.builtin->name=char_new(name," \t\n");
+  f=libis_func_new(__func_builtin);
+  f->p.builtin->name=libis_char_new(name," \t\n");
   return f;
 }
 
 /**
  @if en
- @brief Construct builtin p.
+ @brief Initialize the built-in operator payload of f.
  @param[in,out] f Expression to update.
  @details No return value.
  @code{.c}
- func_builtin_p_new(f);
+ libis_func_builtin_p_new(f);
  @endcode
- @see func_builtin_p_del(), func_builtin_struct_new()
+ @see libis_func_builtin_p_del(), libis_func_builtin_struct_new()
  @else
- @brief 組込み演算子・付加データを生成。
+ @brief f の組み込み演算子データを初期化する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。
  @code{.c}
- func_builtin_p_new(f);
+ libis_func_builtin_p_new(f);
  @endcode
- @see func_builtin_p_del(), func_builtin_struct_new()
+ @see libis_func_builtin_p_del(), libis_func_builtin_struct_new()
  @endif
  */
-void func_builtin_p_new(func_t *f)
+void libis_func_builtin_p_new(func_t *f)
 {
-  if(f->p.builtin!=NULL){ func_builtin_p_del(f); }
+  if(f->p.builtin!=NULL){ libis_func_builtin_p_del(f); }
   f->ptype=FUNC_P_BUILTIN;
-  f->p.builtin=func_builtin_struct_new();
+  f->p.builtin=libis_func_builtin_struct_new();
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin p del.
+ @brief Release the built-in operator payload of f.
  @param[in,out] f Expression to update.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_builtin_p_del(f);
+ libis_func_builtin_p_del(f);
  @endcode
- @see func_ptype(), func_builtin_struct_del()
+ @see libis_func_ptype(), libis_func_builtin_struct_del()
  @else
- @brief 数式処理の組込み演算子・付加データ・解放。
+ @brief f の組み込み演算子データを解放する。
  @param[in,out] f 更新対象の式。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_builtin_p_del(f);
+ libis_func_builtin_p_del(f);
  @endcode
- @see func_ptype(), func_builtin_struct_del()
+ @see libis_func_ptype(), libis_func_builtin_struct_del()
  @endif
  */
-void func_builtin_p_del(func_t *f)
+void libis_func_builtin_p_del(func_t *f)
 {
-  if(func_ptype(f)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG1("func_builtin_p_del",f); }
+  if(libis_func_ptype(f)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG1("libis_func_builtin_p_del",f); }
   if(f->p.builtin!=NULL){
-    f->p.builtin=func_builtin_struct_del(f->p.builtin);
+    f->p.builtin=libis_func_builtin_struct_del(f->p.builtin);
     f->ptype=FUNC_P_NULL;
   }
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin p clone.
+ @brief Copy the built-in operator payload from g to f.
  @param[in,out] f Expression to update.
- @param[in] g Expression node g.
+ @param[in] g Source descriptor node distinct from f.
  @details No return value. Invalid arguments enter the expression error handler.
  @code{.c}
- func_builtin_p_clone(f, g);
+ libis_func_builtin_p_clone(f, g);
  @endcode
- @see func_ptype(), func_builtin_p_del(), func_builtin_struct_new(), char_new()
+ @see libis_func_ptype(), libis_func_builtin_p_del(), libis_func_builtin_struct_new(), libis_char_new()
  @else
- @brief 数式処理の組込み演算子・付加データ・複製。
+ @brief g の組み込み演算子データを f に複製する。
  @param[in,out] f 更新対象の式。
- @param[in] g 式ノード g。
+ @param[in] g f と異なる複製元のノード。
  @details 戻り値なし。 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_builtin_p_clone(f, g);
+ libis_func_builtin_p_clone(f, g);
  @endcode
- @see func_ptype(), func_builtin_p_del(), func_builtin_struct_new(), char_new()
+ @see libis_func_ptype(), libis_func_builtin_p_del(), libis_func_builtin_struct_new(), libis_char_new()
  @endif
  */
-void func_builtin_p_clone(func_t *f, func_t *g)
+void libis_func_builtin_p_clone(func_t *f, func_t *g)
 {
-  if(func_ptype(g)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG2("func_builtin_p_clone",f,g); }
-  if(f->p.builtin!=NULL){ func_builtin_p_del(f); }
+  if(libis_func_ptype(g)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG2("libis_func_builtin_p_clone",f,g); }
+  if(f->p.builtin!=NULL){ libis_func_builtin_p_del(f); }
   f->ptype=FUNC_P_BUILTIN;
-  f->p.builtin=func_builtin_struct_new();
+  f->p.builtin=libis_func_builtin_struct_new();
   (*(f->p.builtin))=(*(g->p.builtin));
-  f->p.builtin->name=char_new(g->p.builtin->name," \t\n");
+  f->p.builtin->name=libis_char_new(g->p.builtin->name," \t\n");
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
  @if en
- @brief Compare builtin p operands.
+ @brief Compare built-in operators by name only.
  @param[in] f Expression node f.
  @param[in] g Expression node g.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `char_cmp(f->p.builtin->name,g->p.builtin->name)`.
+ @return Negative, zero or positive according to libis_char_cmp().
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_p_cmp(f, g);
+ int result = libis_func_builtin_p_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 組込み演算子付加データを比較。
+ @brief 組み込み演算子の名前だけを比較する。
  @param[in] f 式ノード f。
  @param[in] g 式ノード g。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `char_cmp(f->p.builtin->name,g->p.builtin->name)`。
+ @return libis_char_cmp() による負、0、正の比較結果。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_p_cmp(f, g);
+ int result = libis_func_builtin_p_cmp(f, g);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_p_cmp(func_t *f, func_t *g)
+int libis_func_builtin_p_cmp(func_t *f, func_t *g)
 {
-  if(f==NULL || g==NULL || func_ptype(f)!=FUNC_P_BUILTIN || func_ptype(g)!=FUNC_P_BUILTIN || f->p.builtin==NULL || g->p.builtin==NULL){ FUNC_ERROR_ARG2("func_builtin_cmp",f,g); }
-  return char_cmp(f->p.builtin->name,g->p.builtin->name);
+  if(f==NULL || g==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || libis_func_ptype(g)!=FUNC_P_BUILTIN || f->p.builtin==NULL || g->p.builtin==NULL){ FUNC_ERROR_ARG2("libis_func_builtin_p_cmp",f,g); }
+  return libis_char_cmp(f->p.builtin->name,g->p.builtin->name);
 }
 ////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -291,349 +287,349 @@ int func_builtin_p_cmp(func_t *f, func_t *g)
  @brief Access the builtin payload.
  @param[in] f Expression node f.
  @return Borrowed func_builtin_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_builtin_t * result = func_builtin_p(f);
+ func_builtin_t * result = libis_func_builtin_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
  @brief 組込み演算子の付加データを参照。
  @param[in] f 式ノード f。
  @return 借用する func_builtin_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_builtin_t * result = func_builtin_p(f);
+ func_builtin_t * result = libis_func_builtin_p(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_builtin_t *func_builtin_p(func_t *f)
+func_builtin_t *libis_func_builtin_p(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG1("func_builtin_p",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN){ FUNC_ERROR_ARG1("libis_func_builtin_p",f); }
   return f->p.builtin;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin name.
+ @brief Return the name of the built-in operator.
  @param[in] f Expression node f.
  @return Borrowed char *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->name`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- char * result = func_builtin_name(f);
+ char * result = libis_func_builtin_name(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・名前。
+ @brief 組み込み演算子の名前を返す。
  @param[in] f 式ノード f。
  @return 借用する char *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->name`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- char * result = func_builtin_name(f);
+ char * result = libis_func_builtin_name(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-char *func_builtin_name(func_t *f)
+char *libis_func_builtin_name(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_name",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_name",f); }
   return f->p.builtin->name;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin order.
+ @brief Return the ordering key of the built-in operator.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->order`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_order(f);
+ int result = libis_func_builtin_order(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・順序。
+ @brief 組み込み演算子の順序を表す値を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->order`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_order(f);
+ int result = libis_func_builtin_order(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_order(func_t *f)
+int libis_func_builtin_order(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_order",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_order",f); }
   return f->p.builtin->order;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin amin.
+ @brief Return the minimum argument count of the built-in operator.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->amin`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_amin(f);
+ int result = libis_func_builtin_amin(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・最小引数数。
+ @brief 組み込み演算子の引数の最小個数を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->amin`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_amin(f);
+ int result = libis_func_builtin_amin(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_amin(func_t *f)
+int libis_func_builtin_amin(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_amin",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_amin",f); }
   return f->p.builtin->amin;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin amax.
+ @brief Return the maximum argument count of the built-in operator.
  @param[in] f Expression node f.
- @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->amax`.
+ @return Upper bound or FUNC_NOLIMIT for unrestricted arity.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_amax(f);
+ int result = libis_func_builtin_amax(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・最大引数数。
+ @brief 組み込み演算子の引数の最大個数を返す。
  @param[in] f 式ノード f。
- @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->amax`。
+ @return 引数の個数の上限。制限がなければ FUNC_NOLIMIT。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_amax(f);
+ int result = libis_func_builtin_amax(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_amax(func_t *f)
+int libis_func_builtin_amax(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_amax",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_amax",f); }
   return f->p.builtin->amax;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin type.
+ @brief Return the type code of the built-in operator.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->type`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_type(f);
+ int result = libis_func_builtin_type(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・型。
+ @brief 組み込み演算子の型コードを返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->type`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_type(f);
+ int result = libis_func_builtin_type(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_type(func_t *f)
+int libis_func_builtin_type(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_type",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_type",f); }
   return f->p.builtin->type;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin ptype.
+ @brief Return the payload type of the built-in operator.
  @param[in] f Expression node f.
  @return Result of type int.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->ptype`.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- int result = func_builtin_ptype(f);
+ int result = libis_func_builtin_ptype(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・データ型。
+ @brief 組み込み演算子の付加データの型を返す。
  @param[in] f 式ノード f。
  @return int 型の結果。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->ptype`。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- int result = func_builtin_ptype(f);
+ int result = libis_func_builtin_ptype(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-int func_builtin_ptype(func_t *f)
+int libis_func_builtin_ptype(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_p_p",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_ptype",f); }
   return f->p.builtin->ptype;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin p new call.
+ @brief Return the callback for payload initialization without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_set_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->p_new`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_set_t * result = func_builtin_p_new_call(f);
+ func_set_t * result = libis_func_builtin_p_new_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・付加データ・生成・コールバック。
+ @brief 付加データの初期化用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_set_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->p_new`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_set_t * result = func_builtin_p_new_call(f);
+ func_set_t * result = libis_func_builtin_p_new_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_set_t *func_builtin_p_new_call(func_t *f)
+func_set_t *libis_func_builtin_p_new_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_p_new_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_p_new_call",f); }
   return f->p.builtin->p_new;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin p del call.
+ @brief Return the callback for payload release without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_set_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->p_del`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_set_t * result = func_builtin_p_del_call(f);
+ func_set_t * result = libis_func_builtin_p_del_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・付加データ・解放・コールバック。
+ @brief 付加データの解放用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_set_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->p_del`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_set_t * result = func_builtin_p_del_call(f);
+ func_set_t * result = libis_func_builtin_p_del_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_set_t *func_builtin_p_del_call(func_t *f)
+func_set_t *libis_func_builtin_p_del_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_p_del_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_p_del_call",f); }
   return f->p.builtin->p_del;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin p clone call.
+ @brief Return the callback for payload copying without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_set2_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->p_clone`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_set2_t * result = func_builtin_p_clone_call(f);
+ func_set2_t * result = libis_func_builtin_p_clone_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・付加データ・複製・コールバック。
+ @brief 付加データの複製用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_set2_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->p_clone`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_set2_t * result = func_builtin_p_clone_call(f);
+ func_set2_t * result = libis_func_builtin_p_clone_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_set2_t *func_builtin_p_clone_call(func_t *f)
+func_set2_t *libis_func_builtin_p_clone_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_p_clone_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_p_clone_call",f); }
   return f->p.builtin->p_clone;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin eval call.
+ @brief Return the callback for evaluation without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_arg1_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->eval`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_arg1_t * result = func_builtin_eval_call(f);
+ func_arg1_t * result = libis_func_builtin_eval_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・評価・コールバック。
+ @brief 評価用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_arg1_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->eval`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_arg1_t * result = func_builtin_eval_call(f);
+ func_arg1_t * result = libis_func_builtin_eval_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_arg1_t *func_builtin_eval_call(func_t *f)
+func_arg1_t *libis_func_builtin_eval_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_eval_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_eval_call",f); }
   return f->p.builtin->eval;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin print call.
+ @brief Return the callback for printing without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_set_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->print`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_set_t * result = func_builtin_print_call(f);
+ func_set_t * result = libis_func_builtin_print_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・表示・コールバック。
+ @brief 表示用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_set_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->print`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_set_t * result = func_builtin_print_call(f);
+ func_set_t * result = libis_func_builtin_print_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_set_t *func_builtin_print_call(func_t *f)
+func_set_t *libis_func_builtin_print_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_print_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_print_call",f); }
   return f->p.builtin->print;
 }
 
 /**
  @if en
- @brief Symbolic expressions: builtin cmp call.
+ @brief Return the callback for payload comparison without invoking it.
  @param[in] f Expression node f.
- @return Borrowed func_cmp_t *. Do not free separately.
- @details Invalid arguments enter the expression error handler. Return expressions include `f->p.builtin->p_cmp`.
+ @return Registered function pointer or NULL when unset.
+ @details Invalid arguments enter the expression error handler.
  @code{.c}
- func_cmp_t * result = func_builtin_cmp_call(f);
+ func_cmp_t * result = libis_func_builtin_p_cmp_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @else
- @brief 数式処理の組込み演算子・比較・コールバック。
+ @brief 付加データの比較用の関数ポインタを返す。関数の呼び出しは行わない。
  @param[in] f 式ノード f。
- @return 借用する func_cmp_t *。単独では解放しない。
- @details 不正な引数は数式処理のエラーハンドラに渡す。 戻り式の例は `f->p.builtin->p_cmp`。
+ @return 登録された関数ポインタ。未設定なら NULL。
+ @details 不正な引数は数式処理のエラーハンドラに渡す。
  @code{.c}
- func_cmp_t * result = func_builtin_cmp_call(f);
+ func_cmp_t * result = libis_func_builtin_p_cmp_call(f);
  @endcode
- @see func_ptype()
+ @see libis_func_ptype()
  @endif
  */
-func_cmp_t *func_builtin_cmp_call(func_t *f)
+func_cmp_t *libis_func_builtin_p_cmp_call(func_t *f)
 {
-  if(f==NULL || func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("func_builtin_cmp_call",f); }
+  if(f==NULL || libis_func_ptype(f)!=FUNC_P_BUILTIN || f->p.builtin==NULL){ FUNC_ERROR_ARG1("libis_func_builtin_p_cmp_call",f); }
   return f->p.builtin->p_cmp;
 }
 
@@ -641,27 +637,26 @@ func_cmp_t *func_builtin_cmp_call(func_t *f)
 
 /**
  @if en
- @brief Construct builtin struct.
- @return Release with func_builtin_struct_del().
- @details Return expressions include `builtin`.
+ @brief Create a built-in operator descriptor with an empty name pointer and no callbacks.
+ @return Release with libis_func_builtin_struct_del().
  @code{.c}
- func_builtin_t * result = func_builtin_struct_new();
+ func_builtin_t * result = libis_func_builtin_struct_new();
  @endcode
  @see func_builtin.c
  @else
- @brief 組込み演算子・構造体を生成。
- @return func_builtin_struct_del() で解放する。
- @details 戻り式の例は `builtin`。
+ @brief 名前と関数ポインタがすべて NULL の組み込み演算子情報を生成する。
+ @return libis_func_builtin_struct_del() で解放する。
  @code{.c}
- func_builtin_t * result = func_builtin_struct_new();
+ func_builtin_t * result = libis_func_builtin_struct_new();
  @endcode
  @see func_builtin.c
  @endif
  */
-func_builtin_t *func_builtin_struct_new(void)
+func_builtin_t *libis_func_builtin_struct_new(void)
 {
   func_builtin_t *builtin=NULL;
   builtin=(func_builtin_t*)malloc(sizeof(func_builtin_t)*1);
+  if(!builtin) LIBIS_FAIL();
   builtin->name=NULL;
   builtin->order=FUNC_ORDER_DEFAULT;
   builtin->amin=0;
@@ -679,29 +674,27 @@ func_builtin_t *func_builtin_struct_new(void)
 
 /**
  @if en
- @brief Symbolic expressions: builtin struct del.
- @param[in] builtin Argument `func_builtin_t *builtin`.
+ @brief Release the built-in operator structure.
+ @param[in] builtin Owned descriptor to free together with its name, or NULL.
  @return NULL.
- @details Return expressions include `NULL`.
  @code{.c}
- func_builtin_t * result = func_builtin_struct_del(builtin);
+ func_builtin_t * result = libis_func_builtin_struct_del(builtin);
  @endcode
- @see char_del()
+ @see libis_char_del()
  @else
- @brief 数式処理の組込み演算子・構造体・解放。
- @param[in] builtin 引数 builtin（宣言の型を使用）。
+ @brief 組み込み演算子の構造体を解放する。
+ @param[in] builtin 名前とともに解放する所有済みの演算子情報、または NULL。
  @return NULL。
- @details 戻り式の例は `NULL`。
  @code{.c}
- func_builtin_t * result = func_builtin_struct_del(builtin);
+ func_builtin_t * result = libis_func_builtin_struct_del(builtin);
  @endcode
- @see char_del()
+ @see libis_char_del()
  @endif
  */
-func_builtin_t *func_builtin_struct_del(func_builtin_t *builtin)
+func_builtin_t *libis_func_builtin_struct_del(func_builtin_t *builtin)
 {
   if(builtin!=NULL){
-    builtin->name=char_del(builtin->name);
+    builtin->name=libis_char_del(builtin->name);
     free(builtin);
   }
   return NULL;
@@ -716,20 +709,20 @@ func_builtin_t *func_builtin_struct_del(func_builtin_t *builtin)
  @param[in] f Expression node f.
  @details No return value.
  @code{.c}
- func_builtin_print(f);
+ libis_func_builtin_print(f);
  @endcode
- @see func_builtin_name(), func_builtin_amin(), func_builtin_amax(), func_builtin_order(), func_builtin_type()
+ @see libis_func_builtin_name(), libis_func_builtin_amin(), libis_func_builtin_amax(), libis_func_builtin_order(), libis_func_builtin_type()
  @else
  @brief 組込み演算子を表示。
  @param[in] f 式ノード f。
  @details 戻り値なし。
  @code{.c}
- func_builtin_print(f);
+ libis_func_builtin_print(f);
  @endcode
- @see func_builtin_name(), func_builtin_amin(), func_builtin_amax(), func_builtin_order(), func_builtin_type()
+ @see libis_func_builtin_name(), libis_func_builtin_amin(), libis_func_builtin_amax(), libis_func_builtin_order(), libis_func_builtin_type()
  @endif
  */
-void func_builtin_print(func_t *f)
+void libis_func_builtin_print(func_t *f)
 {
   int i;
   void *p=NULL;
@@ -737,36 +730,36 @@ void func_builtin_print(func_t *f)
 		   "FUNC_P_BIGINT", "FUNC_P_REAL", "FUNC_P_COMPLEX", "FUNC_P_STRINGS",
 		   "FUNC_P_VAR", "FUNC_P_IVEC", "FUNC_P_RVEC", "FUNC_P_CVEC", "FUNC_P_RMAT", "FUNC_P_CMAT" };
   
-  printf("%s",func_builtin_name(f));
-  if(!(func_builtin_amin(f)==0 && func_builtin_amax(f)==0)){
+  printf("%s",libis_func_builtin_name(f));
+  if(!(libis_func_builtin_amin(f)==0 && libis_func_builtin_amax(f)==0)){
     printf("(");
-    for(i=0; i<MAX2(func_builtin_amin(f),func_builtin_amax(f)); i++){
-      if(i!=0){ if(i==func_builtin_amin(f)){ printf(";"); }else{ printf(","); } }
+    for(i=0; i<MAX2(libis_func_builtin_amin(f),libis_func_builtin_amax(f)); i++){
+      if(i!=0){ if(i==libis_func_builtin_amin(f)){ printf(";"); }else{ printf(","); } }
       printf("#%d",i);
     }
-    if(func_builtin_amax(f)<0){
-      if(func_builtin_amin(f)>0){ printf(","); }
+    if(libis_func_builtin_amax(f)<0){
+      if(libis_func_builtin_amin(f)>0){ printf(","); }
       printf("...");
     }
     printf(")");
   }
   printf("=built-in operator,");
-  if(func_builtin_order(f)<0){ printf(" order=any"); }
-  else                       { printf(" order=%d",func_builtin_order(f)); }  
-  if     (func_builtin_type(f)==FUNC_SCALAR_NO)    { printf(" type=scalar_no"); }
-  else if(func_builtin_type(f)==FUNC_SCALAR)       { printf(" type=scalar"); }
-  else if(func_builtin_type(f)==FUNC_SCALAR_DEPEND){ printf(" type=scalar_depend"); }
-  else if(func_builtin_type(f)==FUNC_COMMAND)      { printf(" type=command"); }
-  else                                             { printf(" type=%d",func_builtin_type(f)); }
-  if(func_builtin_ptype(f)<=FUNC_P_NULL || func_builtin_ptype(f)>=FUNC_P_SIZE){ printf(" p=no"); }
-  else{ printf(" p=%s",ptype[func_builtin_ptype(f)]); }
-  if(func_builtin_ptype(f)!=FUNC_P_NULL){
-    p=(void*)func_builtin_p_new_call(f);   printf(" p_new=0x%" PRIxPTR, (uintptr_t)p);
-    p=(void*)func_builtin_p_del_call(f);   printf(" p_del=0x%" PRIxPTR, (uintptr_t)p);
-    p=(void*)func_builtin_p_clone_call(f); printf(" p_clone=0x%" PRIxPTR, (uintptr_t)p);
+  if(libis_func_builtin_order(f)<0){ printf(" order=any"); }
+  else                       { printf(" order=%d",libis_func_builtin_order(f)); }
+  if     (libis_func_builtin_type(f)==FUNC_SCALAR_NO)    { printf(" type=scalar_no"); }
+  else if(libis_func_builtin_type(f)==FUNC_SCALAR)       { printf(" type=scalar"); }
+  else if(libis_func_builtin_type(f)==FUNC_SCALAR_DEPEND){ printf(" type=scalar_depend"); }
+  else if(libis_func_builtin_type(f)==FUNC_COMMAND)      { printf(" type=command"); }
+  else                                             { printf(" type=%d",libis_func_builtin_type(f)); }
+  if(libis_func_builtin_ptype(f)<=FUNC_P_NULL || libis_func_builtin_ptype(f)>=FUNC_P_SIZE){ printf(" p=no"); }
+  else{ printf(" p=%s",ptype[libis_func_builtin_ptype(f)]); }
+  if(libis_func_builtin_ptype(f)!=FUNC_P_NULL){
+    p=(void*)libis_func_builtin_p_new_call(f);   printf(" p_new=0x%" PRIxPTR, (uintptr_t)p);
+    p=(void*)libis_func_builtin_p_del_call(f);   printf(" p_del=0x%" PRIxPTR, (uintptr_t)p);
+    p=(void*)libis_func_builtin_p_clone_call(f); printf(" p_clone=0x%" PRIxPTR, (uintptr_t)p);
   }
-  p=(void*)func_builtin_eval_call(f);    printf(" eval=0x%" PRIxPTR, (uintptr_t)p);
-  p=(void*)func_builtin_print_call(f);   printf(" print=0x%" PRIxPTR, (uintptr_t)p);
+  p=(void*)libis_func_builtin_eval_call(f);    printf(" eval=0x%" PRIxPTR, (uintptr_t)p);
+  p=(void*)libis_func_builtin_print_call(f);   printf(" print=0x%" PRIxPTR, (uintptr_t)p);
 }
 
 

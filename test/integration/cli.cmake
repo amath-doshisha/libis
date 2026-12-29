@@ -4,7 +4,7 @@ function(run_tool name expected)
   execute_process(COMMAND "${BIN}/${name}${SUFFIX}" ${ARGN}
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 10)
   if(expected EQUAL 1 AND "${ARGN}" MATCHES "blocked.bin" AND
-     NOT "${err}" MATCHES "Cannot save|dmat_bin_save")
+     NOT "${err}" MATCHES "Cannot save|libis_dmat_bin_save")
     message(FATAL_ERROR "Did not reach the save operation: ${err}")
   endif()
   if(expected EQUAL 1 AND "${out}${err}" MATCHES "Saved in |saved: |Output_File(_Matrix)?: ")

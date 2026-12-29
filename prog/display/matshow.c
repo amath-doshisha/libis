@@ -7,8 +7,8 @@
 #define MAX_LENGTH 10000
 #define BIN_SUFFIX "dat"
 #define TXT_SUFFIX "txt"
-#define CRN(C,S) { C=char_renew(C,S,NULL); }
-#define CCT(C,S) { C=char_cat(C,S); }
+#define CRN(C,S) { C=libis_char_renew(C,S,NULL); }
+#define CCT(C,S) { C=libis_char_cat(C,S); }
 
 enum { NOTYPE=-1, TEXT=0, DVEC, ZVEC, RVEC, CVEC, DMAT, ZMAT, RMAT, CMAT };
 char *type_name[]={ "text", "dvec", "zvec", "rvec", "cvec", "dmat", "zmat", "rmat", "cmat" };
@@ -54,9 +54,9 @@ int main(int argc, char *argv[])
   cmulti **cx=NULL,**cA=NULL;
 
   // init
-  fname_in=char_new("",NULL);
-  fname_out=char_new("",NULL);
-  dir_out=char_new("",NULL);
+  fname_in=libis_char_new("",NULL);
+  fname_out=libis_char_new("",NULL);
+  dir_out=libis_char_new("",NULL);
 
   // options
   i=1;
@@ -67,34 +67,34 @@ int main(int argc, char *argv[])
     else if(STR_EQ(argv[i],"-vv"))                { debug=2; }
     else if(STR_EQ(argv[i],"-vvv"))               { debug=3; }
     else if(STR_EQ(argv[i],"-v0"))                { debug=-1; }
-    else if(STR_EQ(argv[i],"-o") && i+1<argc)     { ++i; fname_out=char_renew(fname_out,argv[i],NULL); }
+    else if(STR_EQ(argv[i],"-o") && i+1<argc)     { ++i; fname_out=libis_char_renew(fname_out,argv[i],NULL); }
     else if(STR_EQ(argv[i],"-o-t") || STR_EQ(argv[i],"-o-txt"))     { mode='t'; }
     else if(STR_EQ(argv[i],"-o-d") || STR_EQ(argv[i],"-o-double"))  { mode='d'; }
     else if(STR_EQ(argv[i],"-o-z") || STR_EQ(argv[i],"-o-dcomplex")){ mode='z'; }
     else if(STR_EQ(argv[i],"-o-r") || STR_EQ(argv[i],"-o-real"))    { mode='r'; }
     else if(STR_EQ(argv[i],"-o-c") || STR_EQ(argv[i],"-o-complex")) { mode='c'; }
     else if(STR_EQ(argv[i],"-O"))                 { autoname=1; }
-    else if(STR_EQ(argv[i],"-d") && i+1<argc)     { ++i; dir_out=char_renew(dir_out,argv[i],NULL); if(dir_out && *dir_out && dir_out[strlen(dir_out)-1]!='/'){ dir_out=char_cat(dir_out,"/"); } }
+    else if(STR_EQ(argv[i],"-d") && i+1<argc)     { ++i; dir_out=libis_char_renew(dir_out,argv[i],NULL); if(dir_out && *dir_out && dir_out[strlen(dir_out)-1]!='/'){ dir_out=libis_char_cat(dir_out,"/"); } }
     else if(STR_EQ(argv[i],"-f") && i+1<argc)     { LIBIS_FORMAT(format,"%s","f"); ++i; digits=cli_integer("-f",argv[i],0,INT_MAX); }
     else if(STR_EQ(argv[i],"-e") && i+1<argc)     { LIBIS_FORMAT(format,"%s","e"); ++i; digits=cli_integer("-e",argv[i],0,INT_MAX); }
     else if(STR_EQ(argv[i],"-prec") && i+1<argc)  { LIBIS_FORMAT(format,"%s","e"); ++i; prec=cli_integer("-prec",argv[i],2,INT_MAX/2); }
     else if(STR_EQ(argv[i],"-cplane"))            { cplane=1; }
     else if(STR_EQ_N(argv[i],"-",1))              { usage(EXIT_FAILURE); }
-    else if(strlen(fname_in)<=0)                  { fname_in=char_renew(fname_in,argv[i],NULL); }
+    else if(strlen(fname_in)<=0)                  { fname_in=libis_char_renew(fname_in,argv[i],NULL); }
     else                                          { usage(EXIT_FAILURE); }
     i++;
   }
 
   // load input file
   if(strlen(fname_in)<=0){ usage(EXIT_FAILURE); }
-  if(!loaded){ dx=dvec_bin_load(&n,"%s",fname_in); } if(dx!=NULL){ type_in=DVEC; loaded=1; }
-  if(!loaded){ zx=zvec_bin_load(&n,"%s",fname_in); } if(zx!=NULL){ type_in=ZVEC; loaded=1; }
-  if(!loaded){ rx=rvec_bin_load(&n,"%s",fname_in); } if(rx!=NULL){ type_in=RVEC; loaded=1; }
-  if(!loaded){ cx=cvec_bin_load(&n,"%s",fname_in); } if(cx!=NULL){ type_in=CVEC; loaded=1; }
-  if(!loaded){ dA=dmat_bin_load(&m,&n,"%s",fname_in); } if(dA!=NULL){ type_in=DMAT; loaded=1; }
-  if(!loaded){ zA=zmat_bin_load(&m,&n,"%s",fname_in); } if(zA!=NULL){ type_in=ZMAT; loaded=1; }
-  if(!loaded){ rA=rmat_bin_load(&m,&n,"%s",fname_in); } if(rA!=NULL){ type_in=RMAT; loaded=1; }
-  if(!loaded){ cA=cmat_bin_load(&m,&n,"%s",fname_in); } if(cA!=NULL){ type_in=CMAT; loaded=1; }
+  if(!loaded){ dx=libis_dvec_bin_load(&n,"%s",fname_in); } if(dx!=NULL){ type_in=DVEC; loaded=1; }
+  if(!loaded){ zx=libis_zvec_bin_load(&n,"%s",fname_in); } if(zx!=NULL){ type_in=ZVEC; loaded=1; }
+  if(!loaded){ rx=libis_rvec_bin_load(&n,"%s",fname_in); } if(rx!=NULL){ type_in=RVEC; loaded=1; }
+  if(!loaded){ cx=libis_cvec_bin_load(&n,"%s",fname_in); } if(cx!=NULL){ type_in=CVEC; loaded=1; }
+  if(!loaded){ dA=libis_dmat_bin_load(&m,&n,"%s",fname_in); } if(dA!=NULL){ type_in=DMAT; loaded=1; }
+  if(!loaded){ zA=libis_zmat_bin_load(&m,&n,"%s",fname_in); } if(zA!=NULL){ type_in=ZMAT; loaded=1; }
+  if(!loaded){ rA=libis_rmat_bin_load(&m,&n,"%s",fname_in); } if(rA!=NULL){ type_in=RMAT; loaded=1; }
+  if(!loaded){ cA=libis_cmat_bin_load(&m,&n,"%s",fname_in); } if(cA!=NULL){ type_in=CMAT; loaded=1; }
   if(!loaded){ printf("Error! The input file '%s%s' can NOT be opened, or is NOT supported type.\n\n",dir_out,fname_in); usage(EXIT_FAILURE); }
   if(debug>=1){
     printf("Input_File: %s\n",fname_in);
@@ -102,32 +102,32 @@ int main(int argc, char *argv[])
     if(DVEC<=type_in && type_in<=CVEC){ printf("Input_Size: %d\n",n); }
     if(DMAT<=type_in && type_in<=CMAT){ printf("Input_Size: %d-by-%d\n",m,n); }
     if(type_in==DVEC || type_in==ZVEC || type_in==DMAT || type_in==ZMAT){ printf("Input_Precision: double\n"); }
-    else if(type_in==RVEC){ printf("Input_Precision_Max: %d\n",rvec_get_prec_max(n,rx)); }
-    else if(type_in==CVEC){ printf("Input_Precision_Max: %d\n",cvec_get_prec_max(n,cx)); }
-    else if(type_in==RMAT){ printf("Input_Precision_Max: %d\n",rmat_get_prec_max(m,n,rA,m)); }
-    else if(type_in==CMAT){ printf("Input_Precision_Max: %d\n",cmat_get_prec_max(m,n,cA,m)); }
+    else if(type_in==RVEC){ printf("Input_Precision_Max: %d\n",libis_rvec_get_prec_max(n,rx)); }
+    else if(type_in==CVEC){ printf("Input_Precision_Max: %d\n",libis_cvec_get_prec_max(n,cx)); }
+    else if(type_in==RMAT){ printf("Input_Precision_Max: %d\n",libis_rmat_get_prec_max(m,n,rA,m)); }
+    else if(type_in==CMAT){ printf("Input_Precision_Max: %d\n",libis_cmat_get_prec_max(m,n,cA,m)); }
   }
   if(debug>=2){
     if(DVEC<=type_in && type_in<=CVEC){ printf("Input_Vector:\n"); }
     if(DMAT<=type_in && type_in<=CMAT){ printf("Input_Matrix:\n"); }
-    if(dx!=NULL){ dvec_print(n,dx,NULL,format[0],digits); }
-    if(zx!=NULL){ zvec_print(n,zx,NULL,format[0],digits); }
-    if(rx!=NULL){ rvec_print(n,rx,NULL,format[0],digits); }
-    if(cx!=NULL){ cvec_print(n,cx,NULL,format[0],digits); }
-    if(dA!=NULL){ dmat_print(m,n,dA,m,NULL,format[0],digits); }
-    if(zA!=NULL){ zmat_print(m,n,zA,m,NULL,format[0],digits); }
-    if(rA!=NULL){ rmat_print(m,n,rA,m,NULL,format[0],digits); }
-    if(cA!=NULL){ cmat_print(m,n,cA,m,NULL,format[0],digits); }
+    if(dx!=NULL){ libis_dvec_print(n,dx,NULL,format[0],digits); }
+    if(zx!=NULL){ libis_zvec_print(n,zx,NULL,format[0],digits); }
+    if(rx!=NULL){ libis_rvec_print(n,rx,NULL,format[0],digits); }
+    if(cx!=NULL){ libis_cvec_print(n,cx,NULL,format[0],digits); }
+    if(dA!=NULL){ libis_dmat_print(m,n,dA,m,NULL,format[0],digits); }
+    if(zA!=NULL){ libis_zmat_print(m,n,zA,m,NULL,format[0],digits); }
+    if(rA!=NULL){ libis_rmat_print(m,n,rA,m,NULL,format[0],digits); }
+    if(cA!=NULL){ libis_cmat_print(m,n,cA,m,NULL,format[0],digits); }
   }
   if(debug==-1){
-    if(dx!=NULL){ dvec_print(n,dx,NULL,format[0],digits); }
-    if(zx!=NULL){ zvec_print(n,zx,NULL,format[0],digits); }
-    if(rx!=NULL){ rvec_print(n,rx,NULL,format[0],digits); }
-    if(cx!=NULL){ cvec_print(n,cx,NULL,format[0],digits); }
-    if(dA!=NULL){ dmat_print(m,n,dA,m,NULL,format[0],digits); }
-    if(zA!=NULL){ zmat_print(m,n,zA,m,NULL,format[0],digits); }
-    if(rA!=NULL){ rmat_print(m,n,rA,m,NULL,format[0],digits); }
-    if(cA!=NULL){ cmat_print(m,n,cA,m,NULL,format[0],digits); }
+    if(dx!=NULL){ libis_dvec_print(n,dx,NULL,format[0],digits); }
+    if(zx!=NULL){ libis_zvec_print(n,zx,NULL,format[0],digits); }
+    if(rx!=NULL){ libis_rvec_print(n,rx,NULL,format[0],digits); }
+    if(cx!=NULL){ libis_cvec_print(n,cx,NULL,format[0],digits); }
+    if(dA!=NULL){ libis_dmat_print(m,n,dA,m,NULL,format[0],digits); }
+    if(zA!=NULL){ libis_zmat_print(m,n,zA,m,NULL,format[0],digits); }
+    if(rA!=NULL){ libis_rmat_print(m,n,rA,m,NULL,format[0],digits); }
+    if(cA!=NULL){ libis_cmat_print(m,n,cA,m,NULL,format[0],digits); }
   }
 
   // output type
@@ -148,7 +148,7 @@ int main(int argc, char *argv[])
 
   // generate output filename
   if(autoname){
-    path=strings_split_path(fname_in,BIN_SUFFIX);
+    path=libis_strings_split_path(fname_in,BIN_SUFFIX);
     if(strlen(dir_out)<=0 && strlen(path->str[0])>0){ CRN(dir_out,path->str[0]); CCT(dir_out,"/"); }
     CRN(fname_out,"");
     if(type_out==TEXT){
@@ -158,54 +158,54 @@ int main(int argc, char *argv[])
     }else if(RVEC==type_out || CVEC==type_out || RMAT==type_out || CMAT==type_out){
       LIBIS_FORMAT(buf,"%s_%s{%dbits}.%s",path->str[1],type_name[type_out],prec,BIN_SUFFIX); CCT(fname_out,buf);
     }
-    path=strings_del(path);
+    path=libis_strings_del(path);
   }
 
   // save
   if(strlen(fname_out)>0){
     if(type_out==TEXT){
-      if(dx!=NULL){ dvec_save(n,dx,0,"%s%s",dir_out,fname_out); }
-      if(zx!=NULL){ zvec_save(n,zx,0,"%s%s",dir_out,fname_out); }
-      if(rx!=NULL){ rvec_save(n,rx,0,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
-      if(cx!=NULL && !cplane){ cvec_save(n,cx,0,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
-      if(cx!=NULL &&  cplane){ cvec_save_cplane(n,cx,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
-      if(dA!=NULL){ dmat_save(m,n,dA,m,"%s%s",dir_out,fname_out); }
-      if(zA!=NULL){ zmat_save(m,n,zA,m,"%s%s",dir_out,fname_out); }
-      if(rA!=NULL){ rmat_save(m,n,rA,m,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
-      if(cA!=NULL){ cmat_save(m,n,cA,m,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
+      if(dx!=NULL){ libis_dvec_save(n,dx,0,"%s%s",dir_out,fname_out); }
+      if(zx!=NULL){ libis_zvec_save(n,zx,0,"%s%s",dir_out,fname_out); }
+      if(rx!=NULL){ libis_rvec_save(n,rx,0,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
+      if(cx!=NULL && !cplane){ libis_cvec_save(n,cx,0,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
+      if(cx!=NULL &&  cplane){ libis_cvec_save_cplane(n,cx,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
+      if(dA!=NULL){ libis_dmat_save(m,n,dA,m,"%s%s",dir_out,fname_out); }
+      if(zA!=NULL){ libis_zmat_save(m,n,zA,m,"%s%s",dir_out,fname_out); }
+      if(rA!=NULL){ libis_rmat_save(m,n,rA,m,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
+      if(cA!=NULL){ libis_cmat_save(m,n,cA,m,(int)(prec*0.6),"%s%s",dir_out,fname_out); }
     }
-    else if(type_out==DMAT && type_in==DMAT){                                                              dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); }
-    else if(type_out==DMAT && type_in==ZMAT){ dA=dmat_allocate(m,n);           zmat_real(m,n,dA,m,zA,m);   dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=dmat_free(dA); }
-    else if(type_out==DMAT && type_in==RMAT){ dA=dmat_allocate(m,n);           rmat_get_d(m,n,dA,m,rA,m);  dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=dmat_free(dA); }
-    else if(type_out==DMAT && type_in==CMAT){ dA=dmat_allocate(m,n);           cmat_get_d(m,n,dA,m,cA,m);  dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=dmat_free(dA); }
-    else if(type_out==ZMAT && type_in==DMAT){ zA=zmat_allocate(m,n);           zmat_copy_d(m,n,zA,m,dA,m); zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=zmat_free(zA); }
-    else if(type_out==ZMAT && type_in==ZMAT){                                                              zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); }
-    else if(type_out==ZMAT && type_in==RMAT){ zA=zmat_allocate(m,n);           rmat_get_z(m,n,zA,m,rA,m);  zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=zmat_free(zA); }
-    else if(type_out==ZMAT && type_in==CMAT){ zA=zmat_allocate(m,n);           cmat_get_z(m,n,zA,m,cA,m);  zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=zmat_free(zA); }
-    else if(type_out==RMAT && type_in==DMAT){ rA=rmat_allocate_prec(m,n,prec); rmat_set_d(m,n,rA,m,dA,m);  rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=rmat_free(m,n,rA); }
-    else if(type_out==RMAT && type_in==ZMAT){ rA=rmat_allocate_prec(m,n,prec); rmat_set_z(m,n,rA,m,zA,m);  rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=rmat_free(m,n,rA); }
-    else if(type_out==RMAT && type_in==RMAT){                                  rmat_round(m,n,rA,m,prec);  rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); }
-    else if(type_out==RMAT && type_in==CMAT){ rA=rmat_allocate_prec(m,n,prec); rmat_real_cmat(m,n,rA,m,cA,m);   rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=rmat_free(m,n,rA); }
-    else if(type_out==CMAT && type_in==DMAT){ cA=cmat_allocate_prec(m,n,prec); cmat_set_d(m,n,cA,m,dA,m);  cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=cmat_free(m,n,cA); }
-    else if(type_out==CMAT && type_in==ZMAT){ cA=cmat_allocate_prec(m,n,prec); cmat_set_z(m,n,cA,m,zA,m);  cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=cmat_free(m,n,cA); }
-    else if(type_out==CMAT && type_in==RMAT){ cA=cmat_allocate_prec(m,n,prec); cmat_copy_rmat(m,n,cA,m,rA,m); cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=cmat_free(m,n,cA); }
-    else if(type_out==CMAT && type_in==CMAT){                                  cmat_round(m,n,cA,m,prec);  cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); }
-    else if(type_out==DVEC && type_in==DVEC){                                                              dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); }
-    else if(type_out==DVEC && type_in==ZVEC){ dx=dvec_allocate(n);             dvec_real_zvec(n,dx,zx);         dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=dvec_free(dx); }
-    else if(type_out==DVEC && type_in==RVEC){ dx=dvec_allocate(n);             rvec_get_dvec(n,dx,rx);        dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=dvec_free(dx); }
-    else if(type_out==DVEC && type_in==CVEC){ dx=dvec_allocate(n);             cvec_get_dvec(n,dx,cx);        dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=dvec_free(dx); }
-    else if(type_out==ZVEC && type_in==DVEC){ zx=zvec_allocate(n);             zvec_set_dvec(n,zx,dx);       zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=zvec_free(zx); }
-    else if(type_out==ZVEC && type_in==ZVEC){                                                              zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); }
-    else if(type_out==ZVEC && type_in==RVEC){ zx=zvec_allocate(n);             rvec_get_zvec(n,zx,rx);        zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=zvec_free(zx); }
-    else if(type_out==ZVEC && type_in==CVEC){ zx=zvec_allocate(n);             cvec_get_zvec(n,zx,cx);        zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=zvec_free(zx); }
-    else if(type_out==RVEC && type_in==DVEC){ rx=rvec_allocate_prec(n,prec);   rvec_set_dvec(n,rx,dx);        rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=rvec_free(n,rx); }
-    else if(type_out==RVEC && type_in==ZVEC){ rx=rvec_allocate_prec(n,prec);   rvec_set_zvec(n,rx,zx);        rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=rvec_free(n,rx); }
-    else if(type_out==RVEC && type_in==RVEC){                                  rvec_round_rvec(n,rx,prec);      rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); }
-    else if(type_out==RVEC && type_in==CVEC){ rx=rvec_allocate_prec(n,prec);   rvec_real_cvec(n,rx,cx);         rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=rvec_free(n,rx); }
-    else if(type_out==CVEC && type_in==DVEC){ cx=cvec_allocate_prec(n,prec);   cvec_set_dvec(n,cx,dx);        cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=cvec_free(n,cx); }
-    else if(type_out==CVEC && type_in==ZVEC){ cx=cvec_allocate_prec(n,prec);   cvec_set_zvec(n,cx,zx);        cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=cvec_free(n,cx); }
-    else if(type_out==CVEC && type_in==RVEC){ cx=cvec_allocate_prec(n,prec);   cvec_set_rvec(n,cx,rx);       cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=cvec_free(n,cx); }
-    else if(type_out==CVEC && type_in==CVEC){                                  cvec_round_cvec(n,cx,prec);      cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); }
+    else if(type_out==DMAT && type_in==DMAT){                                                              libis_dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); }
+    else if(type_out==DMAT && type_in==ZMAT){ dA=libis_dmat_allocate(m,n);           libis_dmat_real_zmat(m,n,dA,m,zA,m);   libis_dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=libis_dmat_free(dA); }
+    else if(type_out==DMAT && type_in==RMAT){ dA=libis_dmat_allocate(m,n);           libis_rmat_get_d(m,n,dA,m,rA,m);  libis_dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=libis_dmat_free(dA); }
+    else if(type_out==DMAT && type_in==CMAT){ dA=libis_dmat_allocate(m,n);           libis_cmat_get_d(m,n,dA,m,cA,m);  libis_dmat_bin_save(m,n,dA,m,"%s%s",dir_out,fname_out); dA=libis_dmat_free(dA); }
+    else if(type_out==ZMAT && type_in==DMAT){ zA=libis_zmat_allocate(m,n);           libis_zmat_copy_dmat(m,n,zA,m,dA,m); libis_zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=libis_zmat_free(zA); }
+    else if(type_out==ZMAT && type_in==ZMAT){                                                              libis_zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); }
+    else if(type_out==ZMAT && type_in==RMAT){ zA=libis_zmat_allocate(m,n);           libis_rmat_get_z(m,n,zA,m,rA,m);  libis_zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=libis_zmat_free(zA); }
+    else if(type_out==ZMAT && type_in==CMAT){ zA=libis_zmat_allocate(m,n);           libis_cmat_get_z(m,n,zA,m,cA,m);  libis_zmat_bin_save(m,n,zA,m,"%s%s",dir_out,fname_out); zA=libis_zmat_free(zA); }
+    else if(type_out==RMAT && type_in==DMAT){ rA=libis_rmat_allocate_prec(m,n,prec); libis_rmat_set_d(m,n,rA,m,dA,m);  libis_rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=libis_rmat_free(m,n,rA); }
+    else if(type_out==RMAT && type_in==ZMAT){ rA=libis_rmat_allocate_prec(m,n,prec); libis_rmat_set_z(m,n,rA,m,zA,m);  libis_rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=libis_rmat_free(m,n,rA); }
+    else if(type_out==RMAT && type_in==RMAT){                                  libis_rmat_round(m,n,rA,m,prec);  libis_rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); }
+    else if(type_out==RMAT && type_in==CMAT){ rA=libis_rmat_allocate_prec(m,n,prec); libis_rmat_real_cmat(m,n,rA,m,cA,m);   libis_rmat_bin_save(m,n,rA,m,"%s%s",dir_out,fname_out); rA=libis_rmat_free(m,n,rA); }
+    else if(type_out==CMAT && type_in==DMAT){ cA=libis_cmat_allocate_prec(m,n,prec); libis_cmat_set_d(m,n,cA,m,dA,m);  libis_cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=libis_cmat_free(m,n,cA); }
+    else if(type_out==CMAT && type_in==ZMAT){ cA=libis_cmat_allocate_prec(m,n,prec); libis_cmat_set_z(m,n,cA,m,zA,m);  libis_cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=libis_cmat_free(m,n,cA); }
+    else if(type_out==CMAT && type_in==RMAT){ cA=libis_cmat_allocate_prec(m,n,prec); libis_cmat_copy_rmat(m,n,cA,m,rA,m); libis_cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); cA=libis_cmat_free(m,n,cA); }
+    else if(type_out==CMAT && type_in==CMAT){                                  libis_cmat_round(m,n,cA,m,prec);  libis_cmat_bin_save(m,n,cA,m,"%s%s",dir_out,fname_out); }
+    else if(type_out==DVEC && type_in==DVEC){                                                              libis_dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); }
+    else if(type_out==DVEC && type_in==ZVEC){ dx=libis_dvec_allocate(n);             libis_dvec_real_zvec(n,dx,zx);         libis_dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=libis_dvec_free(dx); }
+    else if(type_out==DVEC && type_in==RVEC){ dx=libis_dvec_allocate(n);             libis_rvec_get_dvec(n,dx,rx);        libis_dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=libis_dvec_free(dx); }
+    else if(type_out==DVEC && type_in==CVEC){ dx=libis_dvec_allocate(n);             libis_cvec_get_dvec(n,dx,cx);        libis_dvec_bin_save(n,dx,"%s%s",dir_out,fname_out); dx=libis_dvec_free(dx); }
+    else if(type_out==ZVEC && type_in==DVEC){ zx=libis_zvec_allocate(n);             libis_zvec_set_dvec(n,zx,dx);       libis_zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=libis_zvec_free(zx); }
+    else if(type_out==ZVEC && type_in==ZVEC){                                                              libis_zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); }
+    else if(type_out==ZVEC && type_in==RVEC){ zx=libis_zvec_allocate(n);             libis_rvec_get_zvec(n,zx,rx);        libis_zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=libis_zvec_free(zx); }
+    else if(type_out==ZVEC && type_in==CVEC){ zx=libis_zvec_allocate(n);             libis_cvec_get_zvec(n,zx,cx);        libis_zvec_bin_save(n,zx,"%s%s",dir_out,fname_out); zx=libis_zvec_free(zx); }
+    else if(type_out==RVEC && type_in==DVEC){ rx=libis_rvec_allocate_prec(n,prec);   libis_rvec_set_dvec(n,rx,dx);        libis_rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=libis_rvec_free(n,rx); }
+    else if(type_out==RVEC && type_in==ZVEC){ rx=libis_rvec_allocate_prec(n,prec);   libis_rvec_set_zvec(n,rx,zx);        libis_rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=libis_rvec_free(n,rx); }
+    else if(type_out==RVEC && type_in==RVEC){                                  libis_rvec_round_rvec(n,rx,prec);      libis_rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); }
+    else if(type_out==RVEC && type_in==CVEC){ rx=libis_rvec_allocate_prec(n,prec);   libis_rvec_real_cvec(n,rx,cx);         libis_rvec_bin_save(n,rx,"%s%s",dir_out,fname_out); rx=libis_rvec_free(n,rx); }
+    else if(type_out==CVEC && type_in==DVEC){ cx=libis_cvec_allocate_prec(n,prec);   libis_cvec_set_dvec(n,cx,dx);        libis_cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=libis_cvec_free(n,cx); }
+    else if(type_out==CVEC && type_in==ZVEC){ cx=libis_cvec_allocate_prec(n,prec);   libis_cvec_set_zvec(n,cx,zx);        libis_cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=libis_cvec_free(n,cx); }
+    else if(type_out==CVEC && type_in==RVEC){ cx=libis_cvec_allocate_prec(n,prec);   libis_cvec_set_rvec(n,cx,rx);       libis_cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); cx=libis_cvec_free(n,cx); }
+    else if(type_out==CVEC && type_in==CVEC){                                  libis_cvec_round_cvec(n,cx,prec);      libis_cvec_bin_save(n,cx,"%s%s",dir_out,fname_out); }
     else{ ERROR_AT; exit(EXIT_FAILURE); }
   }
 
@@ -214,16 +214,16 @@ int main(int argc, char *argv[])
     else                   { printf("Output_File: NULL\n"); }
   }
   // done
-  fname_in=char_del(fname_in);
-  fname_out=char_del(fname_out);
-  dir_out=char_del(dir_out);
-  dx=dvec_free(dx);
-  zx=zvec_free(zx);
-  rx=rvec_free(n,rx);
-  cx=cvec_free(n,cx);
-  dA=dmat_free(dA);
-  zA=zmat_free(zA);
-  rA=rmat_free(m,n,rA);
-  cA=cmat_free(m,n,cA);
+  fname_in=libis_char_del(fname_in);
+  fname_out=libis_char_del(fname_out);
+  dir_out=libis_char_del(dir_out);
+  dx=libis_dvec_free(dx);
+  zx=libis_zvec_free(zx);
+  rx=libis_rvec_free(n,rx);
+  cx=libis_cvec_free(n,cx);
+  dA=libis_dmat_free(dA);
+  zA=libis_zmat_free(zA);
+  rA=libis_rmat_free(m,n,rA);
+  cA=libis_cmat_free(m,n,cA);
   return 0;
 }

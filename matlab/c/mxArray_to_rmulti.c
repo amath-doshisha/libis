@@ -14,7 +14,7 @@ void mxArray_to_rmulti(rmulti *y, const mxArray *x, int i, const char *field_nam
   mpfr_set_prec(y,(mpfr_prec_t)*prec);
   y->_mpfr_sign=(mpfr_sign_t)*sign;
   y->_mpfr_exp=(mpfr_exp_t)*exp;
-  int n=rget_size(y);
+  int n=libis_rget_limb_count(y);
   if(mpfr_regular_p(y)){
     for(int t=0;t<n;t++) y->_mpfr_d[t]=(mp_limb_t)digits[t];
   }else{
