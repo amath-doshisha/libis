@@ -157,7 +157,7 @@ jobs:
             $env:TEMP = $env:TMP = $scratch.FullName
             $env:PSModulePath = Join-Path $PSHOME 'Modules'
             $python = (Get-Command python.exe).Source
-            $job = Start-Process -FilePath $python -ArgumentList '-B','test/matlab/check_setup.py' -Credential $credential -WorkingDirectory $root -LoadUserProfile -Wait -PassThru -RedirectStandardOutput "$root/stdout.log" -RedirectStandardError "$root/stderr.log"
+            $job = Start-Process -FilePath $python -ArgumentList '-X','utf8','-B','test/matlab/check_setup.py' -Credential $credential -WorkingDirectory $root -LoadUserProfile -Wait -PassThru -RedirectStandardOutput "$root/stdout.log" -RedirectStandardError "$root/stderr.log"
             Get-Content "$root/stdout.log","$root/stderr.log"
             if ($job.ExitCode -ne 0) { throw "matlab_setup_mock failed ($($job.ExitCode))" }
           } finally {
@@ -168,8 +168,9 @@ jobs:
       - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
       - run: cmake --build build --config Release --parallel 3
       - run: python cmake/collect.py build/Release
+        id: collect_msvc
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.collect_msvc.outcome == 'success'
         with:
           name: results-msvc
           path: results/
