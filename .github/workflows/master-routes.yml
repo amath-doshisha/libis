@@ -51,7 +51,7 @@ jobs:
           echo "GMP_ROOT=$(brew --prefix gmp)" >> "$GITHUB_ENV"
           echo "MPFR_ROOT=$(brew --prefix mpfr)" >> "$GITHUB_ENV"
       - run: python3 -B cmake/distribution/routes.py "${{ matrix.target }}" "$RUNNER_TEMP/routes" --when-available --cmake-arg=-GNinja
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: routes-${{ matrix.os }}-${{ matrix.cc }}
           path: ${{ runner.temp }}/routes/routes.json
@@ -78,7 +78,7 @@ jobs:
           set "GEN=--cmake-arg=-GNinja --cmake-arg=-DCMAKE_C_COMPILER=cl"
           if "${{ matrix.generator }}"=="VisualStudio" set GEN="--cmake-arg=-GVisual Studio 17 2022" --cmake-arg=-Ax64
           python -B "%RUNNER_TEMP%\tree\cmake\distribution\routes.py" windows/x64/msvc "%RUNNER_TEMP%\routes" --when-available %GEN% "--cmake-arg=-DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%/scripts/buildsystems/vcpkg.cmake" --cmake-arg=-DVCPKG_TARGET_TRIPLET=x64-windows
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: routes-msvc-${{ matrix.generator }}
           path: ${{ runner.temp }}/routes/routes.json
