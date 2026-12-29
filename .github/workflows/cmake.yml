@@ -130,6 +130,40 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # Run the same command as matlab_setup_mock before the long vcpkg build.
+      # An elevated runner can create files owned by the Administrators group.
+      - name: Run matlab_setup_mock as a standard Windows user
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = 'libis' + [guid]::NewGuid().ToString('N').Substring(0,10)
+          [System.Security.SecureString]$ephemeral = New-Object System.Security.SecureString
+          $bytes = New-Object byte[] 32
+          [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+          foreach ($ch in ('Aa1!' + [Convert]::ToBase64String($bytes)).ToCharArray()) { $ephemeral.AppendChar($ch) }
+          $ephemeral.MakeReadOnly()
+          $root = Join-Path $env:SystemDrive $name
+          $user = New-LocalUser -Name $name -Password $ephemeral
+          try {
+            $users = Get-LocalGroup -SID 'S-1-5-32-545'
+            Add-LocalGroupMember -Group $users -Member $user
+            New-Item -Type Directory -Path $root | Out-Null
+            git checkout-index --all --prefix="$root/"
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot stage setup test' }
+            $scratch = New-Item -Type Directory -Path "$root/scratch"
+            icacls $scratch.FullName /grant "*$($user.SID.Value):(OI)(CI)M"
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare temporary directory' }
+            $credential = [PSCredential]::new("$env:COMPUTERNAME\$name", $ephemeral)
+            $env:TEMP = $env:TMP = $scratch.FullName
+            $env:PSModulePath = Join-Path $PSHOME 'Modules'
+            $python = (Get-Command python.exe).Source
+            $job = Start-Process -FilePath $python -ArgumentList '-B','test/matlab/check_setup.py' -Credential $credential -WorkingDirectory $root -LoadUserProfile -Wait -PassThru -RedirectStandardOutput "$root/stdout.log" -RedirectStandardError "$root/stderr.log"
+            Get-Content "$root/stdout.log","$root/stderr.log"
+            if ($job.ExitCode -ne 0) { throw "matlab_setup_mock failed ($($job.ExitCode))" }
+          } finally {
+            Remove-LocalUser -SID $user.SID
+            if (Test-Path $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+          }
       - run: vcpkg install gmp:x64-windows mpfr:x64-windows
       - run: cmake -S . -B build -DLIBIS_BUILD_PROGRAMS=ON -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
       - run: cmake --build build --config Release --parallel 3
@@ -146,7 +180,8 @@ jobs:
           $env:PSModulePath = Join-Path $PSHOME 'Modules'
           powershell.exe -NoProfile -NonInteractive -Command "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ctest --test-dir build -C Release --output-on-failure
+          # The mandatory standard-user step above already ran this test.
+          ctest --test-dir build -C Release --output-on-failure -E '^matlab_setup_mock$'
       - run: cmake --install build --config Release --prefix "$PWD/stage"
       - run: cmake -S samples -B external -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" "-DCMAKE_PREFIX_PATH=$PWD/stage" "-DLIBIS_API_PROBE=$PWD/build/check_api.c"
       - run: cmake --build external --config Release --parallel 3
