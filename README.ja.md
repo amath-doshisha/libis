@@ -550,7 +550,18 @@ MATLAB ではオプション名に `--` を付けません。旧書式も使用�
 
 MATLAB ではソース直下で `libis('setup')` を実行します。使用中の MATLAB のリリースを自動取得します。対話時はデスクトップの選択画面か端末で親を指定します。6環境のスクリプトと同様に `libis('copy','parent',folder)` で親、`dest` で最終先を指定できます。オプションと値は別引数にします。`overwrite` は setup、copy、install 専用です。`check` は事前検査、`dry-run` は引数確認のみです。
 
-**コピー先の選択**　この段落のオプションは端末表記です。6環境の `setup`・`copy`・`install` は、親フォルダを選ぶとその下の `libis/1.1.0` に導入します。既に `libis` またはその下の同じ版を選んだときは重ねて付けません。`--gui` はフォルダ選択画面を開きます。画面が使えない場合と通常の端末実行では絶対パスを入力します。Enter は MATLAB の userpath、q は中止です。明示的な `--batch` と MATLAB -batch での呼び出しは問い合わせず `userpath/libis/1.1.0` を使います。`--dest` は版番号を含む最終フォルダの絶対パスをそのまま使います。既定以外の更新・削除・事前検査にも同じ最終パスを指定します。
+**コピー先の選択**　この段落のオプションは端末表記です。6環境の `setup`・`copy`・`install` は、親フォルダを選ぶとその下の `libis/1.1.0` に導入します。既に `libis` またはその下の同じ版を選んだときは重ねて付けません。`--gui` はフォルダ選択画面を開きます。画面が使えない場合と通常の端末実行では絶対パスを入力します。Enter は MATLAB の userpath、q は中止です。パスを指定しない場合、`--batch` と MATLAB -batch では確認なしで `userpath/libis/1.1.0` を使います。
+
+**端末で親フォルダを指定する場合は `--parent` を使います。** macOS ではソース直下で次のどちらかを実行します。1行目は `~/Documents/MATLAB/libis/1.1.0`、2行目は `~/MATLAB-Drive/libis/1.1.0` が導入先です。既存の親フォルダを指定してください。
+
+```sh
+./setup/macos-brew.sh setup --batch --parent "$HOME/Documents/MATLAB" --check
+./setup/macos-brew.sh setup --batch --parent "$HOME/MATLAB-Drive/libis" --check
+```
+
+`--check` は事前検査だけを行います。表示された `Copy destination` を確認し、同じ行から `--check` を外して導入します。両方に導入した場合、最後に成功した `setup` の選択が有効になります。
+
+**最終フォルダを直接指定する場合**は `--parent` の代わりに `--dest "$HOME/MATLAB-Drive/libis/1.1.0"` のように指定します。版番号は自動で付きません。既定以外の場所での更新・削除には同じ最終パスを指定します。`Not a recognizable libis runtime copy.` と表示されたら、親フォルダを `--dest` に渡していないか確認してください。親フォルダ内の既存ファイルを削除する必要はありません。
 最後に成功した setup または select が libis.json の root を選択します。ローカルと MATLAB Drive に別々のコピーを保持できます。番号付きなら選択した親の下だけで開発版を含む最新の互換版を選び、番号なしなら指定先を使います。copy と install は選択を変更しません。同じコピーへの start は設定を読み直し、起動済みなら再ロードしません。
 
 **既存コピーの切替と削除**　作業を保存し、multi 値を解放して libis('stop') を実行します。ソース直下の対話 MATLAB で次を実行します。folder と destination は絶対パスです。省略すると選択画面または入力待ちになります。
@@ -664,7 +675,7 @@ libis('update','macos-brew','R2026b',destination)
 |---|---|
 |状態確認|`./setup/macos-brew.sh status`|
 
-`--gui` は画面あり、`--console` は端末で対話、既定の `--batch` は画面なしで検査後に終了します。`--dry-run` は引数表示だけです。既存先の更新範囲は7.2節を参照してください。任意のコピー先は `--dest` に絶対パスを指定します。[MATLAB からの操作と復元方法](matlab/README.ja.md#build-from-source)も参照してください。導入後は使用するルートで[手順8](#step-8)へ進みます。
+`--gui` は画面あり、`--console` は端末で対話、既定の `--batch` は画面なしで検査後に終了します。`--dry-run` は引数表示だけです。既存先の更新範囲は7.2節を参照してください。親フォルダは `--parent`、最終フォルダは `--dest` に絶対パスを指定します。[MATLAB からの操作と復元方法](matlab/README.ja.md#build-from-source)も参照してください。導入後は使用するルートで[手順8](#step-8)へ進みます。
 
 `--check` は実際に MATLAB を起動して事前検査を行います。生成前の検査では CMake を一時フォルダで構成します。`--verbose` で処理の進行を表示します。
 

@@ -49,7 +49,18 @@ MATLAB ではオプション名に `--` を付けません。旧書式も使用�
 
 MATLAB ではソース直下で `libis('setup')` を実行します。使用中の MATLAB のリリースを自動取得します。対話時はデスクトップの選択画面か端末で親を指定します。6環境のスクリプトと同様に `libis('copy','parent',folder)` で親、`dest` で最終先を指定できます。オプションと値は別引数にします。`overwrite` は setup、copy、install 専用です。`check` は事前検査、`dry-run` は引数確認のみです。
 
-**コピー先の選択**　6環境の `setup`・`copy`・`install` は、親フォルダを選ぶとその下の `libis/1.1.0` に導入します。既に `libis` またはその下の同じ版を選んだときは重ねて付けません。`--gui` はフォルダ選択画面を開きます。画面が使えない場合と通常の端末実行では絶対パスを入力します。Enter は MATLAB の userpath、q は中止です。明示的な `--batch` と MATLAB -batch での呼び出しは問い合わせず `userpath/libis/1.1.0` を使います。`--dest` は版番号を含む最終フォルダの絶対パスをそのまま使います。既定以外の更新・削除・事前検査にも同じ最終パスを指定します。
+**コピー先の選択**　6環境の `setup`・`copy`・`install` は、親フォルダを選ぶとその下の `libis/1.1.0` に導入します。既に `libis` またはその下の同じ版を選んだときは重ねて付けません。`--gui` はフォルダ選択画面を開きます。画面が使えない場合と通常の端末実行では絶対パスを入力します。Enter は MATLAB の userpath、q は中止です。パスを指定しない場合、`--batch` と MATLAB -batch では確認なしで `userpath/libis/1.1.0` を使います。
+
+**端末で親フォルダを指定する場合は `--parent` を使います。** macOS ではソース直下で次のどちらかを実行します。1行目は `~/Documents/MATLAB/libis/1.1.0`、2行目は `~/MATLAB-Drive/libis/1.1.0` が導入先です。既存の親フォルダを指定してください。
+
+```sh
+./setup/macos-brew.sh setup --batch --parent "$HOME/Documents/MATLAB" --check
+./setup/macos-brew.sh setup --batch --parent "$HOME/MATLAB-Drive/libis" --check
+```
+
+`--check` は事前検査だけを行います。表示された `Copy destination` を確認し、同じ行から `--check` を外して導入します。両方に導入した場合、最後に成功した `setup` の選択が有効になります。
+
+**最終フォルダを直接指定する場合**は `--parent` の代わりに `--dest "$HOME/MATLAB-Drive/libis/1.1.0"` のように指定します。版番号は自動で付きません。既定以外の場所での更新・削除には同じ最終パスを指定します。`Not a recognizable libis runtime copy.` と表示されたら、親フォルダを `--dest` に渡していないか確認してください。親フォルダ内の既存ファイルを削除する必要はありません。
 
 ソース直下で `libis('setup')` を実行し、コピー先を選びます。**userpath 直下の libis.m と libis.json は確認なしで上書きされます。** 必要な旧ファイルは先に退避してください。
 
@@ -255,7 +266,7 @@ libis('update','macos-brew','R2026b',destination)
 
 **初回導入の中断からの復旧**
 
-1. 前の処理と MATLAB を終了します。元のソース、MATLAB の版・CPU、コピー先を変えず、端末で同じ `copy`、`install` または `setup` を再実行します。`--release` と `--dest` も元の指定を使います。`--check` は再開しません。
+1. 前の処理と MATLAB を終了します。元のソース、MATLAB の版・CPU、コピー先を変えず、端末で同じ `copy`、`install` または `setup` を再実行します。`--release` とコピー先（`--parent` または `--dest`）も元の指定を使います。`--check` は再開しません。
 2. コピー先と照合記録を検査します。中断時は .pending を保管してください。旧方式の startup.m と startup-*.bak は自分で確認し、旧登録の中断記録は自動変換しません。
 
 読み込み検査で停止した場合は `~/.libis/logs` を確認し、原因を解消してから再実行します。記録済みのコピーは照合後に再利用します。選択先を変更するのはこの3操作のうち `setup` だけです。いずれも `startup.m` を編集・復元しません。

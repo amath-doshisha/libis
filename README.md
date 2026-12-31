@@ -550,7 +550,18 @@ In MATLAB, omit the leading `--` on options. Older calls still work. Keep `--` i
 
 Run `libis('setup')` from the source root to detect the current MATLAB release. Interactive MATLAB asks for a parent in the desktop or console. As with the six scripts, use `libis('copy','parent',folder)` for a parent or `dest` for an exact destination. Pass options and values separately. Only setup, copy and install accept `overwrite`. Use `check` for preflight or `dry-run` for argument inspection.
 
-**Choose a destination.** Options in this paragraph use shell syntax. On all six platforms, `setup`, `copy` and `install` use `libis/1.1.0` under the selected parent. Selecting libis or its current version folder avoids duplicate components. `--gui` opens a folder picker. Without a picker or in the terminal, enter an absolute path, press Enter for MATLAB userpath or type q to cancel. Explicit `--batch` and MATLAB -batch sessions use `userpath/libis/1.1.0` without prompting. `--dest` names the exact final directory including the version. Pass the same final path for custom updates, removals and preflight checks.
+**Choose a destination.** Options in this paragraph use shell syntax. On all six platforms, `setup`, `copy` and `install` use `libis/1.1.0` under the selected parent. Selecting libis or its current version folder avoids duplicate components. `--gui` opens a folder picker. Without a picker or in the terminal, enter an absolute path, press Enter for MATLAB userpath or type q to cancel. Without an explicit destination, `--batch` and MATLAB -batch sessions use `userpath/libis/1.1.0` without prompting.
+
+**Use `--parent` for an existing parent directory.** On macOS, run either command from the source root. The first targets `~/Documents/MATLAB/libis/1.1.0` and the second targets `~/MATLAB-Drive/libis/1.1.0`.
+
+```sh
+./setup/macos-brew.sh setup --batch --parent "$HOME/Documents/MATLAB" --check
+./setup/macos-brew.sh setup --batch --parent "$HOME/MATLAB-Drive/libis" --check
+```
+
+`--check` runs a preflight only. Verify the printed `Copy destination`, then repeat the same command without `--check` to install. If you install both copies, the last successful `setup` determines the selection.
+
+**For an exact destination**, replace the parent option and its argument with, for example, `--dest "$HOME/MATLAB-Drive/libis/1.1.0"`. No version is appended. Use the same final path for custom updates and removals. If you see `Not a recognizable libis runtime copy.`, check whether you passed a parent directory to `--dest`. Leave existing files in the parent directory intact.
 The last successful `setup` or `select` sets `root` in `libis.json`. Keep separate copies locally and on MATLAB Drive. Only the selected tree is searched for the newest compatible numbered version, including development versions. Unnumbered destinations are fixed. Both copy and install leave the selection unchanged. Repeated starts reread the setting and reuse the active copy.
 
 **Switch or delete an existing copy.** Save work, clear multi values and run libis('stop'). Use interactive MATLAB in the source root. Supply absolute paths or omit the path to choose a folder.
@@ -664,7 +675,7 @@ Remove the optional start line from your startup.m to stop automatic startup.
 |---|---|
 |Inspect startup|`./setup/macos-brew.sh status`|
 
-Use `--gui` for the desktop, `--console` for an interactive terminal or the default `--batch` to check without a window and exit. `--dry-run` only prints arguments. See §7.2 for existing destinations. Pass an absolute path with `--dest` to select another destination. See [MATLAB commands and recovery](matlab/README.md#build-from-source). After installation continue with [step 8](#step-8) in the active root.
+Use `--gui` for the desktop, `--console` for an interactive terminal or the default `--batch` to check without a window and exit. `--dry-run` only prints arguments. See §7.2 for existing destinations. Use an absolute path with `--parent` for a parent directory or `--dest` for the final directory. See [MATLAB commands and recovery](matlab/README.md#build-from-source). After installation continue with [step 8](#step-8) in the active root.
 
 `--check` launches MATLAB for preflight. Build checks configure CMake in a temporary directory. Use `--verbose` for progress.
 

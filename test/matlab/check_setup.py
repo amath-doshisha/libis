@@ -2161,6 +2161,9 @@ with patch.object(Path,'home',return_value=home):
                 self.assertTrue(command.index('addpath(') < command.index('libis_dispatch(true)'))
 
     def test_documented_commands(self):
+        parents = (self.home/'Documents/MATLAB', self.home/'MATLAB-Drive/libis')
+        for parent in parents:
+            parent.mkdir(parents=True)
         profiles = {p.stem for p in (app.HERE/'profiles').glob('*.json')}
         actions = set('build start copy install status uninstall setup update'.split())
         for base in (app.ROOT, app.ROOT/'matlab'):
@@ -2199,6 +2202,9 @@ with patch.object(Path,'home',return_value=home):
                     profile = Path(script).stem
                     fields = shlex.split(tail.replace('$HOME', self.home.as_posix()))
                     args = app.parse([profile, *fields])
+                    if '--parent' in fields:
+                        container = args.parent if args.parent.name == 'libis' else args.parent/'libis'
+                        self.assertEqual(args.preview_destination, container/app.LIBIS_VERSION)
                     seen.add((profile, args.action))
                     modes.add(args.mode)
                     options.update(x for x in fields if x.startswith('--'))

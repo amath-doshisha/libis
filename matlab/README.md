@@ -49,7 +49,18 @@ In MATLAB, omit the leading `--` on options. Older calls still work. Keep `--` i
 
 Run `libis('setup')` from the source root to detect the current MATLAB release. Interactive MATLAB asks for a parent in the desktop or console. As with the six scripts, use `libis('copy','parent',folder)` for a parent or `dest` for an exact destination. Pass options and values separately. Only setup, copy and install accept `overwrite`. Use `check` for preflight or `dry-run` for argument inspection.
 
-**Choose a destination.** On all six platforms, `setup`, `copy` and `install` use `libis/1.1.0` under the selected parent. Selecting libis or its current version folder avoids duplicate components. `--gui` opens a folder picker. Without a picker or in the terminal, enter an absolute path, press Enter for MATLAB userpath or type q to cancel. Explicit `--batch` and MATLAB -batch sessions use `userpath/libis/1.1.0` without prompting. `--dest` names the exact final directory including the version. Pass the same final path for custom updates, removals and preflight checks.
+**Choose a destination.** On all six platforms, `setup`, `copy` and `install` use `libis/1.1.0` under the selected parent. Selecting libis or its current version folder avoids duplicate components. `--gui` opens a folder picker. Without a picker or in the terminal, enter an absolute path, press Enter for MATLAB userpath or type q to cancel. Without an explicit destination, `--batch` and MATLAB -batch sessions use `userpath/libis/1.1.0` without prompting.
+
+**Use `--parent` for an existing parent directory.** On macOS, run either command from the source root. The first targets `~/Documents/MATLAB/libis/1.1.0` and the second targets `~/MATLAB-Drive/libis/1.1.0`.
+
+```sh
+./setup/macos-brew.sh setup --batch --parent "$HOME/Documents/MATLAB" --check
+./setup/macos-brew.sh setup --batch --parent "$HOME/MATLAB-Drive/libis" --check
+```
+
+`--check` runs a preflight only. Verify the printed `Copy destination`, then repeat the same command without `--check` to install. If you install both copies, the last successful `setup` determines the selection.
+
+**For an exact destination**, replace the parent option and its argument with, for example, `--dest "$HOME/MATLAB-Drive/libis/1.1.0"`. No version is appended. Use the same final path for custom updates and removals. If you see `Not a recognizable libis runtime copy.`, check whether you passed a parent directory to `--dest`. Leave existing files in the parent directory intact.
 
 Run `libis('setup')` at the source root and choose a destination. **Setup replaces libis.m and libis.json in userpath without prompting.** Save any files you need first.
 
@@ -255,7 +266,7 @@ If verification stops, check the reported file and manifest names. Keep personal
 
 **Recovering an interrupted first installation**
 
-1. Stop the previous operation and close MATLAB. Keep the same source, MATLAB release, CPU and destination. Repeat the same `copy`, `install` or `setup` from the terminal with the original `--release` and `--dest` choices. `--check` does not resume installation.
+1. Stop the previous operation and close MATLAB. Keep the same source, MATLAB release, CPU and destination. Repeat the same `copy`, `install` or `setup` from the terminal with the original `--release` and destination options (`--parent` or `--dest`). `--check` does not resume installation.
 2. Check the copy and receipt. Preserve .pending after interruption. Review legacy startup.m and startup-*.bak yourself. Old registration journals are not migrated automatically.
 
 After a failed load check, review `~/.libis/logs` and correct the cause before retrying. The launcher checks the recorded copy before reusing it. Only `setup` selects the copy. None of these commands edits or restores `startup.m`.
