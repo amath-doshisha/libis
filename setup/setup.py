@@ -2317,7 +2317,7 @@ def console_management(args, lock):
     if not token:
         return
     try:
-        answer = input(f'Type {args.action} to confirm (Enter cancels): ')
+        answer = input(f"Type '{args.action}' to confirm (Enter cancels): ")
     except EOFError:
         answer = ''
     if answer != args.action:

@@ -1602,8 +1602,9 @@ with patch.object(Path,'home',return_value=home):
             with patch('builtins.input', return_value=''), self.assertRaises(app.InstallationCancelled):
                 app.console_management(args, self.home/'lock')
             self.assertEqual(cfg.read_bytes(), old)
-            with patch('builtins.input', return_value='select'):
+            with patch('builtins.input', return_value='select') as prompt:
                 app.console_management(args, self.home/'lock')
+            prompt.assert_called_once_with("Type 'select' to confirm (Enter cancels): ")
             self.assertEqual(json.loads(cfg.read_bytes())['root'], str(dest.parent))
 
     def test_console_confirmation(self):
@@ -1613,6 +1614,7 @@ with patch.object(Path,'home',return_value=home):
         lock = self.home/'setup.lock'
 
         def confirm(prompt):
+            self.assertEqual(prompt, "Type 'purge' to confirm (Enter cancels): ")
             with app.exclusive(lock):
                 self.assertTrue(dest.exists())
             return 'purge'

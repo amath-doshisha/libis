@@ -897,7 +897,7 @@ if manage
         'libis:inspection','Inspection failed or ambiguous response.');
     token=tokens{1}{1};
     if inspect || strcmp(token,'unchanged'),return;end
-    answer=input(['Type ' action ' to confirm (Enter cancels): '],'s');
+    answer=input(sprintf('Type ''%s'' to confirm (Enter cancels): ',action),'s');
     assert(strcmp(answer,action),'libis:cancel','Cancelled.');
     request.info=management_info();
     assert(isequal(info,request.info),'libis:changed','Session changed. Review again.');
