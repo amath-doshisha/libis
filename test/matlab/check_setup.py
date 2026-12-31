@@ -1873,6 +1873,23 @@ with patch.object(Path,'home',return_value=home):
             output = subprocess.check_output([shell, str(script), *args], env=env, text=True)
             self.assertEqual(output.splitlines()[2:], [script.stem, *args])
 
+    def test_shell_help_alias(self):
+        for profile in app.profiles():
+            for opts in ([], ['ja', 'full']):
+                outputs = []
+                for action in ('help', '--help'):
+                    with patch('sys.stdout', new_callable=io.StringIO) as out:
+                        app.main([profile, action, *opts])
+                    outputs.append(out.getvalue())
+                self.assertEqual(*outputs)
+                if profile == 'macos-brew':
+                    self.assertIn('./setup/macos-brew.sh select ~/MATLAB-Drive/libis', outputs[0])
+                for line in outputs[0].splitlines():
+                    self.assertLessEqual(sum(1+(app.unicodedata.east_asian_width(c) in 'FW')
+                                             for c in line), 80, line)
+        with self.assertRaises(ValueError):
+            app.main(['linux', 'help', 'unknown'])
+
     def test_help_positions(self):
         for args in ['--help', 'linux --help ja', 'linux status --help full', 'status -h en full']:
             with patch('sys.stdout', new_callable=io.StringIO) as out:

@@ -49,7 +49,7 @@ def detect():
     raise ValueError(f'Select a profile explicitly for {host} {cpu}.')
 
 
-def help_lines(ja=False, full=False, matlab=False):
+def help_lines(ja=False, full=False, matlab=False, profile=None):
     """Render the shared command catalogue for one frontend."""
     h = COMMANDS['help']
     lang = int(ja)
@@ -104,9 +104,42 @@ def help_lines(ja=False, full=False, matlab=False):
             yield '  ' + example
             yield '    ' + description[lang]
     else:
-        yield '  select PATH [--check]'
-        yield '  start --selected --console'
-        yield '  --help [ja] [full]'
+        launcher = 'python3 setup/setup.py'
+        if profile and profile != 'auto':
+            ext = 'ps1' if profile == 'windows-msvc' else 'sh'
+            launcher = f'./setup/{profile}.{ext}'
+        examples = [
+            ('setup --batch --check', 'Check prerequisites without installing.',
+             '導入前に必要な環境を確認します。'),
+            ('setup --batch', 'Install and select a copy under MATLAB userpath.',
+             'MATLAB の userpath 以下に導入して選択します。'),
+            ('status --summary', 'Show paths in a fresh MATLAB session.',
+             '新しい MATLAB セッションでパスを確認します。'),
+            ('start --selected --console', 'Start MATLAB with the selected copy in the terminal.',
+             '選択中のコピーで端末から MATLAB を起動します。'),
+            ('help ja full', 'Show all options in Japanese.', '日本語で全オプションを表示します。'),
+        ]
+        if profile in ('macos', 'macos-brew'):
+            examples[2:2] = [
+                ('setup --batch --parent ~/MATLAB-Drive/libis --check',
+                 'Preview a versioned installation under an existing MATLAB Drive folder.',
+                 '既存の MATLAB Drive フォルダへの版別導入を事前確認します。'),
+                ('select ~/MATLAB-Drive/libis --check',
+                 'Test loading the Drive copy without switching.',
+                 '選択を変えずに Drive 版の読み込みを試験します。'),
+                ('select ~/MATLAB-Drive/libis',
+                 'Type select to switch to Drive. Press Enter to cancel.',
+                 'select と入力して Drive 版に切り替えます。Enter で取消。'),
+                ('select ~/Documents/MATLAB/libis',
+                 'Switch back to the local copy after confirmation.',
+                 '確認後にローカル版へ戻します。'),
+                ('purge --check --dest ~/libis-local',
+                 'Preview removal of an unselected runtime. No files are deleted.',
+                 '未選択の実行用コピーを削除前に検査します。削除はしません。'),
+            ]
+        for command, en_text, ja_text in examples:
+            yield f'  {launcher} {command}'
+            yield '    ' + (ja_text if ja else en_text)
 
 
 def profiles():
@@ -122,7 +155,8 @@ def show_help(argv):
             or set(options) - set(COMMANDS['helpOptions']) or len(options) != len(set(options))
             or {'en', 'ja'} <= set(options)):
         raise ValueError('Use [action] --help [en|ja] [full].')
-    print(*help_lines('ja' in options, 'full' in options), sep='\n')
+    profile = argv[0] if argv[0] in profiles() else None
+    print(*help_lines('ja' in options, 'full' in options, profile=profile), sep='\n')
 
 
 def parse(argv, *, defer_detection=False):
@@ -2336,6 +2370,10 @@ def main(argv):
         argv = json.loads(os.environ.pop('LIBIS_MATLAB_COMMAND', '[]'))
         if isinstance(argv, dict):
             context, argv = argv, argv['args']
+    if not from_matlab:
+        pos = 1 if len(argv) > 1 and argv[1] == 'help' and argv[0] in profiles() else 0
+        if argv[pos:pos+1] == ['help']:
+            return show_help([*argv[:pos], '--help', *argv[pos+1:]])
     if not from_matlab and any(x in ('-h', '--help') for x in argv):
         return show_help(argv)
     args = parse(argv, defer_detection=True)
