@@ -73,6 +73,8 @@ def help_lines(ja=False, full=False, matlab=False, profile=None):
         yield h['management'][lang]
     else:
         yield h['shell'][lang]
+        yield row('help [en|ja] [full]', ['Show examples. Add full for all options.',
+                                           '使用例を表示。full で全オプションを表示'])
         yield row('start', h['launch'])
     for key in ('setup', 'update', 'build', 'copy', 'select', 'purge', 'uninstall'):
         label = key
@@ -80,22 +82,22 @@ def help_lines(ja=False, full=False, matlab=False, profile=None):
             if canonical == key:
                 label += ' | '+alias
         if key in COMMANDS['confirm']:
-            label += ' [folder]' if matlab else ' [--dest PATH]'
+            if matlab:
+                label += ' [folder]'
+            else:
+                label += ' PATH' if key == 'select' else ' --console'
         yield row(label, h[key])
     yield row('status --fresh' if matlab else 'status [--fresh]', h['fresh'])
     yield ''
-    for note in h['notes']:
+    for note in h['notes' if matlab else 'shellNotes']:
         yield note[lang].replace('--', '') if matlab else note[lang]
-    if not matlab:
-        yield 'select PATH = select --console --dest PATH'
-        yield 'purge: --console' + (' で確定' if ja else ' required to confirm')
-        yield 'start: --selected | --dest PATH'
-        yield "stop: MATLAB 内で libis('stop')" if ja else "stop: use libis('stop') inside MATLAB"
-        yield 'status --summary | start --selected --summary'
     if full:
         yield ''
         yield 'オプション' if ja else 'Options'
-        for label, *description in h['options'] + h['matlab' if matlab else 'cli']:
+        options = h['options']
+        if not matlab:
+            options = [entry for entry in options if entry[0] not in ('--dest PATH', '--batch')]
+        for label, *description in options + h['matlab' if matlab else 'cli']:
             yield row(label, description)
     yield ''
     yield '使用例' if ja else 'Examples'
@@ -123,7 +125,7 @@ def help_lines(ja=False, full=False, matlab=False, profile=None):
             examples[2:2] = [
                 ('setup --batch --parent ~/MATLAB-Drive/libis --check',
                  'Preview a versioned installation under an existing MATLAB Drive folder.',
-                 '既存の MATLAB Drive フォルダへの版別導入を事前確認します。'),
+                 'MATLAB Drive の既存フォルダに導入できるか確認します。'),
                 ('select ~/MATLAB-Drive/libis --check',
                  'Test loading the Drive copy without switching.',
                  '選択を変えずに Drive 版の読み込みを試験します。'),
@@ -131,12 +133,13 @@ def help_lines(ja=False, full=False, matlab=False, profile=None):
                  'Type select to switch to Drive. Press Enter to cancel.',
                  'select と入力して Drive 版に切り替えます。Enter で取消。'),
                 ('select ~/Documents/MATLAB/libis',
-                 'Switch back to the local copy after confirmation.',
-                 '確認後にローカル版へ戻します。'),
+                 'Select the local copy for the next start.',
+                 '次回の起動に使うローカル版を選択します。'),
                 ('purge --check --dest ~/libis-local',
                  'Preview removal of an unselected runtime. No files are deleted.',
                  '未選択の実行用コピーを削除前に検査します。削除はしません。'),
             ]
+        yield '  必要な行だけを実行してください。' if ja else '  Run only the commands you need.'
         for command, en_text, ja_text in examples:
             yield f'  {launcher} {command}'
             yield '    ' + (ja_text if ja else en_text)

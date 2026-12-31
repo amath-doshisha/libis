@@ -152,35 +152,37 @@
         "診断情報を表示"
       ]
     ],
+    "shellNotes": [
+      ["setup --batch installs a copy. Add --check to inspect without installing.",
+       "setup --batch は導入を実行します。事前検査だけなら --check を付けます。"],
+      ["setup replaces libis.m and libis.json in userpath. It leaves startup.m alone.",
+       "setup は userpath の libis.m と libis.json を更新し、startup.m は変更しません。"],
+      ["start uses the source tree. Use start --selected to load the selected copy.",
+       "start はソースを使用します。選択中のコピーは start --selected で起動します。"],
+      ["Use status --summary to see paths. Run libis('stop') inside MATLAB to stop.",
+       "パスの確認は status --summary、解除は MATLAB で libis('stop') を実行します。"],
+      ["", ""],
+      ["select PATH = select --console --dest PATH",
+       "select PATH は select --console --dest PATH と同じです。"],
+      ["Select a libis parent or fixed copy. Add --check to test loading only.",
+       "親の libis または固定コピーを指定。--check で切替前に読み込みを検査します。"],
+      ["purge --check --dest PATH previews deletion of one unselected copy.",
+       "purge --check --dest PATH で未選択のコピー1件を削除前に確認します。"],
+      ["purge --console --dest PATH deletes the final directory after confirmation.",
+       "purge --console --dest PATH は確認後に指定した最終フォルダを削除します。"],
+      ["Type select or purge without quotes to confirm. Press Enter to cancel.",
+       "確定には select または purge を引用符なしで入力。Enter だけで取り消します。"]
+    ],
     "cli": [
-      ["start", "Source tree by default in a new MATLAB session", "新規 MATLAB で既定はソースを起動"],
-      ["status", "Inspect a fresh session, like MATLAB status --fresh", "新規セッションを検査（MATLAB の status --fresh 相当）"],
-      ["--summary", "status / start --selected: paths, no --check", "status / start --selected の要約（--check 不可）"],
-      [
-        "--selected",
-        "start: use userpath/libis.json instead of --dest",
-        "start で --dest の代わりに選択先を起動"
-      ],
-      [
-        "--dest PATH",
-        "start: launch an absolute path",
-        "start で絶対パスを指定"
-      ],
-      [
-        "--matlab FILE",
-        "Choose the MATLAB executable",
-        "MATLAB の実行ファイルを指定"
-      ],
-      [
-        "--console",
-        "Implicit for select PATH. Required to confirm purge.",
-        "select PATH では自動指定。purge の確定に必要"
-      ],
-      [
-        "--gui",
-        "Open a desktop (not for select / purge)",
-        "デスクトップ起動（select / purge は不可）"
-      ]
+      ["--dest PATH", "Absolute target for start, setup, copy or install", "起動先またはコピー先の絶対パス"],
+      ["", "update, uninstall and purge take the final directory", "update・uninstall・purge は最終フォルダ"],
+      ["", "select takes a libis parent or fixed copy", "select は親の libis または固定コピー"],
+      ["--batch", "Skip the folder prompt. Cannot confirm select or purge.", "コピー先の質問を省略。select・purge の確定不可"],
+      ["--console", "Use the terminal. Implied by select PATH.", "端末で対話。select PATH では自動指定"],
+      ["--gui", "Open the desktop. Unavailable for select and purge.", "デスクトップを開く。select・purge では使用不可"],
+      ["--selected", "start uses libis.json. Cannot combine with --dest.", "start で libis.json を使用。--dest と併用不可"],
+      ["--summary", "Paths for status or start --selected. No --check.", "status・start --selected の要約。--check と併用不可"],
+      ["--matlab FILE", "Choose the MATLAB executable", "MATLAB の実行ファイルを指定"]
     ],
     "matlab": [
       ["start --dest PATH", "Same as start with an absolute path", "絶対パスでの起動と同じ"],

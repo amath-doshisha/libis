@@ -1882,6 +1882,11 @@ with patch.object(Path,'home',return_value=home):
                         app.main([profile, action, *opts])
                     outputs.append(out.getvalue())
                 self.assertEqual(*outputs)
+                self.assertIn('help [en|ja] [full]', outputs[0])
+                self.assertIn('purge --check --dest PATH', outputs[0])
+                self.assertIn('select PATH', outputs[0])
+                if 'full' in opts:
+                    self.assertEqual(outputs[0].count('  --dest PATH '), 1)
                 if profile == 'macos-brew':
                     self.assertIn('./setup/macos-brew.sh select ~/MATLAB-Drive/libis', outputs[0])
                 for line in outputs[0].splitlines():

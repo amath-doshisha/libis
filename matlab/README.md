@@ -62,6 +62,7 @@ Run `libis('setup')` from the source root to detect the current MATLAB release. 
 
 **For an exact destination**, replace the parent option and its argument with, for example, `--dest "$HOME/MATLAB-Drive/libis/1.1.0"`. No version is appended. Use the same final path for custom updates and removals. If you see `Not a recognizable libis runtime copy.`, check whether you passed a parent directory to `--dest`. Leave existing files in the parent directory intact.
 
+
 Run `libis('setup')` at the source root and choose a destination. **Setup replaces libis.m and libis.json in userpath without prompting.** Save any files you need first.
 
 Put `libis('start')` at the top of your code. For automatic startup, optionally put the same line in your startup.m. Setup leaves startup.m untouched. Remove any old registration yourself.
@@ -77,7 +78,7 @@ libis('purge',destination,'check')
 libis('purge',destination)
 ```
 
-Choose the libis parent of numbered versions or a fixed runtime. Ordinary select checks the receipt, MEX, runtime and dependencies statically without launching another MATLAB. An unchanged selection returns immediately after inspection. For a change, note the previous settings and type select to replace only userpath/libis.json without building or copying. Run setup first if the launcher differs from the source.
+Choose the libis parent of numbered versions or a fixed runtime. In MATLAB, ordinary `select` checks the receipt, MEX, runtime and dependencies statically without launching another MATLAB. An unchanged selection returns immediately after inspection. For a change, note the previous settings and type select to replace only userpath/libis.json without building or copying. Run setup first if the launcher differs from the source.
 
 Static checks cannot guarantee a successful load. Use `check` in MATLAB or `--check` in the shell. For select, this tests loading and arithmetic in another MATLAB without changing the selection. Keep the previous copy until libis('start') and libis('status') confirm the intended runtime. On failure, save work, temporarily remove the startup.m activation line and restart if necessary, then select the previous folder and profile from the source root. There is no automatic rollback.
 
@@ -87,22 +88,28 @@ Use `libis('start')` at the top of a function and `libis('stop')` to deactivate.
 
 Starting a local build from source keeps the launcher available after changing folders. Stop removes the source root only if activation added it.
 
-**Command reference.** Use `libis('help','full')` or pass `--help full` to the setup script. Add `ja` for Japanese. `libis('status')` reports this session. From source, `libis('status','fresh')` and the script's `status --fresh` inspect a separate MATLAB session.
+**Help.** From the source root, run your setup script with `help` for commands and examples. Use `help full` for all options, or `help ja full` for Japanese. The aliases `--help` and `-h` also work. In MATLAB, use `libis('help','full')`.
+
+**Session status.** `libis('status')` reports the current session. From source, `libis('status','fresh')` and the script's `status --fresh` inspect a separate MATLAB session.
 
 The script's `status` checks a fresh MATLAB and reports JSON. Use `status --summary` for state and paths, or `start --selected --summary` to display them after activation. The script-only `--summary` option cannot be combined with `--check`. Use `--verbose` for diagnostic logs. Interactive status checks the session it opens. Run `libis('stop')` in that session to deactivate.
 
 In interactive MATLAB, changing folders keeps the launcher available until `libis('stop')`. If the new folder contains another libis.m, inspect `which libis -all` before continuing. A standalone `build --check` detects and verifies the release in one MATLAB process.
 
-**Switch between installed copies in a terminal.** Run either command from the source root in an interactive terminal. Double-quote paths containing spaces.
+**Switch between installed copies in a terminal.** Run either command from the source root in an interactive terminal. For paths with spaces, use double quotes and `$HOME`, as in `"$HOME/My Drive/libis"`.
 
 ```sh
 ./setup/macos-brew.sh select ~/MATLAB-Drive/libis
 ./setup/macos-brew.sh select ~/Documents/MATLAB/libis
 ```
 
-`select PATH` is equivalent to `select --console --dest PATH`. Put the absolute path immediately after `select`. Review the target and type `select` to confirm, or press Enter to cancel. Append `--check` to test loading without changing the selection.
+`select PATH` is equivalent to `select --console --dest PATH`. Put the absolute path immediately after `select`. Review the target and type `select` without quotes to confirm, or press Enter to cancel. Append `--check` to test loading without changing the selection.
 
-The script's `start` defaults to the source tree. Use `start --selected --console` for userpath/libis.json. Do not combine `--selected` and `--dest`. Terminal select and purge launch MATLAB to identify the environment. Confirming `purge` still requires `--console`. With `--console` and no path, enter an absolute path at the prompt or press Enter to cancel. Review again if the environment or target changes during confirmation. Use `--check --dest PATH` to inspect without changes. Retired enable and disable report migration instructions even with --dry-run.
+**Delete a copy from the terminal.** Preview the target with `purge --check --dest PATH`. Use the final directory of one unselected copy. To delete it, run `purge --console --dest PATH` and type `purge` without quotes at the prompt. Press Enter to cancel.
+
+The shell commands `select` and `purge` launch MATLAB to identify the environment. With `--console` and no path, the script prompts for an absolute path. Repeat the check if the environment or target changes while you review it.
+
+**Start MATLAB from the terminal.** By default, `start` uses the source tree. Use `start --selected --console` for an interactive session with the copy selected in `userpath/libis.json`. Do not combine `--selected` and `--dest`. The retired commands `enable` and `disable` display migration instructions even with `--dry-run`.
 
 
 **From the terminal**

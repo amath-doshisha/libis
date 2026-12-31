@@ -62,6 +62,7 @@ MATLAB ではソース直下で `libis('setup')` を実行します。使用中�
 
 **最終フォルダを直接指定する場合**は `--parent` の代わりに `--dest "$HOME/MATLAB-Drive/libis/1.1.0"` のように指定します。版番号は自動で付きません。既定以外の場所での更新・削除には同じ最終パスを指定します。`Not a recognizable libis runtime copy.` と表示されたら、親フォルダを `--dest` に渡していないか確認してください。親フォルダ内の既存ファイルを削除する必要はありません。
 
+
 ソース直下で `libis('setup')` を実行し、コピー先を選びます。**userpath 直下の libis.m と libis.json は確認なしで上書きされます。** 必要な旧ファイルは先に退避してください。
 
 コードの先頭に `libis('start')` と書きます。毎回自動起動したい場合だけ、自分の startup.m にも同じ1行を書いてください。導入処理は startup.m を編集しません。旧登録は利用者自身で整理してください。
@@ -77,7 +78,7 @@ libis('purge',destination,'check')
 libis('purge',destination)
 ```
 
-select は番号付きの libis 親または固定コピーを指定します。通常は導入記録、MEX・実行ファイル・依存関係を静的に照合します。検証用 MATLAB は起動しません。同じ設定ならそのまま終了します。変更時は旧設定を控え、select と入力すると userpath/libis.json だけを置換します。再ビルド・再コピーはありません。入口がソースと異なる場合は setup が必要です。
+select は番号付きの libis 親または固定コピーを指定します。MATLAB 内の通常の `select` は導入記録、MEX・実行ファイル・依存関係を静的に照合します。検証用 MATLAB は起動しません。同じ設定ならそのまま終了します。変更時は旧設定を控え、select と入力すると userpath/libis.json だけを置換します。再ビルド・再コピーはありません。入口がソースと異なる場合は setup が必要です。
 
 静的検査の成功だけでは実行を保証できません。変更前に実ロードと演算を試す場合は select に MATLAB では `check`、端末では `--check` を指定します。別 MATLAB で検査し、設定を変更しません。切替後は libis('start') と libis('status') で実体を確認するまで旧コピーを残してください。失敗時は作業を保存し、必要なら startup.m の起動行を一時的に外して再起動し、ソース直下で旧フォルダと旧プロファイルを select し直してください。自動で設定は戻りません。
 
@@ -87,22 +88,28 @@ purge は未選択の管理コピー1件の最終フォルダを指定します�
 
 ソースからローカルビルドを起動すると、フォルダー移動後も `libis` を使えます。`stop` は起動時に追加したソース直下のパスを外します。事前に自分で追加したパスは残ります。
 
-**操作の確認**　`libis('help','ja','full')` または設定スクリプトの `--help ja full` で一覧を表示します。英語は ja を省略します。`libis('status')` は現在の状態を表示し、ソース直下の `libis('status','fresh')` と端末の `status --fresh` は別の MATLAB で検査します。
+**ヘルプの表示**　ソース直下で設定スクリプトに `help` を付けると、英語で操作と使用例を表示します。`help ja` で日本語、`help ja full` で日本語の全オプションを表示します。`--help` と `-h` も使えます。MATLAB では `libis('help','ja','full')` を使います。
+
+**状態の確認**　`libis('status')` は現在のセッションを表示します。ソース直下の `libis('status','fresh')` と端末の `status --fresh` は別の MATLAB で検査します。
 
 端末の `status` は新しい MATLAB を検査して JSON を出力します。`status --summary` は状態とパスを表示します。`start --selected --summary` は選択したコピーの起動後に同じ形式で表示します。`--summary` は端末専用で `--check` と併用できません。`--verbose` は診断ログ用です。対話型の status は起動した MATLAB 自身を検査します。解除はその MATLAB で `libis('stop')` を実行します。
 
 対話起動後はフォルダーを移動しても `libis('stop')` まで入口を保持します。移動先にも libis.m がある場合は `which libis -all` で確認してください。単独の `build --check` は１回の MATLAB 起動でリリースの判定と検査を行います。
 
-**端末で導入済みのコピーを切り替える**　ソース直下の対話端末で、次のどちらかを実行します。空白を含むパスは二重引用符で囲みます。
+**端末で導入済みのコピーを切り替える**　ソース直下の対話端末で、次のどちらかを実行します。空白を含む場合は `"$HOME/My Drive/libis"` のように書きます。
 
 ```sh
 ./setup/macos-brew.sh select ~/MATLAB-Drive/libis
 ./setup/macos-brew.sh select ~/Documents/MATLAB/libis
 ```
 
-`select PATH` は `select --console --dest PATH` と同じです。操作名の直後に絶対パスを指定します。表示された対象を確認し、`select` と入力して確定します。Enter だけで取り消せます。末尾に `--check` を付けると、選択を変更せずに読み込みを検査します。
+`select PATH` は `select --console --dest PATH` と同じです。操作名の直後に絶対パスを指定します。表示された対象を確認し、引用符なしで `select` と入力して確定します。Enter だけで取り消せます。末尾に `--check` を付けると、選択を変更せずに読み込みを検査します。
 
-端末の `start` は既定でソースを起動します。`start --selected --console` は userpath の libis.json に従います。`--selected` と `--dest` は併用できません。端末の select / purge は環境確認用に MATLAB を起動します。`purge` の確定には引き続き `--console` が必要です。`--console` でパスを省略すると絶対パスを質問します。Enter で取り消せます。確認待ちに環境や対象が変わった場合は再確認してください。`--check --dest 絶対パス` なら変更しません。旧 enable / disable は --dry-run でも廃止案内を表示します。
+**端末での削除**　`purge --check --dest PATH` で対象を確認します。`PATH` は未選択のコピー1件の最終フォルダです。削除するには `purge --console --dest PATH` を実行し、確認画面で引用符なしで `purge` と入力します。Enter だけで取り消せます。
+
+端末の `select` と `purge` は環境確認のために MATLAB を起動します。`--console` でパスを省略すると絶対パスを質問します。確認中に環境や対象が変わった場合は、再度検査してください。
+
+**端末からの起動**　`start` は既定でソースを使います。`start --selected --console` は `userpath/libis.json` の選択先で対話セッションを開きます。`--selected` と `--dest` は併用できません。廃止した `enable` と `disable` は `--dry-run` でも移行方法を表示します。
 
 
 **端末で実行する場合**
