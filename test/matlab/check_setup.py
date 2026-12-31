@@ -1572,6 +1572,40 @@ with patch.object(Path,'home',return_value=home):
             app.main(['linux', 'copy', '--parent', str(self.home), '--dry-run'])
             target.assert_called_once_with(self.home)
 
+    def test_select_path(self):
+        self.dest.mkdir()
+        path = str(self.dest)
+        for prefix in ([], ['macos-brew']):
+            for suffix in ([], ['--check'], ['--console'], ['--dry-run']):
+                short = app.parse([*prefix, 'select', path, *suffix])
+                long = app.parse([*prefix, 'select', '--dest', path, '--console',
+                                  *[v for v in suffix if v != '--console']])
+                self.assertEqual(vars(short), vars(long))
+        with redirect_stderr(io.StringIO()):
+            for bad in (['select', 'relative'], ['select', path, path],
+                        ['select', path, '--dest', path], ['purge', path]):
+                with self.assertRaises(SystemExit):
+                    app.parse(['linux', *bad])
+        with patch.object(app.sys.stdin, 'isatty', return_value=False):
+            with self.assertRaises(app.InstallationCancelled):
+                app.request_destination(app.parse(['linux', 'select', path]))
+            app.request_destination(app.parse(['linux', 'select', path, '--check']))
+        self.assertEqual(app.parse(['linux', 'select', path, '--batch']).mode, 'batch')
+
+    def test_select_path_confirmation(self):
+        _, dest, cfg = self.management_fixture('select')
+        old = cfg.read_bytes()
+        args = app.parse(['auto', 'select', str(dest.parent)])
+        with patch.object(app.sys.stdin, 'isatty', return_value=True), patch.object(
+                app, 'environment', return_value={}), patch.object(app, 'worker', return_value=self.info):
+            app.request_destination(args)
+            with patch('builtins.input', return_value=''), self.assertRaises(app.InstallationCancelled):
+                app.console_management(args, self.home/'lock')
+            self.assertEqual(cfg.read_bytes(), old)
+            with patch('builtins.input', return_value='select'):
+                app.console_management(args, self.home/'lock')
+            self.assertEqual(json.loads(cfg.read_bytes())['root'], str(dest.parent))
+
     def test_console_confirmation(self):
         args, dest, cfg = self.management_fixture('purge')
         args.check = False
@@ -2201,6 +2235,7 @@ with patch.object(Path,'home',return_value=home):
                     self.assertTrue((app.ROOT/script).is_file(), command)
                     profile = Path(script).stem
                     fields = shlex.split(tail.replace('$HOME', self.home.as_posix()))
+                    fields = [str(self.home/f[2:]) if f.startswith('~/') else f for f in fields]
                     args = app.parse([profile, *fields])
                     if '--parent' in fields:
                         container = args.parent if args.parent.name == 'libis' else args.parent/'libis'
@@ -2220,6 +2255,7 @@ with patch.object(Path,'home',return_value=home):
                     self.assertIn('--dest', options)
                 required = {(p, action) for p in profiles for action in actions
                             if base != app.ROOT or p == 'macos-brew' or action == 'setup'}
+                required.add(('macos-brew', 'select'))
                 self.assertEqual(seen, required)
                 matlab = []
                 self.assertIn("libis('start',destination)", page)

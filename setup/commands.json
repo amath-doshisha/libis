@@ -173,8 +173,8 @@
       ],
       [
         "--console",
-        "Interactive terminal, required for select / purge",
-        "対話端末。select / purge の確定に必須"
+        "Implicit for select PATH. Required to confirm purge.",
+        "select PATH では自動指定。purge の確定に必要"
       ],
       [
         "--gui",

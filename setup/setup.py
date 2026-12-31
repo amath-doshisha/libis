@@ -87,7 +87,8 @@ def help_lines(ja=False, full=False, matlab=False):
     for note in h['notes']:
         yield note[lang].replace('--', '') if matlab else note[lang]
     if not matlab:
-        yield 'select / purge: --console' + (' で確定' if ja else ' required to confirm')
+        yield 'select PATH = select --console --dest PATH'
+        yield 'purge: --console' + (' で確定' if ja else ' required to confirm')
         yield 'start: --selected | --dest PATH'
         yield "stop: MATLAB 内で libis('stop')" if ja else "stop: use libis('stop') inside MATLAB"
         yield 'status --summary | start --selected --summary'
@@ -103,6 +104,7 @@ def help_lines(ja=False, full=False, matlab=False):
             yield '  ' + example
             yield '    ' + description[lang]
     else:
+        yield '  select PATH [--check]'
         yield '  start --selected --console'
         yield '  --help [ja] [full]'
 
@@ -146,6 +148,13 @@ def parse(argv, *, defer_detection=False):
     plans = parser.add_mutually_exclusive_group()
     for plan in COMMANDS['plans']:
         plans.add_argument('--'+plan, action='store_true')
+    # Normalize only a path immediately after select. Reuse --dest validation.
+    pos = 1 if argv and argv[0] in profiles() else 0
+    if (len(argv) > pos + 1 and argv[pos] == 'select'
+            and not argv[pos + 1].startswith('-')):
+        argv = [*argv[:pos + 1], '--dest', *argv[pos + 1:]]
+        if not any('--' + mode in argv for mode in COMMANDS['modes']):
+            argv.append('--console')
     args = parser.parse_args(argv)
     flags = [arg.split('=', 1)[0] for arg in argv if arg.startswith('--')]
     if len(flags) != len(set(flags)):

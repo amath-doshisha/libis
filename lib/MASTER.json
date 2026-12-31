@@ -27,7 +27,7 @@
   "cmake/distribution/lgpl.py": "4e1eefac509308e5b9a0518b463b94b013de8c00fafb4c8087a8da44b451d3f0",
   "cmake/distribution/license_bundle.py": "6d927207ba9c731335273410bba384822ee459fb14a7f47b1f04b1a58415d38e",
   "cmake/distribution/master.py": "dc232785faa4235f8b83ac56837a4d447bc73adafe091de5b48c6b15234acb7f",
-  "cmake/distribution/matlab-sources.sha256": "3fda729d99abc5ebde2c60b0405bde815ed0569ee6638a7f6520582339bc46d4",
+  "cmake/distribution/matlab-sources.sha256": "61af24ecea3e622c4fc9d58837efa2f812bdb32a7bd6e0b7a41668970dbd64a3",
   "cmake/distribution/routes.py": "5f0637a6fb20c9a38bb1738f074be588cebccc9e74b2d541ee3dce4c200f3312",
   "cmake/distribution/selftest.py": "99a82b3f7a99c57c3c49d51a4a8817bd691172cc0fe3629d6639f5608c739197",
   "cmake/distribution/source-inputs.txt": "70782bc83a12f75b84aaf5aa8fb29cfbc022f470fb01df7e35b7a58af777944b",

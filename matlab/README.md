@@ -93,7 +93,16 @@ The script's `status` checks a fresh MATLAB and reports JSON. Use `status --summ
 
 In interactive MATLAB, changing folders keeps the launcher available until `libis('stop')`. If the new folder contains another libis.m, inspect `which libis -all` before continuing. A standalone `build --check` detects and verifies the release in one MATLAB process.
 
-The script's `start` defaults to the source tree. Use `start --selected --console` for userpath/libis.json. Do not combine `--selected` and `--dest`. Terminal select and purge launch MATLAB to identify the environment. Confirmation requires an interactive `--console`. Omit `--dest` to enter an absolute path or press Enter to cancel. Review again if the environment or target changes during confirmation. Use `--check --dest PATH` to inspect without changes. Retired enable and disable report migration instructions even with --dry-run.
+**Switch between installed copies in a terminal.** Run either command from the source root in an interactive terminal. Double-quote paths containing spaces.
+
+```sh
+./setup/macos-brew.sh select ~/MATLAB-Drive/libis
+./setup/macos-brew.sh select ~/Documents/MATLAB/libis
+```
+
+`select PATH` is equivalent to `select --console --dest PATH`. Put the absolute path immediately after `select`. Review the target and type `select` to confirm, or press Enter to cancel. Append `--check` to test loading without changing the selection.
+
+The script's `start` defaults to the source tree. Use `start --selected --console` for userpath/libis.json. Do not combine `--selected` and `--dest`. Terminal select and purge launch MATLAB to identify the environment. Confirming `purge` still requires `--console`. With `--console` and no path, enter an absolute path at the prompt or press Enter to cancel. Review again if the environment or target changes during confirmation. Use `--check --dest PATH` to inspect without changes. Retired enable and disable report migration instructions even with --dry-run.
 
 
 **From the terminal**
