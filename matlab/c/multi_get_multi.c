@@ -1,23 +1,16 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
 /**
- * @brief 行列の生成 y=multi(x)
+ * @brief 多倍長の点へ変換する。
+ * @param nlhs 出力数（0..1）。
+ * @param plhs MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param prhs 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details get_multi の演算引数は x の順。
  */
 void multi_get_multi(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-  array *x=NULL,*y=NULL;
-  // input
-  if(nlhs>1){ mexErrMsgIdAndTxt("MATLAB:multi_mex:maxlhs","Too many output arguments."); }
-  x=mxArray_to_array(prhs[N0]);
-  // y=get_multi(x)
-  y=libis_array_get_multi(x);
-  // error
-  if(y==NULL){ MATLAB_ERROR("y=multi_get_multi(x): not supported type, or not supported size."); }
-  // output
-  plhs[0]=array_to_mxArray(y);
-  x=libis_array_free(x);
-  y=libis_array_free(y);
-  return;
+  (void)nlhs; (void)nrhs;
+  plhs[0]=apply_unary(prhs+N0,libis_array_get_multi,
+      "y=multi_get_multi(x): not supported type, or not supported size.");
 }
-
-//EOF

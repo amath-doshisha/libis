@@ -1,6 +1,7 @@
 function y=atan(x)
-% ATAN Elementwise atan of real or complex multi points.
-y=multi('elementary',x.data,'atan');
+% ATAN  Elementwise atan. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('atan',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

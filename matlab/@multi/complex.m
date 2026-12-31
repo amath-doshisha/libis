@@ -1,23 +1,19 @@
-function y=complex(a,b)
-cmd='complex';
+function z=complex(x,y)
+% COMPLEX  Use one value, or two real components of identical shape.
 if nargin==1
-    if isa(a,'double')
-        y=multi(cmd,a);
-    elseif isa(a,'multi')
-        y=multi(cmd,a.data);
-    else
-        error('complex(): Not supported');
-    end
-elseif nargin==2
-    if isa(a,'double') && isa(b,'double')
-        y=multi(cmd,a,b);
-    elseif (isa(a,'multi') && isa(b,'multi'))
-        y=multi(cmd,a.data,b.data);
-    else
-        error('complex(): Not supported');
-    end
+    z=multi.from(x,get_type(x,'z'));
+    return
+end
+if ~isreal(x) || ~isreal(y) || ~isequal(size(x),size(y))
+    error('libis:multi:shape','Expected equally sized real components.');
+end
+[a,b,t,p]=multi.align(x,y);
+if t=='d'
+    z=multi.from(complex(a.data,b.data),'z');
 else
-    error('complex()');
+    z=a;
+    z.data=multi_mex('complex',p,get_default_round_mode(),a.data,b.data);
+end
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

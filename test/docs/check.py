@@ -266,6 +266,7 @@ def function_docs(folder, symbols):
 def generate(tree, make, doxygen):
     for pattern in (*REFERENCES, "Makefile", "docs/Makefile", "docs/doxygen/Doxyfile",
                     "docs/doxygen/check_doxygen.py", "docs/doxygen/finish.py", "docs/doxygen/catalog.py",
+                    "docs/doxygen/matlab.py", "docs/doxygen/matlab.txt", "matlab/**/*.m", "matlab/**/*.c",
                     "docs/pages/index.html", "docs/guides/*.md",
                     "cmake/unavailable-symbols.txt", "cmake/public-symbols.txt",
                     "src/Makefile", "src/check_mpfr.sh", "src/compile.sh",
@@ -288,6 +289,54 @@ def generate(tree, make, doxygen):
     validate_output(tree)
 
 
+def matlab_docs(tree, language):
+    """Check group navigation, translated descriptions and actual source signatures."""
+    root = tree / "build/docs"
+    html = root / language
+    xml = root / "xml" / language
+    group = "group__matlab__api"
+    if f'href="{group}.html"' not in (html / "index.html").read_text(encoding="utf-8"):
+        raise ValueError(f"Missing MATLAB index in {html}")
+    directory = (html / (group + ".html")).read_text(encoding="utf-8")
+    expected = {p.relative_to(tree).as_posix() for p in (tree / "matlab").rglob("*")
+                if p.is_file() and p.suffix in {".m", ".c"}}
+    found = set()
+    for entry in ET.parse(xml / (group + ".xml")).iterfind(".//innerfile"):
+        ref = entry.attrib["refid"]
+        node = ET.parse(xml / (ref + ".xml")).find("compounddef")
+        brief = "".join(node.find("briefdescription").itertext()).strip()
+        usage = node.findtext("detaileddescription//verbatim", "").strip().splitlines()
+        if len(usage) < 2 or usage[0] not in expected or usage[0] in found:
+            raise ValueError(f"Missing or duplicate MATLAB definition in {ref}: {usage}")
+        name, signature = usage[:2]
+        source = tree / name
+        page = (html / (ref + ".html")).read_text(encoding="utf-8")
+        if (entry.text != source.name or f'href="{ref}.html"' not in directory
+                or name not in page or "libis-matlab-" in page
+                or signature not in source.read_text(encoding="utf-8")):
+            raise ValueError(f"Incorrect MATLAB link or signature for {name} in {language}")
+        if not brief or bool(re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", brief)) != (language == "ja"):
+            raise ValueError(f"Incorrect {language} description for {name}: {brief}")
+        if source.suffix == ".c" and source.stem.startswith("multi_"):
+            detail = " ".join("".join(node.find("detaileddescription").itertext()).split())
+            notes = detail.split(usage[-1])[-1]
+            if source.stem == "multi_mex":
+                if "deps = multi_mex('libis_dependencies')" not in usage:
+                    raise ValueError(f"Missing dependency query in {ref}")
+            else:
+                command = source.stem[6:]
+                if len(usage) != 3 or not usage[2].startswith(f"multi_mex('{command}',precision,rounding,"):
+                    raise ValueError(f"Wrong MEX usage for {name}")
+                dest, src = re.findall(r"\*+\s*(\w+)(?:\[\])?[,)]", signature)
+                pattern = (r"借用入力 (\w+) .*結果を (\w+) に" if language == "ja" else
+                           r"borrowed inputs in (?:the array )?(\w+),.*outputs in (\w+)\.")
+                if re.findall(pattern, notes) != [(src, dest)]:
+                    raise ValueError(f"Wrong MEX argument names for {name} in {language}")
+        found.add(name)
+    if not expected or found != expected:
+        raise ValueError(f"Missing MATLAB documentation in {language}: {sorted(expected - found)}")
+
+
 def validate_output(tree):
     """Check the complete bilingual build before publishing any HTML."""
     symbols = set((tree / "cmake/public-symbols.txt").read_text().split())
@@ -307,6 +356,7 @@ def validate_output(tree):
         ("ja", "libis 利用ガイド", "精度を指定しての新規生成"),
         ("en", "libis user guide", "Allocate a real initialized to NaN"),
     ):
+        matlab_docs(tree, directory)
         html = tree / "build/docs" / directory
         index = unescape((html / "index.html").read_text(encoding="utf-8"))
         if title not in index:

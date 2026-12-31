@@ -1,10 +1,6 @@
-% y=-x
 function y=uminus(x)
-cmd='uminus';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% UMINUS  Apply uminus elementwise, preserving the precision family.
+y=multi.unaryValue('uminus',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

@@ -1,4 +1,5 @@
 function c=strsplitcell(s)
+% STRSPLITCELL  Split a textual matrix into a cell array of tokens.
 if size(s,1)==1
     a=strsplit(s,';');
 else
@@ -13,11 +14,11 @@ c={};
 i=1;
 while i<=length(a)
     s=a{i};
-    while s(1)==' ' || s(1)=='['
-        s=s(2:end);
-    end
-    while s(end)==' ' || s(end)==']'
-        s=s(1:end-1);
+    s=strtrim(s);
+    if startsWith(s,'['), s=strtrim(s(2:end)); end
+    if endsWith(s,']'), s=strtrim(s(1:end-1)); end
+    if isempty(s)
+        error('libis:multi:decimal','Expected a nonempty row.');
     end
     b=strsplit(s,{' ',','});
     j=1;

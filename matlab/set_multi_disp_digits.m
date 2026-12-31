@@ -1,16 +1,10 @@
 function set_multi_disp_digits(digits)
-global multi_disp_digits;
-if exist('multi_disp_digits','var')==0 || length(multi_disp_digits)~=1
-    multi_disp_digits=15;
-end
-if nargin<=0
-    multi_disp_digits=15;
-else
-    if digits<0
-        multi_disp_digits=0;
-    else
-        multi_disp_digits=digits;
-    end
+% SET_MULTI_DISP_DIGITS  Set legacy display digits independently. Default 15.
+%   Display uses get_format_digits, independently of this legacy setting.
+global multi_disp_digits
+if nargin==0, digits=15; end
+validateattributes(digits,{'double'},{'scalar','integer','nonnegative','finite'});
+multi_disp_digits=digits;
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

@@ -1,10 +1,7 @@
-% y=sqrt(x)
 function y=sqrt(x)
-cmd='sqrt';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% SQRT  Elementwise sqrt. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('sqrt',x,false);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

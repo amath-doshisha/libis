@@ -1,11 +1,11 @@
 {
-  "manifest_sha256": "65bb92869c1d9b527c1f1d18a26442bc9dc7f6214f6681d5eb608ed426849f49",
+  "manifest_sha256": "1a283e3039618295b0fd197e98d43b4f28a88cd41b3db2048f41e7ae9dca32bc",
   "targets": {
     "macos/arm64/appleclang": {
       "GMP": "6.3.0",
       "MPFR": "4.2.2",
       "archive": "lib/libis.a",
-      "archive_sha256": "dba83723114c028850ba3096109d14c2e46130d27512d4a3e49fc9854a00236b",
+      "archive_sha256": "5be8046bb51bb828c02643b8d6b41d9bf528d842995553d29046922545e0d48a",
       "bundled_dependencies": [],
       "compiler": "AppleClang 21.0.0.21000503",
       "configuration": "Release static",
@@ -21,7 +21,7 @@
           "version": "4.2.2"
         },
         "evidence": {
-          "artifact_sha256": "dba83723114c028850ba3096109d14c2e46130d27512d4a3e49fc9854a00236b",
+          "artifact_sha256": "5be8046bb51bb828c02643b8d6b41d9bf528d842995553d29046922545e0d48a",
           "providers": {
             "gmp": {
               "link": "direct",
@@ -36,7 +36,7 @@
               "runtime_version": "4.2.2"
             }
           },
-          "report_sha256": "b4e05862222e24d64a1b17144dbc607a4bcf68709c0ad8508dbf80be4782e706",
+          "report_sha256": "129f33ae79bb5b33b3ec54584f6ac3307f2b4d4ae6914ebe0082f6507717e3b3",
           "tested_sha256": "70a814b3187a49f6f9d5dcb1eeb1aabbd61237a42162857095dced10c5da39e1"
         },
         "scope": "linked_client"
@@ -48,10 +48,10 @@
       },
       "environment": "local native only",
       "license_manifest_sha256": "fa9784ee9ea0edd49c9e73ee8026be3fe6c09694a4fe8ccf1b08a3512c9035af",
-      "package_revision": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "package_revision": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "redistribution": "reviewed",
-      "sha256": "dba83723114c028850ba3096109d14c2e46130d27512d4a3e49fc9854a00236b",
-      "source": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "sha256": "5be8046bb51bb828c02643b8d6b41d9bf528d842995553d29046922545e0d48a",
+      "source": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "status": "passed",
       "target": "macos/arm64/appleclang",
       "tests": {
@@ -66,13 +66,13 @@
         "samples": 7,
         "status": "passed"
       },
-      "zip_sha256": "406de59abcd1d616f061f744ee6de7d75399f1e9bc33d818b6b2d9e037be2fb6"
+      "zip_sha256": "9cab2e2b22d5c3ade2295ee7410d839f51f65f56c7199793bd6a3e77c821bb85"
     },
     "macos/arm64/gcc": {
       "GMP": "6.3.0",
       "MPFR": "4.2.2",
       "archive": "lib/libis.a",
-      "archive_sha256": "a858ca9129d4e7f44505bdf8a65e102246e7cfc915abb111c8707dc574c960ac",
+      "archive_sha256": "e852396b1dd5a9ef2914d4e4b452cbcb9db856a3aee2a010504c09c407913a65",
       "bundled_dependencies": [],
       "compiler": "GNU 16.2.0",
       "configuration": "Release static",
@@ -88,7 +88,7 @@
           "version": "4.2.2"
         },
         "evidence": {
-          "artifact_sha256": "a858ca9129d4e7f44505bdf8a65e102246e7cfc915abb111c8707dc574c960ac",
+          "artifact_sha256": "e852396b1dd5a9ef2914d4e4b452cbcb9db856a3aee2a010504c09c407913a65",
           "providers": {
             "gmp": {
               "link": "direct",
@@ -103,7 +103,7 @@
               "runtime_version": "4.2.2"
             }
           },
-          "report_sha256": "fe1fd61556dcaf6e6e38f12bc1420c802589df922a523706761d3fd135c5f362",
+          "report_sha256": "f414fcbc5ec5b6391dd250edc0b889bc9943b49b32a78e43f69f46519278275b",
           "tested_sha256": "c6b08b6bab49cd8b643e22bc85ff9d0ee94b08092e57093ebea99318c7c4dc1d"
         },
         "scope": "linked_client"
@@ -115,10 +115,10 @@
       },
       "environment": "local native only",
       "license_manifest_sha256": "fa9784ee9ea0edd49c9e73ee8026be3fe6c09694a4fe8ccf1b08a3512c9035af",
-      "package_revision": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "package_revision": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "redistribution": "reviewed",
-      "sha256": "a858ca9129d4e7f44505bdf8a65e102246e7cfc915abb111c8707dc574c960ac",
-      "source": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "sha256": "e852396b1dd5a9ef2914d4e4b452cbcb9db856a3aee2a010504c09c407913a65",
+      "source": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "status": "passed",
       "target": "macos/arm64/gcc",
       "tests": {
@@ -133,13 +133,13 @@
         "samples": 7,
         "status": "passed"
       },
-      "zip_sha256": "5bae55e1cd217d8b10c6c8a726fe892de06f59eef8c42b67a35dfc36eab461fd"
+      "zip_sha256": "d439d170d859906bda33bbf50272752f891783cfcf04dc9db0831abb06db96b9"
     },
     "macos/arm64/llvm": {
       "GMP": "6.3.0",
       "MPFR": "4.2.2",
       "archive": "lib/libis.a",
-      "archive_sha256": "e62f3808e9138b52f5a0d96c7a7ff577053de0fa07565554e1d92de3de0f21a1",
+      "archive_sha256": "5608d30de8c225c9d4b0c58fc898d4c35a59e5c0fdee964412b9a86a1c9bbfa8",
       "bundled_dependencies": [],
       "compiler": "Clang 23.1.8",
       "configuration": "Release static",
@@ -155,7 +155,7 @@
           "version": "4.2.2"
         },
         "evidence": {
-          "artifact_sha256": "e62f3808e9138b52f5a0d96c7a7ff577053de0fa07565554e1d92de3de0f21a1",
+          "artifact_sha256": "5608d30de8c225c9d4b0c58fc898d4c35a59e5c0fdee964412b9a86a1c9bbfa8",
           "providers": {
             "gmp": {
               "link": "direct",
@@ -170,7 +170,7 @@
               "runtime_version": "4.2.2"
             }
           },
-          "report_sha256": "017036fa3be280de4b7ded12aadb62088047d5148672e0389a84a9c5d8399ad1",
+          "report_sha256": "15e4708c936b0eeb6cbb6d86265d9ee34c894b0b06d532a46fd0b2a5643fb1b9",
           "tested_sha256": "e332889b18ef9ee8a862d126202467242c7fd018d4d4f32d60986b5cfa393448"
         },
         "scope": "linked_client"
@@ -182,10 +182,10 @@
       },
       "environment": "local native only",
       "license_manifest_sha256": "fa9784ee9ea0edd49c9e73ee8026be3fe6c09694a4fe8ccf1b08a3512c9035af",
-      "package_revision": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "package_revision": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "redistribution": "reviewed",
-      "sha256": "e62f3808e9138b52f5a0d96c7a7ff577053de0fa07565554e1d92de3de0f21a1",
-      "source": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "sha256": "5608d30de8c225c9d4b0c58fc898d4c35a59e5c0fdee964412b9a86a1c9bbfa8",
+      "source": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "status": "passed",
       "target": "macos/arm64/llvm",
       "tests": {
@@ -200,13 +200,13 @@
         "samples": 7,
         "status": "passed"
       },
-      "zip_sha256": "4d6e5a38d361fb42a7be8da8be9872a6a4e97ce5933702331083f889d47cce4d"
+      "zip_sha256": "802318126cdfc0316b4d51b0de54b5c8612b35cf95c4095f6d0ea58f5d4b4470"
     },
     "macos/universal2/appleclang": {
       "GMP": "6.3.0",
       "MPFR": "4.2.0",
       "archive": "lib/libis.a",
-      "archive_sha256": "23ee9bfd47f74da0485f779cc0f5c9a21e8e1c92f3810933345c966dacd394fc",
+      "archive_sha256": "697089a08160624a4e9f17c44deb25ff78f32f4097fdf1daff6b83f6d6e3b12d",
       "bundled_dependencies": [],
       "compiler": "AppleClang 21.0.0.21000503",
       "configuration": "Release static",
@@ -222,23 +222,23 @@
           "version": "4.2.0"
         },
         "evidence": {
-          "artifact_sha256": "23ee9bfd47f74da0485f779cc0f5c9a21e8e1c92f3810933345c966dacd394fc",
+          "artifact_sha256": "697089a08160624a4e9f17c44deb25ff78f32f4097fdf1daff6b83f6d6e3b12d",
           "providers": {
             "gmp": {
               "link": "direct",
-              "modified_sha256": "096875a76e288b752cb3c12a53ee9a1331699422c0741beeb106e5181e7ab29c",
-              "original_sha256": "2ba249f3627a964e998172cb5dfb2756cb9a0d1d98ff47b9b0afce64990023e7",
+              "modified_sha256": "ff404d4152fb867db5f7de5f25884263d48f6414fedea662e65bc6f61c567ef6",
+              "original_sha256": "849875216dfae2dff9e74d096fd59e7559f0f8e0266bc4e8c287e125f082b3ad",
               "runtime_version": "6.3.0"
             },
             "mpfr": {
               "link": "direct",
-              "modified_sha256": "c8cfa87b67b5d39c1d23b5050dcb47284ed9166b942ff5253b500abc74947801",
-              "original_sha256": "149d92081de35e621dc48a70077e6e4cfa31e4140ab3994992c3ac9e857c906d",
+              "modified_sha256": "d0218e6b77249f18d79de5c730d1c6b6b77120dc8858c68703fafb0dfb334b9f",
+              "original_sha256": "ad221835ca75a7a83ef612325df5ccbeb64b6cf4d09ad2ec233b596aaa1260b1",
               "runtime_version": "4.2.0"
             }
           },
-          "report_sha256": "785b59cd471bcde222bd0c6dc65166a551362999e6e50833d00726a77795678a",
-          "tested_sha256": "640b00314ef0b3a900d1698082852f54cf84538861188eaf72f9a339bf2795d9"
+          "report_sha256": "6cd45580d44442dad7f9ef9bd3820484242accab20bff95e6e655be6357e5ed6",
+          "tested_sha256": "df78270832c8524917e55d51bad9ade9bd7d3ca3121e5c857d51074f14540a0e"
         },
         "scope": "linked_client"
       },
@@ -249,10 +249,10 @@
       },
       "environment": "local native only",
       "license_manifest_sha256": "fa9784ee9ea0edd49c9e73ee8026be3fe6c09694a4fe8ccf1b08a3512c9035af",
-      "package_revision": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "package_revision": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "redistribution": "reviewed",
-      "sha256": "23ee9bfd47f74da0485f779cc0f5c9a21e8e1c92f3810933345c966dacd394fc",
-      "source": "b718f42e76b90f16683cd33d1edabf830802a1ce",
+      "sha256": "697089a08160624a4e9f17c44deb25ff78f32f4097fdf1daff6b83f6d6e3b12d",
+      "source": "2f1ab022fa09c1c9539a3df672ec763a2afee7af",
       "status": "passed",
       "target": "macos/universal2/appleclang",
       "tests": {
@@ -267,7 +267,7 @@
         "samples": 7,
         "status": "passed"
       },
-      "zip_sha256": "70d3fd64ea80f63ce08331e0ab5dcf059a961beeb0f38907ad3ab4af39e362d3"
+      "zip_sha256": "3c5487dfc96a78436113bc68bbfd347521b551399dcc52c027092658becce39f"
     }
   }
 }

@@ -1,0 +1,213 @@
+# Copyright (c) 2015-2026 Koichi Kondo
+# SPDX-License-Identifier: MIT
+# Operation | Japanese | English. Shared by MATLAB and MEX unless qualified.
+abs|要素の絶対値を返す。複素数では大きさを求める。|Return element magnitudes, including the modulus of complex values.
+absc|実部と虚部の絶対値を別々に求める。|Take absolute values of real and imaginary components independently.
+angle|主偏角をラジアンで返す。|Return the principal phase in radians.
+ceil|各要素を正の無限大に向けて整数に丸める。|Round each element toward positive infinity.
+floor|各要素を負の無限大に向けて整数に丸める。|Round each element toward negative infinity.
+fix|各要素をゼロ方向に整数化する。|Truncate each element toward zero.
+round|最も近い整数に要素ごとに丸める。|Round elements to the nearest integer.
+complex|1入力では値を複素型に変換する。2入力では同形の実配列を実部、虚部の順で渡す。|Convert one value to complex storage or supply equal-sized real arrays for the real and imaginary parts, in that order.
+conj|要素ごとに虚部の符号を反転して複素共役を返す。|Return complex conjugates by negating imaginary components.
+imag|各要素の虚部を実配列として返す。|Extract imaginary components as a real array.
+real|各要素の実部を実配列として返す。|Extract real components as a real array.
+uminus|各要素の符号を反転する。|Negate each element.
+uplus|値と精度を保ったまま入力を返す。|Return the input with value and precision unchanged.
+plus|対応する要素を加算する。|Add corresponding elements.
+minus|左辺の各要素から右辺の要素を引く。|Subtract right elements from left elements.
+times|対応する要素同士を乗算する。|Multiply corresponding elements.
+rdivide|各要素について x を y で割る。|Divide x by y elementwise.
+ldivide|型を揃え、各要素について y を x で割る。|Promote the operands and divide y by x elementwise.
+mtimes|行列積を計算する。一方がスカラーなら他方の全要素に掛ける。|Compute the matrix product or scale every element by a scalar operand.
+mldivide|左側の係数を使い x*z=y を解く。|Solve x*z=y for z with x as the coefficient matrix.
+mrdivide|右側の係数を使い z*y=x を解く。|Solve z*y=x for z with y as the coefficient matrix.
+inv|正方行列の逆行列を求める。|Return the inverse of a square matrix.
+power|要素ごとにべき乗する。区間演算で確定した整数指数の絶対値は flintmax 以下とし、0の0乗は1とする。底がゼロを含み指数が確定した整数でない場合、指数の実部の下端は正でなければならない。|Raise elements to powers. In interval arithmetic, exact integer exponents must have magnitude at most flintmax and zero to the zeroth power is one. For a base containing zero and an exponent other than an exact integer, the real part of the exponent must have a positive lower bound.
+mpower|底が区間でないスカラーで、指数もスカラーなら power に委ねる。それ以外では正方行列を二乗法で整数乗する。指数は絶対値が flintmax 以下の実倍精度整数に限る。|Use power for a scalar point base and any scalar exponent. Otherwise apply repeated squaring to a square matrix with a real double integer exponent of magnitude at most flintmax.
+norm|既定は2ノルム。多倍長ベクトルでは 1～2147483647 の整数、Inf または 'fro' を使う。多倍長の非ベクトル行列では 1、Inf、'fro' を明示する。区間入力には実区間を返す。|The default is 2. Multiprecision vectors accept integers from 1 to 2147483647, Inf or 'fro'. Specify 1, Inf or 'fro' for multiprecision nonvector matrices. Interval results are real enclosures.
+trace|正方行列の主対角成分を加算する。|Sum the main diagonal of a square matrix.
+diag|ベクトルを対角に配置するか行列から対角成分を取り出す。k は既定の主対角で0、上側で正、下側で負。|Place a vector on a diagonal or extract a diagonal from a matrix. Offset k defaults to zero and is positive above the main diagonal and negative below it.
+eig|固有値を返す。2出力では固有ベクトル行列と固有値の対角行列を返す。|Return eigenvalues, or eigenvectors and a diagonal eigenvalue matrix with two outputs.
+eig_verify|非空正方行列の全固有対を検証する。1出力は固有値の列。既定の検証精度は128ビット、debug は0。|Verify all eigenpairs of a nonempty square matrix. One output returns a column of eigenvalues. Defaults are 128 verification bits and debug zero.
+matgen_dhToda|正整数 N,M と同数の正の節点・重みから dhToda 行列を作る。節点は厳密な昇順で、区間は互いに分離させる。|Build a dhToda matrix for positive integers N,M and matching positive nodes and weights. Nodes must increase strictly with separated intervals.
+and|各要素の論理積を論理配列で返す。|Return a logical array of elementwise conjunctions.
+or|各要素の論理和を論理配列で返す。|Return a logical array of elementwise disjunctions.
+not|各要素の真偽を反転する。|Negate each element's truth value.
+logical|非零要素を真にする。真偽が確定しない区間は拒否する。|Map nonzero values to true. Reject intervals of indeterminate truth.
+eq|要素の一致を判定する。区間では両端の一致を調べる。|Test element equality. Both endpoints must match for intervals.
+ne|要素ごとに一致判定を反転する。区間では一方でも端点が異なれば真。|Negate equality elementwise. Intervals differ if either endpoint differs.
+lt|実配列で厳密な小なりを判定する。区間では左上端と右下端を比較する。|Test strict less-than on real arrays. Compare the left upper bound with the right lower bound for intervals.
+le|実配列で以下を判定する。区間では左上端が右下端以下なら真。|Test less-than-or-equal on real arrays. The left upper bound must not exceed the right lower bound.
+gt|実配列で厳密な大なりを判定する。区間では左下端と右上端を比較する。|Test strict greater-than on real arrays. Compare the left lower bound with the right upper bound for intervals.
+ge|実配列で以上を判定する。区間では左下端が右上端以上なら真。|Test greater-than-or-equal on real arrays. The left lower bound must be at least the right upper bound.
+isfinite|各要素が有限かを同じ形の論理配列で返す。|Test finiteness in a logical array of the same shape.
+isinf|各要素の無限大を検出する。|Identify infinite elements.
+isnan|各要素の NaN を検出する。|Identify NaN elements.
+isequal|multi と密な倍精度配列の形と値を比較する。NaN は一致しない。|Compare shapes and values of multi and full double arrays. NaNs do not match.
+isequaln|形と値を比較し、対応する NaN は一致とする。|Compare shapes and values, treating corresponding NaNs as equal.
+isempty|格納した要素が0個なら真を返す。|Return true if storage contains no elements.
+isnumeric|multi オブジェクトを数値として認識し真を返す。|Recognize multi objects as numeric and return true.
+isreal|実区間を含む実数の格納型なら真を返す。|Test for real storage, including real intervals.
+get_exp|最大成分の大きさの二進指数を返す。区間は中点を使う。|Return the binary exponent of the largest component magnitude, using interval midpoints.
+get_prec|要素ごとに成分の最大精度をビット数で返す。|Return the maximum component precision per element in bits.
+get_sign|実部の符号を返す。区間は中点を使う。|Return signs of real parts, using midpoints for intervals.
+get_s|書式と桁数に従い要素別に文字列を返す。表示文字列に包含保証はない。|Format elements using a format and digit count. Display strings do not guarantee enclosure.
+imulti0|各成分の区間下端を取り出す。|Extract lower endpoints componentwise.
+imulti1|各成分の区間上端を取り出す。|Extract upper endpoints componentwise.
+imulti_mag|区間の絶対値の上限を求める。|Return upper bounds on interval magnitudes.
+imulti_mig|区間の絶対値の下限を求める。|Return lower bounds on interval magnitudes.
+imulti_mid|区間の中点を成分別に返す。|Return componentwise interval midpoints.
+imulti_rad|区間の半径を要素ごとに返す。|Return interval radii elementwise.
+double|倍精度配列へ変換する。区間の幅は失われる。|Convert to a double array, discarding interval widths.
+multi|multi(x) で配列を作る。multi.from(x,t) で型を指定する。多倍長では 'Precision',bits を追加できる。実数化や点への変換前に成分や端点・中点を選ぶ。|Construct arrays with multi(x). Select storage with multi.from(x,t). Multiprecision accepts an additional 'Precision',bits pair. Select a component before real conversion or an endpoint or midpoint before point conversion.
+cat|入力の型を揃え、指定した次元に沿って連結する。|Promote inputs to a common type and concatenate along the specified dimension.
+horzcat|全入力を共通型に変換して横に連結する。|Promote all inputs and concatenate horizontally.
+vertcat|全入力を共通型に変換して縦に連結する。|Promote all inputs and concatenate vertically.
+ctranspose|行と列を交換し複素共役を1回取る。|Swap rows and columns and conjugate once.
+transpose|共役を取らずに行と列を交換する。|Swap rows and columns without conjugation.
+pagectranspose|各行列ページを共役転置する。|Return the conjugate transpose of each matrix page.
+pagetranspose|各行列ページを共役なしで転置する。|Transpose each matrix page without conjugation.
+pagemtimes|pagemtimes(A,B) または pagemtimes(A,opA,B,opB) でページ単位に行列積を取る。操作は 'none'、'transpose'、'ctranspose'。長さ1のページ次元を拡張し、共通の内側次元が0なら同型のゼロを返す。|Use pagemtimes(A,B) or pagemtimes(A,opA,B,opB) with 'none', 'transpose' or 'ctranspose'. Expand singleton page dimensions. Matching inner dimensions of zero give typed zeros.
+permute|指定した順序に次元を並べ替える。|Reorder dimensions according to the supplied permutation.
+ipermute|元の順序指定を使って次元の並べ替えを取り消す。|Undo a dimension permutation using the original order vector.
+repmat|指定した各次元の回数だけ配列を反復する。|Tile the array by the specified repeat counts along each dimension.
+reshape|列優先の要素順と個数を保って形状を変更する。|Change shape preserving element count and column-major order.
+squeeze|行・列ベクトルの規則を保ち、長さ1の次元を除く。|Remove singleton dimensions following MATLAB row and column rules.
+size|size(x) は形状ベクトル、size(x,dim) は指定次元の長さを返す。複数出力では残りの次元を最後の出力にまとめる。|Use size(x) for the shape vector and size(x,dim) for selected extents. With multiple outputs, fold remaining dimensions into the last output.
+ndims|格納配列の次元数を返す。最小値は2。|Return the number of stored dimensions, at least two.
+length|最長の次元の長さを返す。空配列では0。|Return the largest extent, or zero for an empty array.
+numel|格納配列の要素数を求める。添字があれば選択範囲を数える。|Count stored elements or the selection specified by subscripts.
+end|添字の終端を返す。最後の添字に限り残りの次元をまとめる。|Resolve an end subscript, folding trailing dimensions only for the final subscript.
+subsref|格納型を保って部分配列を取り出し、後続の参照を順に適用する。|Slice without changing storage type, then evaluate chained references.
+subsasgn|単一段の丸括弧代入に限る。0行0列の倍精度配列 [] は削除を表す。通常の代入では配列全体を昇格し、隙間を同じ型のゼロで埋める。|Use single-level parentheses only. Assign a 0-by-0 double [] to delete. Other assignments promote the entire array and fill gaps with typed zeros.
+numArgumentsFromSubscript|丸括弧参照は1配列を返す。末尾のメソッド呼び出しは MATLAB に出力数の判定を委ねる。|Count one output for parentheses. Delegate the output count of a final method call to MATLAB.
+all|指定次元または 'all' で全要素が真か判定する。結果が不確定ならエラー。|Test whether all values are true along dimensions or 'all'. Reject indeterminate results.
+any|指定次元または 'all' で真の要素があるか判定する。結果が不確定ならエラー。|Test whether any value is true along dimensions or 'all'. Reject indeterminate results.
+sum|指定次元に沿って加算する。空の和でも入力型を保つ。|Sum along dimensions, preserving input type for empty sums.
+prod|指定次元または 'all' で積を取る。空の積は入力型の乗法単位元。|Multiply along dimensions or 'all'. Empty products use the input type's multiplicative identity.
+mean|既定の次元、指定次元または 'all' で算術平均を求める。空の集約群は点なら NaN、区間ならエラー。群自体がなければ空配列を返す。|Compute the arithmetic mean along default or specified dimensions or 'all'. Empty groups give NaN for points and an error for intervals. No groups give an empty array.
+max|max(x,[],dim) は次元別、max(x,y) は要素別の最大値のみを返す。実区間は端点別に処理し複素区間は拒否する。|Use max(x,[],dim) for dimension maxima and max(x,y) for pairwise maxima. Values only. Reduce real endpoints independently and reject complex intervals.
+min|min(x,[],dim) は次元別、min(x,y) は要素別の最小値のみを返す。実区間は端点別に処理し複素区間は拒否する。|Use min(x,[],dim) for dimension minima and min(x,y) for pairwise minima. Values only. Reduce real endpoints independently and reject complex intervals.
+sort|既定は最初の長さ1以外の次元での安定な昇順。次元や 'descend' を指定でき、第2出力は各スライス内の1始まりの添字。MissingPlacement は auto、first、last、ComparisonMethod は auto、real、abs。区間は実部、虚部の順に下端と上端を辞書順に比較し、abs は使えない。|Sort stably in ascending order along the first nonsingleton dimension by default. Specify a dimension or 'descend' as needed. The second output gives one-based indices within slices. MissingPlacement accepts auto, first or last. ComparisonMethod accepts auto, real or abs. Intervals compare lower then upper endpoints of real then imaginary parts lexicographically and reject abs.
+disp|変数名を付けずに配列を表示する。|Display the array without a variable name.
+display|可能なら変数名を付けて表示する。空配列では型と形状を示す。|Display the variable name when available. Empty arrays show type and size.
+disp_display|省略可能な変数名と配列を表示用に整形する。|Format the array with an optional variable name for display.
+multi2str|桁数または書式を任意指定し num2str で文字列化する。|Call num2str with an optional digit count or format.
+num2str|桁数または書式に従い文字列化する。既定は6桁。|Format values with a digit count or format string, defaulting to six digits.
+plot|点を倍精度で描画する。区間では先に端点か中点を選択する。|Plot points in double precision. Select an endpoint or midpoint before plotting intervals.
+auto_prec_disabled|旧自動精度フラグを無効にする。格納済みの精度は変えない。|Disable the legacy automatic precision flag without changing stored precision.
+auto_prec_enabled|旧自動精度フラグを有効にする。格納済みの精度は変えない。|Enable the legacy automatic precision flag without changing stored precision.
+get_auto_prec_mode|自動精度フラグを論理値で返す。既定は偽。|Read the automatic precision flag, false by default.
+get_default_prec|既定精度をビットで返す。初期値は64。|Read the default precision in bits, initially 64.
+get_default_round_mode|現在の丸め方向を返す。初期値は0。|Read the current rounding mode, initially zero.
+get_format_digits|表示桁数を返す。0は自動選択。|Read display digits. Zero selects automatic formatting.
+get_multi_disp_digits|旧表示桁数を返す。初期値は15。|Read the legacy display digit count, initially 15.
+set_default_prec|2～2147483647 の整数を既定ビット精度とし、省略時は64に戻す。|Set default precision to an integer from 2 through 2147483647 bits. Omit it to restore 64.
+set_default_round_mode|有限実スカラーの符号を丸め方向に設定する。省略時は0に戻す。|Set rounding from the sign of a finite real scalar. Omit it to reset to zero.
+set_format_digits|表示桁数を設定する。0または省略で自動表示に戻す。|Set display digits. Zero or no input restores automatic formatting.
+set_multi_disp_digits|旧表示桁数を独立に設定する。既定は15。|Set legacy display digits independently, defaulting to 15.
+get_type|1入力で格納型、2入力で共通型を返す。大文字と小文字を区別する。|Return the storage tag for one input or the common tag for two. Tags are case sensitive.
+imulti|1入力を区間化するか、同じ形の上下端から有限区間を作る。複素数では実部と虚部の順序を別々に検査する。|Enclose one input or construct finite intervals from equal-sized bounds. Order real and imaginary components separately.
+multi_cast|指定型へ明示変換する。d,z のみ MATLAB の倍精度配列を返す。|Convert explicitly to the requested storage. Only d and z return native double arrays.
+index_to_ith|多次元添字を列優先の1始まりの線形添字に変換する。|Convert subscripts to a one-based column-major index.
+ith_to_index|1始まりの線形添字から列優先の多次元添字を復元する。|Recover column-major subscripts from a one-based linear index.
+query_compatible_dims|末尾を1で補った形状を第3・第4出力に返し、長さ0を保って単一次元を拡張する。非互換なら第1出力は偽、第2出力は空。|Return shapes padded with trailing ones as outputs three and four. Expand singleton dimensions preserving zeros. Incompatibility gives false and an empty result shape.
+libis_dht_interval|重み付き dhToda 漸化式と因子を区間で囲む。|Enclose the weighted dhToda recurrence and its factors.
+str2multi|行列を表す文字列を multi コンストラクターで解析する。|Parse matrix text with the multi constructor.
+strjoincell|セル内の文字列を列ごとに右揃えし sp で区切る。|Right-align cell text by column and separate columns with sp.
+strsplitcell|行列の文字列表現を分割しトークンのセル配列を返す。|Split matrix text into a cell array of tokens.
+make|使用中のゲートウェイを解除してから実行する。旧ビルドを残して新しい MEX を構築・有効化・検査する。既定 API は R2018a。|Detach the active gateway first. Build, activate and check a local MEX while retaining the previous build. The default API is R2018a.
+libis_build_check|生成前にビルド条件を検査する。既定は空の構造体と R2018a。出力を省略すると不合格時にエラー。|Check build prerequisites without building. Defaults are an empty struct and R2018a. Failure raises an error if no output is requested.
+libis_check|使用中のクラスとバイナリを照合し、6格納型を検査する。|Check the active class, selected binary and all six storage types.
+libis_cmake_options|スカラー構造体の設定を対応する CMake オプションに整形する。|Format supported CMake options from a scalar structure.
+libis_doctor|導入状態と計算を検査し、実際に読み込む依存ライブラリを調べる。|Check installation and calculations and identify the actual dependency providers.
+libis_identity|ゲートウェイとクラス、実行中の MATLAB リリースを対応付ける。|Associate a gateway with its class and running MATLAB release.
+libis_install|ローカルビルドを同じ機械のソース外の新規絶対パスに複製する。起動設定は変更しない。|Copy the active local build to a new absolute path outside the source tree on this machine. Startup settings are unchanged.
+libis_publish_file|準備済みのファイルを既存ファイルを上書きせずに配置する。|Publish one staged file without overwriting an existing file.
+libis_read_bytes|ファイル全体をバイト列で読み、開けない場合は指定されたエラーを返す。|Read all file bytes and use the caller's error for an open failure.
+libis_setup|対応する配布 MEX を選ぶ。ローカルビルドは 'local' を指定する。明示した対象から自動で切り替えない。|Select a packaged MEX or use 'local' for a local build. Explicit targets do not fall back.
+libis_sha256|生のバイト列から SHA-256 を計算する。Windows では Java を必要としない。|Compute SHA-256 over raw bytes without requiring Java on Windows.
+libis_stable|実行中の MATLAB を指定した安定版と照合する。|Compare the running MATLAB release with the specified stable release.
+libis_unsetup|startup.m を編集せず現在のセッションから libis のパスを外す。|Detach libis paths from the current session without editing startup.m.
+libis_verify|ランタイムまたは展開済みキットの記載ファイルと必須項目を照合する。|Verify listed files and required entries in a runtime tree or extracted kit.
+libis_write_record|検証済みの UTF-8 JSON 記録を上書きせずに保存する。|Write a verified UTF-8 JSON record without replacement.
+accept_gateway|安定版を確認後に候補ゲートウェイを1つ構築して試験する。|Confirm the stable release, then build and test one candidate gateway.
+build_gateway|保存済みアーカイブと MPFR、GMP の順で指定したライブラリから MEX を構築し、リンクを検査して未使用の出力先に記録とともに置く。|Build a MEX from a saved archive with MPFR before GMP. Check linkage and place the gateway and build record at unused destinations.
+libis_compiler_id|選択された C コンパイラーが1つであることを確認し、名前と版を照合する。|Require a single selected C compiler and compare its name and version.
+libis_gateway_paths|一覧にあるアーカイブを解決し、出力先が未使用か確認する。|Resolve a listed archive and require fresh output paths.
+multi_mex|命令名、精度、丸め方向と演算引数を検査して対応する処理に渡す。通常は multi のメソッドを使用する。|Validate the command, precision, rounding mode and operands before dispatch. Normally call the multi methods.
+array_to_mxArray|内部配列を MATLAB に返す。d,z は倍精度、i は int32、r,c,R,C は構造体にする。|Export an internal array as MATLAB doubles for d,z, int32 for i or records for r,c,R,C.
+mxArray_to_array|検査済み入力を内部配列に変換し、解放用スロット0または1に登録する。|Convert validated MATLAB data to an internal array and register it in cleanup slot 0 or 1.
+mxArray_to_rmulti|構造体の第 i 要素から index が指定する4欄を読み、初期化済みの実数に復元する。|Read the four indexed fields of record i into an initialized multiprecision real.
+rmulti_to_mxArray|新規出力の第 i 要素の offset から精度・符号・指数・仮数を書き込む。|Write precision, sign, exponent and mantissa starting at offset in element i of a fresh output.
+all_finite|区間の全成分が有限なら真を返す。空配列も真。|Test whether all interval components are finite. Empty input is true.
+auto_component|非空入力の最大精度で実部・虚部を抽出する。c,C は順に0,1、r,R は2,3を指定する。|Extract real and imaginary parts at maximum input precision from nonempty records. Use modes 0 and 1 for c,C or 2 and 3 for r,R, respectively.
+auto_pair|非空の r 同士または c 同士で同形なら加算0、乗算1、減算2、除算3。4～7は同じ順で片側だけがスカラー、他方は最大8192要素。|For nonempty operands of the same type (r or c), use addition (0), multiplication (1), subtraction (2) or division (3) for equal shapes. Modes 4–7 use the same order with exactly one scalar and at most 8192 elements on the other side.
+auto_unary|非空多倍長入力の最大精度で符号反転0または共役1を求める。|At the maximum precision of nonempty multiprecision input, negate (0) or conjugate (1).
+common_digits|基数2または10で両端の共通有効桁数を求める。C は実部と虚部の小さい方を採り、共通先頭桁がなければエラー。|Count shared significant digits of the endpoints in base 2 or 10. For C take the smaller count across components. No common leading digit raises an error.
+compare_bounds|非空で同形・同型の R,C の両端一致を判定する（0）。R は左上端と右下端の小なり（1）、以下（2）も選べる。|Test both endpoints for equality (0) on matching nonempty R or C arrays of identical shape and type. For R also compare the left upper to the right lower bound using strict (1) or inclusive (2) less-than.
+compare_scalar|同型の非空 R,C の少なくとも一方がスカラーの場合に両端一致（0）を判定する。R では左上端と右下端の小なり（1）、以下（2）も扱う。|Test endpoint equality (0) on nonempty operands of the same type (R or C) with at least one scalar. For R also compare the left upper to the right lower bound using strict (1) or inclusive (2) less-than.
+contains_zero|非空の R,C で原点を含むか要素別に調べる。第2出力はゼロ以外の値も取り得るかを示す。|Test each nonempty R or C array for zero inclusion element by element. The optional second output indicates whether nonzero values are possible.
+elementary|r,c の三角・双曲線関数とその逆関数を評価する。逆関数で複素値が必要なら実配列全体を c に昇格する。|Evaluate trigonometric and hyperbolic functions and their inverses on r or c. Promote the whole real array to c when an inverse requires complex values.
+enclose|有限な実区間で像を囲む。C 入力は abs と angle のみ。angle は原点、tan は極の可能性を除く。pow と root は非負の底と正整数の次数を要する。|Enclose the image in finite real intervals. C inputs allow only abs and angle. Exclude the origin for angle and possible poles for tan. For pow and root require nonnegative bases and positive integer degrees.
+extreme_axis|非空 r,c 行列の各列で最小値0または最大値1を求める。|Return column minima (0) or maxima (1) of a nonempty r or c matrix.
+get|指定型に変換する。実十進文字列1個は r,c,R,C 用で、区間は両端を外向きに読む。第2出力は r から d,z または c から z への変換で有限値の溢れと非ゼロ値のゼロ化がなければ真。|Convert to the target type. Parse a real decimal scalar for r,c,R,C with outward rounding for interval endpoints. For r to d or z and c to z only, the second output reports whether finite values avoided overflow and nonzero finite values avoided rounding to zero.
+get_d|構造体配列を倍精度の実配列または複素配列へ変換する。|Convert a record array to a real or complex double array.
+get_multi|多倍長の点の配列へ変換する。|Convert to an array of multiprecision points.
+get_imulti|点を区間化する。上下端の組は同形で有限かつ順序を満たすこと。2出力は上下端指定時のみで、元の境界が不正なら空配列と偽を返す。|Enclose points or supply matching finite ordered bounds. Two outputs require both bounds and return an empty array and false for invalid original bounds.
+max_prec|非空レコードの全成分を検査し最大精度を倍精度スカラーで返す。|Validate nonempty records and return the maximum precision as a double scalar.
+prod_axis|非空多倍長行列の列を上から乗算する。単列だけ同型スカラー seed を指定できる。区間積が非有限になると打ち切る。|Multiply nonempty multiprecision columns top to bottom. Only a single column accepts a scalar seed of the same type. Stop on a nonfinite interval product.
+sum_axis|非空多倍長行列の各列の和を同型の行ベクトルで返す。|Return column sums of a nonempty multiprecision matrix as a row of the same type.
+sort_index|非空レコードの安定整列順を1始まりで返す。降順・欠損先頭・極形式は倍精度の0または1で指定する。区間は極形式不可。|Return one-based stable sort indices for nonempty records. Pass double flags 0 or 1 for descending, missing first and polar order. Intervals exclude polar order.
+c.sum|入力全体を加算しスカラーを返す。|Sum the entire input into one scalar.
+c.max|構造体配列の最大値を求める。複素点は絶対値、偏角の順で比較する。|Find the maximum of records, comparing complex points by magnitude then phase.
+c.min|構造体配列の最小値を求める。複素点は絶対値、偏角の順で比較する。|Find the minimum of records, comparing complex points by magnitude then phase.
+c.power|点の配列を要素ごとにべき乗する。|Compute elementwise powers of point arrays.
+sin|要素ごとに正弦を求める。|Evaluate the sine elementwise.
+cos|要素ごとに余弦を求める。|Evaluate the cosine elementwise.
+tan|要素ごとに正接を求める。|Evaluate the tangent elementwise.
+sinh|要素ごとに双曲線正弦を求める。|Evaluate the hyperbolic sine elementwise.
+cosh|要素ごとに双曲線余弦を求める。|Evaluate the hyperbolic cosine elementwise.
+tanh|要素ごとに双曲線正接を求める。|Evaluate the hyperbolic tangent elementwise.
+asin|要素ごとに逆正弦の主値を求める。|Evaluate the principal arcsine elementwise.
+acos|要素ごとに逆余弦の主値を求める。|Evaluate the principal arccosine elementwise.
+atan|要素ごとに逆正接の主値を求める。|Evaluate the principal arctangent elementwise.
+asinh|要素ごとに逆双曲線正弦の主値を求める。|Evaluate the principal inverse hyperbolic sine elementwise.
+acosh|要素ごとに逆双曲線余弦の主値を求める。|Evaluate the principal inverse hyperbolic cosine elementwise.
+atanh|要素ごとに逆双曲線正接の主値を求める。|Evaluate the principal inverse hyperbolic tangent elementwise.
+exp|要素ごとに指数関数を求める。|Evaluate the exponential elementwise.
+log|要素ごとに自然対数の主値を求める。|Evaluate the principal natural logarithm elementwise.
+log10|要素ごとに常用対数の主値を求める。|Evaluate the principal base-10 logarithm elementwise.
+log2|要素ごとに底が2の対数の主値を求める。|Evaluate the principal base-2 logarithm elementwise.
+sqrt|要素ごとに平方根の主値を求める。|Evaluate the principal square root elementwise.
+multi2|現在の精度と既定の丸めで生の出力を1個以上要求する。上限は2個と命令別上限の小さい方。|Request at least one raw output at current precision and default rounding. The limit is the smaller of 2 and the command limit.
+multi3|現在の精度と既定の丸めで生の出力を1個以上要求する。上限は3個と命令別上限の小さい方。|Request at least one raw output at current precision and default rounding. The limit is the smaller of 3 and the command limit.
+multi4|現在の精度と既定の丸めで生の出力を1個以上要求する。上限は4個と命令別上限の小さい方。|Request at least one raw output at current precision and default rounding. The limit is the smaller of 4 and the command limit.
+multi5|現在の精度と既定の丸めで生の出力を1個以上要求する。上限は5個と命令別上限の小さい方。現行命令は最大4個。|Request at least one raw output at current precision and default rounding. The limit is the smaller of 5 and the command limit. Current commands allow at most four.
+fix2|2進の指定有効桁数で各成分をゼロ方向に切り捨てる。|Truncate components toward zero to the requested significant digits in base 2.
+imulti_fix2|区間両端に共通する2進の有効部分と桁数を返す。|Return the common base-2 prefix of interval endpoints and its digit count.
+fix10|10進の指定有効桁数で各成分をゼロ方向に切り捨てる。|Truncate components toward zero to the requested significant digits in base 10.
+imulti_fix10|区間両端に共通する10進の有効部分と桁数を返す。|Return the common base-10 prefix of interval endpoints and its digit count.
+is_type_r1|格納型が r なら真を返す。|Test whether the storage tag is r.
+is_type_c1|格納型が c なら真を返す。|Test whether the storage tag is c.
+is_type_r2|格納型が R なら真を返す。|Test whether the storage tag is R.
+is_type_c2|格納型が C なら真を返す。|Test whether the storage tag is C.
+set_eye|指定型と寸法で単位行列を作る。|Create an identity matrix with the requested type and dimensions.
+set_ones|指定型と寸法で1の配列を作る。|Create an array of ones with the requested type and dimensions.
+set_zeros|指定型と寸法で零配列を作る。|Create an array of zeros with the requested type and dimensions.
+set_inf|指定型と寸法で無限大の配列を作る。|Create an array of infinities with the requested type and dimensions.
+set_nan|指定型と寸法でNaNの配列を作る。|Create an array of NaNs with the requested type and dimensions.
+c.isfinite|有限性を要素ごとに int32 で返す。構造体の明示出力では全成分の指数欄を検査する。|Return int32 finiteness flags per element. With an explicit output for records, inspect every component exponent.
+c.eig|非空の r,c 正方行列の固有値を求める。2出力は固有ベクトル行列と固有値の対角行列で、完全な基底が必要。|Compute eigenvalues of a nonempty square r or c matrix. Two outputs give eigenvectors and a diagonal eigenvalue matrix and require a complete basis.
+c.eig_verify|点行列の固有対を検証する。1出力は固有値列 d、複数出力は V,d,EV,Ed の順。検証精度は2以上（既定128）、debug は0以上（既定0）で、ともに整数で上限は INT_MAX/4。|Verify point matrix eigenpairs. Return the eigenvalue column d alone or a prefix of V,d,EV,Ed for multiple outputs. Verification precision starts at 2 (default 128) and debug at 0 (default 0). Both are integers bounded by INT_MAX/4.
+c.get_prec|構造体の要素ごとに最大成分精度を同形の int32 配列で返す。出力省略時は検査だけ行う。|Return maximum component precision per record in an int32 array of the same shape. With no output only validate the input.
+c.get_s|構造体を要素ごとに文字列化する。書式は eEfFgGaA の1文字、桁数は -1 から INT_MAX の整数。|Format each record using one letter from eEfFgGaA and an integer digit count from -1 through INT_MAX.
+c.eq|libis_array_eq で一致を判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test equality with libis_array_eq. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.ne|libis_array_ne で不一致を判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test inequality with libis_array_ne. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.lt|libis_array_lt で小なりを判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test less-than with libis_array_lt. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.le|libis_array_le で以下を判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test less-than-or-equal with libis_array_le. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.gt|libis_array_gt で大なりを判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test greater-than with libis_array_gt. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.ge|libis_array_ge で以上を判定する。実区間同士では中点を比較する。端点比較には compare_bounds または compare_scalar を使う。|Test greater-than-or-equal with libis_array_ge. Two real intervals compare by midpoint. Use compare_bounds or compare_scalar for endpoint tests.
+c.matgen_dhToda|正整数 N,M と k 個ずつの有限な正の r 型節点・重みから k 次正方行列を作る。節点は厳密な昇順で k は正、k² は INT_MAX 以下、(N+M)(k−1)+NM+1 は INT_MAX 未満。|Build a square matrix of order k from positive integers N,M and k finite positive r nodes and weights. Require strictly increasing nodes, positive k, k² at most INT_MAX and (N+M)(k−1)+NM+1 below INT_MAX.
+c.complex|1入力では複素型に変換する。2入力では同形かつ同型（d 同士、r 同士、R 同士）の実部と虚部から順に z、c、C を作る。|Convert a single input to complex storage. For two inputs combine equal-shaped real and imaginary parts of identical type d, r or R into z, c or C respectively.

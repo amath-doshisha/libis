@@ -45,9 +45,49 @@ Use the complete tree, Python 3.9+, MATLAB with the JVM, and a configured C comp
 
 <a id="platform-commands"></a>
 
+In MATLAB, omit the leading `--` on options. Older calls still work. Keep `--` in the shell.
+
+Run `libis('setup')` from the source root to detect the current MATLAB release. Interactive MATLAB asks for a parent in the desktop or console. As with the six scripts, use `libis('copy','parent',folder)` for a parent or `dest` for an exact destination. Pass options and values separately. Only setup, copy and install accept `overwrite`. Use `check` for preflight or `dry-run` for argument inspection.
+
+**Choose a destination.** On all six platforms, `setup`, `copy` and `install` use `libis/1.1.0` under the selected parent. Selecting libis or its current version folder avoids duplicate components. `--gui` opens a folder picker. Without a picker or in the terminal, enter an absolute path, press Enter for MATLAB userpath or type q to cancel. Explicit `--batch` and MATLAB -batch sessions use `userpath/libis/1.1.0` without prompting. `--dest` names the exact final directory including the version. Pass the same final path for custom updates, removals and preflight checks.
+
+Run `libis('setup')` at the source root and choose a destination. **Setup replaces libis.m and libis.json in userpath without prompting.** Save any files you need first.
+
+Put `libis('start')` at the top of your code. For automatic startup, optionally put the same line in your startup.m. Setup leaves startup.m untouched. Remove any old registration yourself.
+
+The last successful `setup` or `select` sets `root` in `libis.json`. Keep separate copies locally and on MATLAB Drive. Only the selected tree is searched for the newest compatible numbered version, including development versions. Unnumbered destinations are fixed. Both copy and install leave the selection unchanged. Repeated starts reread the setting and reuse the active copy.
+
+**Switch or delete an existing copy.** Save work, clear multi values and run libis('stop'). Use interactive MATLAB in the source root. Supply absolute paths or omit the path to choose a folder.
+
+```matlab
+libis('select',folder,'check')
+libis('select',folder)
+libis('purge',destination,'check')
+libis('purge',destination)
+```
+
+Choose the libis parent of numbered versions or a fixed runtime. Ordinary select checks the receipt, MEX, runtime and dependencies statically without launching another MATLAB. An unchanged selection returns immediately after inspection. For a change, note the previous settings and type select to replace only userpath/libis.json without building or copying. Run setup first if the launcher differs from the source.
+
+Static checks cannot guarantee a successful load. Use `check` in MATLAB or `--check` in the shell. For select, this tests loading and arithmetic in another MATLAB without changing the selection. Keep the previous copy until libis('start') and libis('status') confirm the intended runtime. On failure, save work, temporarily remove the startup.m activation line and restart if necessary, then select the previous folder and profile from the source root. There is no automatic rollback.
+
+For purge, close other sessions and specify the final directory of one unselected recorded copy. Check the displayed path. Typing purge permanently deletes that copy and its receipt. Deletions may propagate to other devices through sync. Selected trees, unrecorded copies and modified copies are protected. Linux requires fuser to check MEX usage. Press Enter to cancel either action. Use `check` in MATLAB or `--check` in the shell for inspection only.
+
+Use `libis('start')` at the top of a function and `libis('stop')` to deactivate. Both are silent on success. `libis('start','verbose')` and `libis('stop','verbose')` report the resulting state and paths in the same format as `libis('status')`. Stopping preserves the selection.
+
+Starting a local build from source keeps the launcher available after changing folders. Stop removes the source root only if activation added it.
+
+**Command reference.** Use `libis('help','full')` or pass `--help full` to the setup script. Add `ja` for Japanese. `libis('status')` reports this session. From source, `libis('status','fresh')` and the script's `status --fresh` inspect a separate MATLAB session.
+
+The script's `status` checks a fresh MATLAB and reports JSON. Use `status --summary` for state and paths, or `start --selected --summary` to display them after activation. The script-only `--summary` option cannot be combined with `--check`. Use `--verbose` for diagnostic logs. Interactive status checks the session it opens. Run `libis('stop')` in that session to deactivate.
+
+In interactive MATLAB, changing folders keeps the launcher available until `libis('stop')`. If the new folder contains another libis.m, inspect `which libis -all` before continuing. A standalone `build --check` detects and verifies the release in one MATLAB process.
+
+The script's `start` defaults to the source tree. Use `start --selected --console` for userpath/libis.json. Do not combine `--selected` and `--dest`. Terminal select and purge launch MATLAB to identify the environment. Confirmation requires an interactive `--console`. Omit `--dest` to enter an absolute path or press Enter to cancel. Review again if the environment or target changes during confirmation. Use `--check --dest PATH` to inspect without changes. Retired enable and disable report migration instructions even with --dry-run.
+
+
 **From the terminal**
 
-Choose one command from the source root. Each row is independent. Replace R2026b with the latest stable release verified just before building. MSYS2 support is experimental.
+Choose one command from the source root. Each row is independent. The setup, build and update scripts detect the release of the selected MATLAB. An explicit --release takes precedence over LIBIS_MATLAB_STABLE, which overrides detection. Use --matlab to select an executable when several are installed. MSYS2 support is experimental.
 
 **macos-brew**
 
@@ -56,11 +96,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`./setup/macos-brew.sh setup --release R2026b --gui`|
 |build|`./setup/macos-brew.sh build --release R2026b --batch`|
 |start|`./setup/macos-brew.sh start --gui`|
-|enable|`./setup/macos-brew.sh enable`|
 |copy|`./setup/macos-brew.sh copy`|
 |install|`./setup/macos-brew.sh install`|
 |update|`./setup/macos-brew.sh update --release R2026b --gui`|
-|disable|`./setup/macos-brew.sh disable`|
 |uninstall|`./setup/macos-brew.sh uninstall`|
 |status|`./setup/macos-brew.sh status`|
 
@@ -71,11 +109,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`./setup/macos.sh setup --release R2026b --gui`|
 |build|`./setup/macos.sh build --release R2026b --batch`|
 |start|`./setup/macos.sh start --gui`|
-|enable|`./setup/macos.sh enable`|
 |copy|`./setup/macos.sh copy`|
 |install|`./setup/macos.sh install`|
 |update|`./setup/macos.sh update --release R2026b --gui`|
-|disable|`./setup/macos.sh disable`|
 |uninstall|`./setup/macos.sh uninstall`|
 |status|`./setup/macos.sh status`|
 
@@ -86,11 +122,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`./setup/linux.sh setup --release R2026b --gui`|
 |build|`./setup/linux.sh build --release R2026b --batch`|
 |start|`./setup/linux.sh start --gui`|
-|enable|`./setup/linux.sh enable`|
 |copy|`./setup/linux.sh copy`|
 |install|`./setup/linux.sh install`|
 |update|`./setup/linux.sh update --release R2026b --gui`|
-|disable|`./setup/linux.sh disable`|
 |uninstall|`./setup/linux.sh uninstall`|
 |status|`./setup/linux.sh status`|
 
@@ -101,11 +135,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`./setup/windows-ucrt64.sh setup --release R2026b --gui`|
 |build|`./setup/windows-ucrt64.sh build --release R2026b --batch`|
 |start|`./setup/windows-ucrt64.sh start --gui`|
-|enable|`./setup/windows-ucrt64.sh enable`|
 |copy|`./setup/windows-ucrt64.sh copy`|
 |install|`./setup/windows-ucrt64.sh install`|
 |update|`./setup/windows-ucrt64.sh update --release R2026b --gui`|
-|disable|`./setup/windows-ucrt64.sh disable`|
 |uninstall|`./setup/windows-ucrt64.sh uninstall`|
 |status|`./setup/windows-ucrt64.sh status`|
 
@@ -116,11 +148,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`./setup/windows-clang64.sh setup --release R2026b --gui`|
 |build|`./setup/windows-clang64.sh build --release R2026b --batch`|
 |start|`./setup/windows-clang64.sh start --gui`|
-|enable|`./setup/windows-clang64.sh enable`|
 |copy|`./setup/windows-clang64.sh copy`|
 |install|`./setup/windows-clang64.sh install`|
 |update|`./setup/windows-clang64.sh update --release R2026b --gui`|
-|disable|`./setup/windows-clang64.sh disable`|
 |uninstall|`./setup/windows-clang64.sh uninstall`|
 |status|`./setup/windows-clang64.sh status`|
 
@@ -131,11 +161,9 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 |setup|`.\setup\windows-msvc.ps1 setup --release R2026b --gui`|
 |build|`.\setup\windows-msvc.ps1 build --release R2026b --batch`|
 |start|`.\setup\windows-msvc.ps1 start --gui`|
-|enable|`.\setup\windows-msvc.ps1 enable`|
 |copy|`.\setup\windows-msvc.ps1 copy`|
 |install|`.\setup\windows-msvc.ps1 install`|
 |update|`.\setup\windows-msvc.ps1 update --release R2026b --gui`|
-|disable|`.\setup\windows-msvc.ps1 disable`|
 |uninstall|`.\setup\windows-msvc.ps1 uninstall`|
 |status|`.\setup\windows-msvc.ps1 status`|
 
@@ -143,24 +171,23 @@ Choose one command from the source root. Each row is independent. Replace R2026b
 
 **Name conflicts**
 
-Run `libis('help')` from the source root to list operations. To use the default destination, omit the destination argument as in `libis('copy','macos-brew')`.
+Run `libis('help')` from the source root to list operations. In interactive MATLAB, `libis('copy','macos-brew')` prompts for a parent. Use `libis('copy','macos-brew','batch')` to use the default without prompting.
 
 Check `which libis -all` and `whos libis` for conflicting functions or variables. Save any conflicting variable under another name as needed and confirm that MATLAB selects `libis.m` in the intended source root.
 
 **Automation from the source root**
 
-As an alternative to the [platform commands](../README.md#automatic-matlab), select the source root as the MATLAB current folder and choose one line. Substitute your profile for macos-brew and the latest stable release verified just before building for R2026b. Only `libis('start')` runs entirely in the current session. Other commands require Python and permission to launch separate instances of the same MATLAB. Disable automatic startup, save work and restart before building, running combined setup, updating or removing a copy.
+As an alternative to the [platform commands](../README.md#automatic-matlab), select the source root as the MATLAB current folder and choose one line. Replace macos-brew with your profile. Omit R2026b to detect the release or specify the release of the running MATLAB. `libis('start')` runs entirely in the current session. The management commands require Python and permission to launch separate instances of the same MATLAB. Disable automatic startup, save work and restart before building, running combined setup, updating or removing a copy.
 
 ```matlab
 libis('build','macos-brew','R2026b')
 libis('start')
-libis('enable','macos-brew')
 libis('copy','macos-brew')
 libis('install','macos-brew')
-libis('setup','macos-brew','R2026b')
+libis('setup','macos-brew')
+libis('setup','macos-brew','overwrite')
 libis('update','macos-brew','R2026b')
 libis('status','macos-brew')
-libis('disable','macos-brew')
 libis('uninstall','macos-brew')
 ```
 
@@ -168,62 +195,53 @@ libis('uninstall','macos-brew')
 |---|---|
 |`build`|Build in another process and load in this session too|
 |`start`|Load in this session only|
-|`enable`|Register a root for future sessions|
 |`copy`|Create a runtime copy|
-|`install`|Copy and register for future sessions|
-|`setup`|Build, copy and register|
+|`install`|Copy without changing selection|
+|`setup`|Build, copy and select|
 |`update`|Update the copy and check a fresh startup if registered|
-|`status`|Inspect a newly started process|
-|`disable`|Disable automatic loading for future sessions|
-|`uninstall`|Remove a disabled copy|
+|`status`|Inspect this session. Use `libis('status','fresh')` or a profile to inspect a new MATLAB process.|
+|`uninstall`|Remove an unchanged managed copy after clearing startup references|
 
-Use `which multi_mex -all` and `libis_check` for the location and operation in the current MATLAB session. Registration and removal of startup settings leave the current search path unchanged.
+Repeating setup, copy or install from MATLAB or a terminal replaces the current MEX and refreshes only necessary records and links (ignoring timestamp-only differences) when matlab/runtime.sha256 matches. Use `overwrite` in MATLAB or `--overwrite` in the shell to replace all supplied files. Replaced files remain under previous in the printed recovery folder. After interruption preserve the .pending record and recovery folder for inspection. Manual copies and user additions are not enrolled for automatic removal.
 
-Append an absolute destination to the corresponding copy, install, setup, update, enable, start or uninstall function to select another location.
+Use `which multi_mex -all` and `libis_check` for the location and operation in the current MATLAB session. Use libis('stop') before switching to another tree.
+
+Append an absolute destination to the corresponding copy, install, setup, update, start or uninstall function to select another location.
 
 - macos-brew and linux use Ninja. macos uses Unix Makefiles and defaults to $HOME/local. Set GMP_ROOT and MPFR_ROOT as needed. MSVC uses Visual Studio 2022 and VCPKG_ROOT. MSYS2 uses the matching shell and Ninja. Launch MATLAB from the prepared terminal to inherit the environment.
-- Startup requires one personal userpath under your home outside the source tree. Resolve manual entries or multiple startup.m files first. A sibling startup-*.bak preserves the existing UTF-8 file before editing. Failed restart checks trigger restoration. For conflicts compare the backup with the current version and retain your edits when restoring. If registration is unavailable, use an explicit new copy destination and `libis('start',destination)`.
+- Use one writable userpath under your home outside the source tree.
 - Logs are in ~/.libis/logs and copy receipts in ~/.libis. Only unchanged copies created by automation can be removed. Close other sessions and disable startup before removal. For startup issues check actual search paths in step 7.9.4. The launcher waits up to 120 seconds for desktop or console initialization. Check the window before retrying a timeout.
 
-Activation with `libis('start')` or `libis('build',...)` removes the temporary `setup/` path when it finishes. The paths needed for calculations remain available. A pre-existing `setup/` path and a user-added `setup/compat/` path are preserved. Failed activation restores the previous search path and activation information. Run `libis_unsetup` in the active installation before switching versions.
+Activation with `libis('start')` or `libis('build',...)` removes the temporary `setup/` path when it finishes. The paths needed for calculations remain available. Existing paths, including a previously added `setup/`, are preserved. Failed activation restores the previous search path and activation information. Run `libis('stop')` in the active installation before switching versions.
 
-To use the optional setup functions such as `libis_status`, run `addpath(fullfile(pwd,'setup','compat'))` from the source root. If you added this directory for the session, run `rmpath(fullfile(pwd,'setup','compat'))` from the same root when finished.
+The legacy wrappers have been removed. Remove the compatibility folder from old path settings and pass the action to `libis`. Omit an optional destination instead of passing an empty string. From the source root, use `libis('start',pwd)` to select the source build explicitly or `libis('status','auto')` to check a separate process. Use `libis('status')` to inspect the current session.
 
 **Migration and recovery**
 
-If the environment is unambiguous, omit the profile as in `libis('status')` or `libis('build','R2026b')`. Include the profile when specifying a destination, except for `libis('start',destination)`, which takes just the absolute path. These examples use macos-brew. Choose an existing parent outside the source and run each line only when needed.
+If the environment is unambiguous, use `libis('status','auto')` or `libis('build','R2026b')`. With MATLAB options `parent` or `dest` (shell `--parent` or `--dest`) you may omit the profile. Include the profile for a positional destination, except for `libis('start',destination)`, which takes just the absolute path. These examples use macos-brew. Choose an existing parent outside the source and run each line only when needed.
 
 ```sh
 ./setup/macos-brew.sh install --dest "$HOME/libis-local"
 ./setup/macos-brew.sh status
 ./setup/macos-brew.sh update --release R2026b --dest "$HOME/libis-local"
-./setup/macos-brew.sh disable
 ./setup/macos-brew.sh uninstall --dest "$HOME/libis-local"
 ```
 
 <a id="update-session"></a>
 
-**Updating a registered copy from MATLAB**
-
-These examples use macos-brew. Choose the block for your copy. Run only line 1 from the source root, save your work and exit MATLAB. Restart without automatic loading. From the source root, run line 2 and only if it succeeds run line 3 to register the copy again. Restart and run `libis_check`.
-
-**Default copy**
+Temporarily remove the start line from your startup.m, save your work and restart. From the source root choose either the default or custom destination.
 
 ```matlab
-libis('disable','macos-brew')
 libis('update','macos-brew','R2026b')
-libis('enable','macos-brew',fullfile(userpath,'libis'))
 ```
 
-**Custom copy** After restarting, set `destination` to the absolute path of the copy to update. Use the same `destination` as the fourth argument of `update` on line 2 and the third argument of `enable` on line 3.
+For a custom copy pass its absolute version directory as the fourth argument of `update`.
 
 ```matlab
-libis('disable','macos-brew')
 libis('update','macos-brew','R2026b',destination)
-libis('enable','macos-brew',destination)
 ```
 
-If special ACLs or other permissions cannot be preserved, use manual setup in step 7.9.4. Repeat the same update after an interruption. Recovery confirms completion or restores the old copy only when the inventories and receipt agree. After rollback review the result before updating again. If uncertain, keep the recovery directory and .pending file and review the instructions below.
+Restore the optional startup line after success. For one session use `libis('start',destination)` from the source root.
 
 <a id="input-checks"></a>
 
@@ -238,20 +256,17 @@ If verification stops, check the reported file and manifest names. Keep personal
 **Recovering an interrupted first installation**
 
 1. Stop the previous operation and close MATLAB. Keep the same source, MATLAB release, CPU and destination. Repeat the same `copy`, `install` or `setup` from the terminal with the original `--release` and `--dest` choices. `--check` does not resume installation.
-2. A matching inventory allows reuse. `copy` repeats the load check. `install` and `setup` check startup settings and test in another process. An interrupted build in `setup` may build again. The launcher removes `.pending` after final checks.
-3. An unverified copy or a changed copy, receipt or startup.m stops recovery. Preserve the existing files, records in `~/.libis` and the reported `startup-*.bak`. Compare versions and keep personal edits. If the copy cannot be verified, choose a fresh location with `--dest` instead of overwriting it.
+2. Check the copy and receipt. Preserve .pending after interruption. Review legacy startup.m and startup-*.bak yourself. Old registration journals are not migrated automatically.
 
-Before registration, startup.m must match its original state. Only during the write can either state be resumed. After registration, only the registered contents are accepted. Restoring the backup or deleting an automatically created file then stops recovery without re-registering it.
+After a failed load check, review `~/.libis/logs` and correct the cause before retrying. The launcher checks the recorded copy before reusing it. Only `setup` selects the copy. None of these commands edits or restores `startup.m`.
 
-If the startup check fails while resuming `install` or `setup` and the program automatically restores startup.m, check the log, resolve the cause and rerun the same command. If startup.m did not exist before registration, the program removes the file it created. If the rollback itself is interrupted, rerun the same command. When the startup file matches either recorded state, the program reuses the validated copy and checks startup again.
+**MATLAB Drive.** Build checks recognize UUIDv4 markers in the source tree. For runtime inventories, an ancestor must also have a valid `.MATLABDriveTag`. Each marker must be a regular file with one link containing exactly 36 bytes of UUIDv4 text. Keep tags in place. If verification fails, check for missing or modified files, other hidden files and invalid tags. Preserve the receipt and `.pending` if differences remain.
 
-Recovery stops for missing fields or inconsistent actions, phases, releases, CPUs, paths or inventories. A missing or changed `startup-*.bak` created during registration also stops recovery. Keep the record intact and check the original arguments and backup. If verification is impossible, use a new destination.
+During rollback, removal or recovery, the launcher can remove a verified tag from an otherwise empty directory being retired. After repeated regeneration or partial deletion, stop and preserve the recovery directory. Deletions can sync to other devices.
 
 **Interrupted update or removal.** Close MATLAB and repeat the same `update` or `uninstall` from the terminal. If the default location is ambiguous, pass the original absolute path with `--dest`. For a known destination the launcher checks the journal before looking for build tools. Use `--check` for inspection only. Recovery stops after preserving or restoring the previous copy. Review it before retrying. Partial removal never resumes automatically. Keep the reported recovery folder, receipt and `.pending` file, and save personal files separately. For a fresh installation choose a different unused destination.
 
-1. Before migration, back up startup.m, remove only your manual libis block and restart. After registration check active, setup and gateway in status. Run `libis_check` in a reopened MATLAB session too.
-2. Close other sessions before updating. Startup settings remain unchanged. A failed switch check restores the old copy. After success keep previous in the reported recovery directory until verified. After interruption compare that directory, the destination and the .pending record under ~/.libis. Do not overwrite the destination manually. Avoid overwriting a receipt mismatch. Consider installing to a fresh path.
-3. To restore startup, close MATLAB, save the current file separately and restore the reported startup-*.bak contents to startup.m. Merge subsequent edits after review. Preserve files in the reported recovery directory after a failed removal. Successful removal leaves sources, logs, backups and update recovery directories intact.
+Close other sessions before updating. Preserve previous and .pending until recovery has been checked.
 
 **Before rebuilding**
 
@@ -370,7 +385,23 @@ Requires the JVM and a local build. The installer copies the active MEX, class, 
 
 Restart without the old setup. Set root to the new location and run the local setup and diagnostics again. Keep the same MATLAB release and API.
 
+In a fresh MATLAB session, change to the copied root (for example `libis/1.1.0/`) and run the included `libis.m` as shown below. An existing userpath/libis.json takes priority. Otherwise numbered folders select the newest compatible sibling. A custom unnumbered folder uses only its own runtime. Keep the source tree for installation and rebuilds. To upgrade an older copy, use `--overwrite` from source.
+
+```matlab
+libis('start')
+libis('status')
+libis('stop')
+```
+
+After `setup`, to start the selected copy automatically, add `libis('start')` to your own startup.m.
+
 <!-- common section -->
+
+For a low-level manual check only, add the target matlab/bin to the path in an inactive session and run the following.
+
+```matlab
+    libis_setup('local','R2018a')
+```
 
 ### Check your own script
 
@@ -387,25 +418,11 @@ disp(trace(multi([1 2;3 4])))
 
 ### Restarting, updating, reverting and removing
 
-Check `userpath` and `which startup -all` first. Edit only your personal startup file. Keep one setup block for the active installation and remove it before rebuilding. Restart outside libis and check `which multi_mex -all` and `libis_doctor`.
+After setup, optionally add just this line to your startup.m. Remove it to disable automatic startup.
 
-- Configure manually each time or insert the following once in your personal startup.m, preserving existing settings. Use the same libis_setup arguments as in the manual setup for your installation. Avoid genpath and multiple versions.
-- Extract updates separately, test paths and results in a fresh session and switch startup.m only after checking them. To revert select the previous directory and restart.
-- Remove only the added setup and corresponding saved paths. Restart and check `which multi_mex -all`. Save personal code before removing any dedicated installation folder.
 
 ```matlab
-libisRoot = '/absolute/path/to/libis';
-libisBin = fullfile(libisRoot,'matlab','bin');
-if isappdata(0,'libisActiveGateway')
-    active = getappdata(0,'libisActiveGateway');
-    assert(strcmp(active.base,libisBin),'Detach the other version with libis_unsetup')
-    libis_check
-    clear active
-else
-    addpath(libisBin)
-    libis_setup('local','R2018a')
-end
-clear libisRoot libisBin
+libis('start')
 ```
 
 Save and clear multi objects before calling `libis_unsetup` to detach the current session. Startup settings remain.
@@ -417,7 +434,7 @@ Save and clear multi objects before calling `libis_unsetup` to detach the curren
 1. Save work, back up personal scripts and disable the old startup block. Restart MATLAB outside both installations.
 2. On the same computer, activate the original local build and run `libis_install(destination)` with a new absolute path. For a changed platform or MATLAB release, rebuild from source first.
 3. Restart, select the new root and run `which multi_mex -all`, `libis_doctor` and the calculation above. Update startup only after success. If it fails, restore the old root and restart.
-4. To uninstall, remove the marked setup block and saved libis paths. Restart and verify that the old path is absent. Remove only the unused dedicated runtime folder. Keep userpath, unrelated startup commands, shared dependencies and personal files.
+4. To uninstall, remove your startup line or any legacy setup block and saved libis paths. Restart and verify that the old path is absent. Remove only the unused dedicated runtime folder. Keep userpath, unrelated startup commands, shared dependencies and personal files.
 
 <!-- end local move -->
 
@@ -443,6 +460,112 @@ test_multi_binaries
 ```
 
 The test runs the packaged gateways for the current MATLAB release and CPU, or the local gateways under build/ if no packaged gateway matches. It checks gateway operations, records, dispatch, elementary methods and eight examples.
+
+<a id="drive-start"></a>
+## Start a registered version on MATLAB Drive
+
+In this example, **1.1.0** is the default. Selecting **1.2.0-dev.1** leaves the default unchanged. The release and development folders are siblings.
+
+```text
+libis/
+├── 1.1.0/
+├── 1.1.0-dev.1/
+└── 1.2.0-dev.1/
+```
+
+Build the MEX files and register each version on each computer. A synchronized folder still requires a local approval profile. The examples use the launcher in `.libis` under your home directory. Adjust `localDir` for a custom installation. Keep the shared tree and MEX directories off the MATLAB path.
+
+Start a fresh MATLAB session without automatic activation and run the following lines.
+
+```matlab
+if ispc
+    home = getenv('USERPROFILE');
+else
+    home = getenv('HOME');
+end
+localDir = fullfile(home,'.libis');
+addpath(localDir,'-begin')
+```
+
+After adding your local launcher folder (LocalDir) to the path, run the lines you need in MATLAB. Choose one of the two start commands.
+
+- `libis('start')` — Select the latest usable registered version
+- `libis('start','1.2.0-dev.1')` — Use the approved development version for this session
+- `libis('status')` — Inspect this session
+- `libis('stop')` — Detach after saving and clearing multi values
+
+A visible registration takes precedence even at the source root. With source alone, start uses the local build. At the source root use `libis('start',destination)` with an absolute path for explicit selection or `libis('status','auto')` for a fresh-session check.
+
+**Version selection**  Run one command from the table.
+
+| Version | Command |
+|---|---|
+| 1.1.0 | `libis('start','1.1.0')` |
+| 1.1.0-dev.1 | `libis('start','1.1.0-dev.1')` |
+| 1.2.0-dev.1 | `libis('start','1.2.0-dev.1')` |
+
+**Automatic startup**  Add the local launcher directory and call `libis('start')`. This checks approved versions in the same order as manual startup. s.nextVersion is a candidate before verification. Check s.version for the actual selection.
+
+**Verification and recovery**  In `s=libis('status')`, s.version is the active version, s.defaultVersion the default and s.buildId the build ID. This does not check synchronization. For conflict inspect `which libis -all` and `which multi_mex -all`. For cleanupPending save your work and restart. Use `libis('start','Profile',file)` for a trusted profile. Add Work, Target and API as needed. Back up LocalDir before migration. Use a fresh LocalDir on conflict. To recover, close MATLAB and restore the previous set together.
+
+**Return to the default**  Remove any direct activation call, restart MATLAB, set the path as above and run `libis('start')`. Use `libis_doctor` to check either startup method.
+
+Use `libis('start',versionName)` for an explicit version. There is no intermediate `work/` directory. To use a registered version, skip `install_libis`, `update_libis` and `promote_libis`. Promotion replaces the contents of the default release.
+
+## Private multi-machine runtime
+
+These steps cover legacy format 1. For numbered folders, use the [registered version instructions](#drive-start).
+
+Use the same full source revision on each computer. First build and activate its own MEX with make or accept_gateway. Run the following from the source root, substituting the actual variant (for example msvc on Windows). Keep the matching GMP and MPFR available locally.
+
+```matlab
+addpath(fullfile(pwd,'setup'))
+root = fullfile(matlabdrive,'libis','trial','matlab');
+if ~isfolder(root), mkdir(root); end
+pin = libis_shared('publish',root,'v1','appleclang','R2018a');
+libis_unsetup
+profileFile = fullfile(prefdir,'libis-v1.mat');
+libis_shared('profile',root,pin,profileFile);
+libis_shared('status',profileFile)
+libis_shared('start',profileFile);
+libis_check
+libis_shared('stop')
+```
+
+One machine creates the common generation. Wait for all files including versions/v1/COMMON_READY on the next machine. Use one writer per release, extension, variant and API. Publish updates under a new generation and profile name. Incomplete transfers must finish before retrying. Preserve conflicting generations and publish a fresh one.
+
+On subsequent starts add the trusted local setup directory to the path and call libis_shared('start',fullfile(prefdir,'libis-v1.mat')). Optionally put only those two commands in the machine's startup.m. Keep approval files local. Never add the sync tree recursively. The launcher verifies and stages a private snapshot. Clear multi variables before libis_shared('stop') and restart MATLAB before switching class versions. No startup file, sync settings or prior generations are changed.
+
+If `matlabdrive` is unavailable in a batch session, supply the absolute path to the synchronized folder as root. Subsequent starts use the path stored in the local profile.
+
+## Fixed installation layout (format 2)
+
+Keep the complete source tree and the machine-local launcher directory separate from the installation root. The active tree is root/1.1.0. Sibling drafts such as root/1.2.0-dev.1 are never selected by default. The older versions/<generation> examples above remain available for legacy profiles.
+
+Start a fresh MATLAB without automatic activation. From the source root run addpath('setup'). The interactive install_libis command offers Documents/MATLAB, MATLAB Drive, a parent folder, or an existing installation. An explicit root is always the final destination. For batch use, review the plan before applying it. Set src, root and localDir to separate absolute paths. Use the same source revision on all machines.
+
+```matlab
+opt = {'LocalDir',localDir,'Source',src,'Work','1.2.0-dev.1'};
+plan = install_libis(root,opt{:},'Action','plan')
+q = install_libis(root,opt{:},'Action','apply');
+state = libis('start','Work','1.2.0-dev.1','Profile',q.profile);
+libis_doctor
+libis_shared('stop')
+```
+
+The result is pending. For a multi-machine installation specify Required as a cell array of build keys. Move the complete draft manually or wait for full synchronization. One machine at a time may add its build with update_libis('Root',root,opt{:},'Expected',h,'Action','apply'), where h is the independently verified draft hash. Set Target and API explicitly when using an active tested static build with UseActive=true. Use Mode='rebuild' for regeneration, Mode='migrate' with a trusted legacy Profile for a fresh destination, or Mode='attach' with your own verified local profile to register an existing installation. Keep local profiles out of the cloud.
+
+After reviewing test results for every required build, prepare a local JSON report with releaseHash equal to the final candidate hash, approved set to a logical value and results containing key (e.g. bin/R2026b/mexmaca64/appleclang/R2018a), record (the environment READY hash) and stages (the ordered numbers of the stages actually passed). All 17 are required. Only the designated writer promotes a frozen candidate using a matching local draft profile.
+
+```matlab
+p = promote_libis('1.2.0-dev.1','Root',root,'LocalDir',localDir, ...
+    'Expected',q.releaseHash,'Evidence',reportFile,'Action','apply');
+libis('start','Profile',p.profile);
+libis_doctor
+libis_shared('stop')
+```
+
+Keep p.backup for recovery. Add only localDir to the path, then call libis('start') or libis('start','Profile',p.profile). Startup defaults to none. For explicit StartupFile edits choose manual (path), auto (path and libis('start')) or direct (same automatic selection as auto). To restore use rollback_libis('Root',root,'LocalDir',localDir,'Backup',id,'Action','apply'). The default scope is local. For shared recovery specify Scope='shared' and Expected equal to the current release hash. Inspect any recovery.mat left by an interrupted operation before retrying. From a clean session uninstall_libis('LocalDir',localDir,'Action','apply') removes the local registration and retains shared data and backups.
 
 <!-- instructions end -->
 

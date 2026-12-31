@@ -1,37 +1,23 @@
-% z=x^y
-function z=mpower(x,y)
-s=size(x);
-if isscalar(x) && isscalar(y)
-    z=x.^y;
-elseif length(s)==2 && s(1)==s(2) && isscalar(y) && isa(y,'double') && isreal(y) && floor(y)==y
-    if ~isa(x,'multi')
-        x=multi(x);
-    end
-    if y==0
-        z=eye(s(1),'multi');
-        z=multi_cast(z,get_type(x));
-    elseif y>0
-        z=eye(s(1),'multi');
-        z=multi_cast(z,get_type(x));
-        i=1;
-        while i<=y
-            z=z*x;
-            i=i+1;
-        end
-    elseif y<0
-        z=eye(s(1),'multi');
-        z=multi_cast(z,get_type(x));
-        i=1;
-        while i<=-y
-            z=z*x;
-            i=i+1;
-        end
-        z=inv(z);
-    else
-        error('z=mpower(x,y): x should be square matrix, y should be integer.');
-    end
-else
-    error('@multi/mpower');
+function z=mpower(x,n)
+% MPOWER  Square matrix integer power by repeated squaring.
+%   A scalar point base and scalar exponent use power. Otherwise the
+%   exponent must be a real double integer with magnitude at most flintmax.
+%   An interval base requires an exact double integer even for a 1-by-1 matrix.
+if isscalar(x) && isscalar(n) && ~any(get_type(x)=='RC')
+    z=power(x,n);
+    return
+end
+if ~isa(n,'double') || ~isreal(n) || ~isscalar(n) || ~isfinite(n) || ...
+        abs(n)>flintmax || n~=fix(n) || numel(size(x))~=2 || size(x,1)~=size(x,2)
+    error('libis:multi:unsupported','Expected square base and an exact integer exponent.');
+end
+if n<0, x=inv(x); n=-n; end
+z=multi.eye(size(x,1),'like',x);
+while n>0
+    if mod(n,2), z=z*x; end
+    n=floor(n/2);
+    if n>0, x=x*x; end
+end
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

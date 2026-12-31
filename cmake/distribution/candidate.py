@@ -258,8 +258,6 @@ def assemble_c(tree, records, targets, rev, reviewed=False):
     if targets:
         (lib/'SHA256SUMS').write_bytes(''.join(f'{v}  {n}\n' for n,v in sorted(hashes.items())).encode())
         write(lib/'TESTS.json', dict(manifest_sha256=digest(lib/'SHA256SUMS'), targets=rows))
-        write(lib/'MASTER.json', dict(inventory(tree), **{'@available': sorted(targets)}))
-        verified(tree)
 
 
 def assemble_mex(tree, work, config, records):
@@ -451,7 +449,7 @@ def assemble(tree, config, work, *, registered=False):
     inputs={p.relative_to(tree).as_posix():digest(p) for d in ['src','include','cmake']
             for p in (tree/d).rglob('*') if p.is_file()}
     inputs['CMakeLists.txt']=digest(tree/'CMakeLists.txt')
-    write(tree/'INPUTS.json',inputs)
+    matlab_inputs(tree)  # Verify the originals before rendering the two guides.
     needed = set(config['c']) | {v.rsplit('/', 1)[0] for rows in config['mex'].values() for v in rows}
     records = {name:c_record(work, name, rev) for name in sorted(needed)}
     common={'include/'+n:(tree/'include'/n).read_bytes() for n in
@@ -496,6 +494,18 @@ def assemble(tree, config, work, *, registered=False):
         write(tree/'matlab/ACCEPTANCE.json',dict(confirmation=config['confirmation'],builds=evidence))
     guide(tree, config, delivered=delivered)
     from master import verify_delivery
+    from delivery_policy import SOURCE_LIST
+    # Only the two rendered README files change in the MATLAB input manifest.
+    manifest = tree/SOURCE_LIST
+    guides = {'matlab/README.md', 'matlab/README.ja.md'}
+    rows = manifest.read_text(encoding='utf-8').splitlines()
+    manifest.write_bytes(''.join((digest(tree/row[66:])+row[64:] if row[66:] in guides else row)
+                                 +'\n' for row in rows).encode())
+    inputs[SOURCE_LIST] = digest(manifest)
+    write(tree/'INPUTS.json', inputs)
+    if config['c']:
+        write(tree/'lib/MASTER.json', dict(inventory(tree), **{'@available': sorted(config['c'])}))
+        verified(tree)
     matlab_inputs(tree)
     files = snapshot(tree)
     check('DELIVERY.json' not in files, 'self-referencing delivery')

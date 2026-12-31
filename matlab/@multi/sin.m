@@ -1,6 +1,7 @@
 function y=sin(x)
-% SIN Elementwise sin of real or complex multi points.
-y=multi('elementary',x.data,'sin');
+% SIN  Elementwise sin. Interval results enclose the range.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('sin',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

@@ -36,9 +36,21 @@ def ignored(name):
     return name in ('.DS_Store', 'Thumbs.db', 'desktop.ini') or name.startswith('.#')
 
 
+def ignored_entry(path):
+    if path.name != '.MATLABDriveTag':
+        return ignored(path.name)
+    try:
+        entry = path.lstat()
+        return (path.is_file() and not path.is_symlink() and entry.st_nlink == 1 and entry.st_size == 36
+                and re.fullmatch(rb'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
+                                 path.read_bytes(), re.IGNORECASE) is not None)
+    except FileNotFoundError:
+        return True
+
+
 def inventory(root):
     paths = [p for folder in ('src', 'include', 'cmake/msvc')
-             for p in (root/folder).rglob('*') if not p.is_dir() and not ignored(p.name)]
+             for p in (root/folder).rglob('*') if not p.is_dir() and not ignored_entry(p)]
     paths.extend(root/name for name in ('CMakeLists.txt', 'cmake/Files.cmake',
                  'cmake/public-headers.txt', 'cmake/private-headers.txt', 'cmake/public-symbols.txt',
                  'cmake/Dependencies.cmake', 'cmake/distribution/targets.txt',
@@ -135,7 +147,7 @@ def verify_headers(root):
     actual={p.relative_to(src).as_posix() for p in src.rglob('*')
             if p.suffix.lower()=='.h' and not p.name.startswith('.#')}
     check(actual==set(names),'unclassified or missing source header')
-    check({p.name for p in inc.iterdir() if not ignored(p.name)}==set(public),'unexpected or missing public entry')
+    check({p.name for p in inc.iterdir() if not ignored_entry(p)}==set(public),'unexpected or missing public entry')
     for name in internal:
         digest(src/name)
     for name in public:
@@ -173,7 +185,7 @@ def verify_source(root, *, only=False):
         check(lib.is_dir() and not lib.is_symlink(), 'invalid lib directory')
         for path in lib.rglob('*'):
             check(not path.is_symlink(), 'unexpected link in lib')
-            if path.is_dir() or ignored(path.name):
+            if path.is_dir() or ignored_entry(path):
                 continue
             name=path.relative_to(lib).as_posix()
             if name in ('PACKAGES.md','PACKAGES.ja.md') and plan['source']!='HEAD':
@@ -205,7 +217,7 @@ def validate(root, declared=None):
     verify(lib, lib/'SHA256SUMS', reviewed=reviewed)
     headers = (root/'cmake/public-headers.txt').read_text().splitlines()
     check(len(headers) == len(set(headers)) and set(headers) ==
-          {p.name for p in (root/'include').iterdir() if not ignored(p.name)}, 'public header set')
+          {p.name for p in (root/'include').iterdir() if not ignored_entry(p)}, 'public header set')
     for name in headers:
         check(digest(root/'src'/name) == digest(root/'include'/name), name)
     archives = {}
@@ -271,7 +283,7 @@ def staged(destination):
 
 
 def headers(folder):
-    return {p.name: digest(p) for p in folder.iterdir() if not ignored(p.name)}
+    return {p.name: digest(p) for p in folder.iterdir() if not ignored_entry(p)}
 
 
 def configuration(prefix):
@@ -572,7 +584,7 @@ def windows_dlls(exe):
 
 def source_id(root):
     parts = {p.relative_to(root).as_posix(): digest(p) for p in (root/'src').rglob('*')
-             if p.is_file() and not ignored(p.name)}
+             if p.is_file() and not ignored_entry(p)}
     return 'src-sha256-'+sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 

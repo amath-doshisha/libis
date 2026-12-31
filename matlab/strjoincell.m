@@ -1,4 +1,6 @@
 function s=strjoincell(c,sp)
+% STRJOINCELL  Right-align columns separated by sp.
+if isempty(c), s=''; return; end
 S=size(c);
 M=S(1);
 N=prod(S(2:end));

@@ -20,6 +20,63 @@ from master import matlab_source_only
 
 
 class SourcePolicy(unittest.TestCase):
+    def test_drive_build_inputs(self):
+        from master import ignored_entry
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp)/'.MATLABDriveTag'
+            marker.mkdir()
+            self.assertFalse(ignored_entry(marker))
+            marker.rmdir()
+            marker.write_bytes(b'x'*36)
+            self.assertFalse(ignored_entry(marker))
+            marker.write_bytes(b'11111111-1111-4111-8111-111111111111')
+            self.assertTrue(ignored_entry(marker))
+            self.assertFalse(ignored_entry(marker.with_suffix('.bak')))
+
+    def test_setup_helper_scope(self):
+        from handoff import extract, files
+        helper = 'setup/private/libis_manage.m'
+        matlab_source_only([helper])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'source.zip'
+            with ZipFile(path, 'w') as z:
+                z.writestr('libis-master/setup/private/', '')
+                z.writestr('libis-master/'+helper, 'helper')
+            tree = extract(path, Path(tmp)/'source')
+            self.assertEqual(set(files(tree)), {helper})
+            for bad in ('private/libis_manage.m', 'setup/private/other.m',
+                        'setup/compat/private/libis_compat_args.m', 'setup/compat/libis_start.m',
+                        'setup/private/ChatGPT/file.m', helper.upper()):
+                with self.assertRaises(ValueError):
+                    matlab_source_only([bad])
+                with ZipFile(path, 'w') as z:
+                    z.writestr('libis-master/'+bad, 'unexpected')
+                with self.assertRaises(ValueError):
+                    extract(path, Path(tmp)/'bad')
+            (tree/helper).with_name('other.m').write_text('unexpected')
+            with self.assertRaises(ValueError):
+                files(tree)
+
+    def test_gateway_helper_scope(self):
+        from handoff import extract, files
+        folder = 'matlab/tools/private/'
+        helpers = {folder+'libis_gateway_paths.m', folder+'libis_compiler_id.m'}
+        matlab_source_only(helpers)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'source.zip'
+            with ZipFile(path, 'w') as z:
+                z.writestr('libis-master/'+folder, '')
+                for helper in helpers:
+                    z.writestr('libis-master/'+helper, 'helper')
+            self.assertEqual(set(files(extract(path, Path(tmp)/'source'))), helpers)
+            for bad in (folder+'other.m', folder+'LIBIS_COMPILER_ID.m', 'private/libis_gateway_paths.m'):
+                with self.assertRaises(ValueError):
+                    matlab_source_only([bad])
+                with ZipFile(path, 'w') as z:
+                    z.writestr('libis-master/'+bad, 'unexpected')
+                with self.assertRaises(ValueError):
+                    extract(path, Path(tmp)/'bad')
+
     def test_unavailable_source(self):
         with patch.object(c, 'git', side_effect=subprocess.CalledProcessError(1, 'git')):
             with self.assertRaisesRegex(ValueError, 'original development repository'):
@@ -252,7 +309,7 @@ class SourcePolicy(unittest.TestCase):
                 (tree/name).parent.mkdir(parents=True,exist_ok=True)
                 copyfile(c.ROOT/name,tree/name)
             c.matlab_inputs(tree)
-            for drop in ('setup/setup.py','libis.m','setup/compat/libis_start.m','[user]','[developer]','matlab/make.m','matlab/multi_mex.c',
+            for drop in ('setup/setup.py','libis.m','setup/libis_activate.m','[user]','[developer]','matlab/make.m','matlab/multi_mex.c',
                          'matlab/tools/package.py','matlab/runtime.sha256','matlab/tools/native_links.py'):
                 (tree/listing).write_text(original.replace(drop+'\n',''))
                 with self.subTest(drop=drop), self.assertRaises(ValueError):

@@ -1,7 +1,7 @@
 function y=exp(x)
-% Elementwise exp at the active multi precision.
-cmd='exp';
-y=multi(cmd,x.data);
+% EXP  Elementwise exp. Interval results enclose the range.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('exp',x,false);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

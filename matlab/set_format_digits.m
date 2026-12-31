@@ -1,12 +1,10 @@
 function set_format_digits(digits)
-global format_digits;
-if exist('format_digits','var')==0 || length(format_digits)~=1
-    format_digits=0;
-end
-if nargin<=0 || digits<=0
-    digits=0;
-end
+% SET_FORMAT_DIGITS  Set display digits. Zero or no input restores automatic display.
+global format_digits
+if nargin==0, digits=0; end
+validateattributes(digits,{'double'},{'scalar','integer','nonnegative','<=',double(intmax('int32'))});
 format_digits=digits;
+end
 
 % Copyright (c) 2015-2026 Koichi Kondo
 % SPDX-License-Identifier: MIT

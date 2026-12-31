@@ -1,9 +1,7 @@
 function y=isinf(x)
-cmd='isinf';
-if isa(x,'multi')
-    y=logical(multi(cmd,x.data).data);
-else
-    y=logical(multi(cmd,multi(x).data).data);
+% ISINF  Test each element and return a logical array of the same shape.
+%   Either interval endpoint can trigger the infinity test.
+y=multi.predicate('isinf',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

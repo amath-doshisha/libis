@@ -1,5 +1,5 @@
 function fig = plot_eigenvalues(visibility)
-% Plot the spectrum of two real rotation blocks in a new figure.
+% Plot the spectrum of a rotation and a scaled rotation in a new figure.
 if nargin == 0, visibility = get(groot,'defaultFigureVisible'); end
 previous = get_default_prec();
 restore = onCleanup(@() set_default_prec(previous));

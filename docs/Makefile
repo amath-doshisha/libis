@@ -21,9 +21,9 @@ ja en: check-doxygen
 	@{ cat doxygen/Doxyfile && printf '\n%s\n' \
 	  'OUTPUT_LANGUAGE = $(LANGUAGE)' 'ENABLED_SECTIONS = $@' \
 	  'OUTPUT_DIRECTORY = $(DEST)' 'HTML_OUTPUT = $@' 'XML_OUTPUT = xml/$@' 'WARN_LOGFILE = $(DEST)/warnings-$@.log' \
-	  'FILTER_PATTERNS = "*.md=$(PYTHON) -B doxygen/finish.py --filter" "*.c=$(PYTHON) -B doxygen/finish.py --source $@"' \
+	  'FILTER_PATTERNS = "*.md=$(PYTHON) -B doxygen/finish.py --filter" "*/matlab/*.c=$(PYTHON) -B doxygen/matlab.py $@" "*.m=$(PYTHON) -B doxygen/matlab.py $@" "*.c=$(PYTHON) -B doxygen/finish.py --source $@"' \
 	  'INPUT = ../src $(wildcard ../src/*/) $(GUIDES) ../samples/c' \
 	  'USE_MDFILE_AS_MAINPAGE = guides/manual$(SUFFIX)' \
 	  'EXAMPLE_PATH = ../samples/c' 'GENERATE_XML = YES' 'XML_PROGRAMLISTING = NO' \
-	  'HTML_EXTRA_FILES = ../cmake/public-symbols.txt ../cmake/unavailable-symbols.txt'; } | "$(DOXYGEN)" -
+	  'HTML_EXTRA_FILES = ../cmake/public-symbols.txt ../cmake/unavailable-symbols.txt'; } | "$(PYTHON)" -B doxygen/matlab.py --build "$(DOXYGEN)"
 	"$(PYTHON)" -B doxygen/finish.py "$(DEST)/$@" $@

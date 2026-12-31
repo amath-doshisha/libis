@@ -1,10 +1,6 @@
-% y=imulti0(x)
 function y=imulti0(x)
-cmd='imulti0';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% IMULTI0  Extract the componentwise lower bound from an interval. Point inputs are unchanged.
+y=multi.endpoint('imulti0',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

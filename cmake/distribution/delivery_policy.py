@@ -37,6 +37,10 @@ def reject(name, reason):
     raise ValueError(f'D1-4: {reason}: {name}')
 
 
+# Only these MATLAB private functions belong in a source delivery.
+SCOPED_HELPERS = frozenset({'setup/private/libis_manage.m', 'matlab/tools/private/libis_gateway_paths.m',
+                            'matlab/tools/private/libis_compiler_id.m'})
+
 def check_name(name):
     key = name.lower()
     path = Path(key)
@@ -44,8 +48,9 @@ def check_name(name):
             path.suffix.startswith('.mex') or path.suffix in BLOCKED or
             re.search(r'\.so(?:\.\d+)+$', key) or path.name in SDK_FILES or
             path.name == '.env' or path.name.startswith('.env.') or
-            {'private', 'chatgpt', 'matlabruntime', 'matlab_runtime'} & set(path.parts) or
-            key.startswith(('matlab/dist/', 'matlab/preview/', 'matlab/bin/r20')) or
+            ('private' in path.parts and name not in SCOPED_HELPERS) or
+            {'chatgpt', 'matlabruntime', 'matlab_runtime'} & set(path.parts) or
+            key.startswith(('setup/compat/', 'matlab/dist/', 'matlab/preview/', 'matlab/bin/r20')) or
             (key.startswith('matlab/') and path.suffix not in
              ('.m', '.c', '.h', '.md', '.py', '.sha256') and key != 'matlab/makefile')):
         reject(name, 'MATLAB source only')
@@ -86,10 +91,11 @@ def check_kit(path):
 RUNTIME_LIST = 'matlab/runtime.sha256'
 SOURCE_LIST = 'cmake/distribution/matlab-sources.sha256'
 RUNTIME_DIRS = ('matlab/@multi', 'matlab/bin', 'test/matlab')
-SOURCE_DIRS = ('matlab/tools', 'setup', 'setup/compat', 'test/setup', 'samples/matlab/project')
+SOURCE_DIRS = ('matlab/tools', 'setup', 'test/setup', 'samples/matlab/project')
 SAMPLES = {'samples/matlab/'+name+'.m' for name in (
     'basic', 'cancellation', 'interval_basics', 'linear_system', 'machine_epsilon',
-    'matrix_conversion', 'plot_eigenvalues', 'prescribed_spectrum')}
+    'matrix_conversion', 'plot_eigenvalues', 'prescribed_spectrum',
+    'sample_bidiag_lower', 'sample_bidiag_upper', 'sample_matTN')}
 
 
 def matlab_role(name):
@@ -97,7 +103,7 @@ def matlab_role(name):
     if not name.endswith('.m'):
         return SOURCE_LIST
     folder = name.rpartition('/')[0]
-    if name in ('libis.m', 'matlab/make.m') or folder in SOURCE_DIRS:
+    if name in SCOPED_HELPERS or name in ('libis.m', 'matlab/make.m') or folder in SOURCE_DIRS:
         return SOURCE_LIST
     if folder in (*RUNTIME_DIRS, 'matlab') or name in SAMPLES:
         return RUNTIME_LIST
@@ -190,7 +196,7 @@ def matlab_source_only(names, root=None):
         static = re.fullmatch(r'lib/[^/]+/[^/]+/[^/]+/libis\.(?:a|lib)', name)
         check_data(name, raw, archive=bool(static))
         generated = ('matlab/README.md', 'matlab/README.ja.md', 'matlab/runtime.sha256')
-        if (name.startswith(('matlab/', 'setup/')) and name not in generated) or name.lower().endswith('.m'):
+        if name in expected or (name.startswith(('matlab/', 'setup/')) and name not in generated) or name.lower().endswith('.m'):
             if expected.pop(name, None) != sha256(raw.replace(b'\r\n', b'\n')).hexdigest():
                 reject(name, 'unlisted or changed MATLAB source')
     if expected:

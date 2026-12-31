@@ -1,6 +1,8 @@
 function basic()
 % BASIC Multiply complex numbers and check both eigenpairs of a 2-by-2 matrix.
 % Keep the calculation in multi and convert only for display and checks.
+zd=multi.from(2+3i,'z');
+assert(get_type(zd*zd)=='z' && double(zd*zd)==-5+12i);
 z = multi(2 + 3i);
 square = double(z * z);
 fprintf('(2 + 3i)^2 = %g %+.0fi\n', real(square), imag(square));

@@ -1,59 +1,78 @@
-% z=x.^y
 function z=power(x,y)
-cmd='power';
-if ~isa(x,'multi')
-    x=multi(x);
+% POWER  Elementwise powers. Integer exponents take priority over principal values.
+%   For interval arithmetic, exact integer exponents must have magnitude
+%   at most flintmax. A zero-containing interval base requires a nonnegative integer or strictly positive
+%   real part of the exponent. Zero to the zeroth power is one.
+[sz,sa,sb,same]=multi.binaryShape(x,y,true);
+[a,b,t,p]=multi.align(x,y);
+if any(t=='dz')
+    multi.requireNearest();
+    v=a.data.^b.data;
+    if ~isreal(v), t='z'; end
+    z=multi.nativeResult(a,v,t);
+    return
 end
-if ~isa(y,'multi')
-    y=multi(y);
+if any(t=='rc')
+    z=multi.binaryAligned('power',a,b,t,p,sz,sa,sb,same);
+    return
 end
-if isscalar(x) || isscalar(y)
-    % scalar
-    z=multi(cmd,x.data,y.data);
-else
-    xdim=size(x);
-    ydim=size(y);
-    [flag,zdim,xdim,ydim]=query_compatible_dims(xdim,ydim);
-    if flag==false
-        error(sprintf('Error in %s(): Not compatible sizes',cmd));
-    end    
-    if prod(xdim==ydim)
-        % same size
-        z=multi(cmd,x.data,y.data);
-    else
-        % compatible size        
-        ndim=length(zdim);
-        xn=prod(xdim);
-        yn=prod(ydim);
-        zn=prod(zdim);
-        z=zeros(zdim,'multi');
-        c=get_type(x,y)
-        z=multi_cast(z,c);
-        zi=1;
-        while zi<=zn
-            zI=ith_to_index(zi,zdim);
-            xI=zI;
-            yI=zI;
-            k=1;
-            while k<=ndim
-                xI(k)=min(xI(k),xdim(k));
-                yI(k)=min(yI(k),ydim(k));
-                k=k+1;
-            end
-            xi=index_to_ith(xI,xdim);
-            yi=index_to_ith(yI,ydim);
-            output=multi(cmd,x.data(xi),y.data(yi));
-            c=get_type(c,get_type(output));
-            if c~=get_type(output)
-                output=multi_cast(output,c);
-            end
-            if c~=get_type(z)
-                z=multi_cast(z,c);
-            end
-            z.data(zi)=output.data;
-            zi=zi+1;
-        end
+if any(sz==0)
+    z=multi.zeros(sz,'Type',t,'Precision',p);
+    return
+end
+[u,v]=multi.expandData(a,b,sz,sa,sb);
+z=multi.zeros(sz,'Type',t,'Precision',p);
+outType=t;
+for k=1:numel(u)
+    a.data=u(k); b.data=v(k);
+    w=scalarPower(a,b,p);
+    wt=get_type(w);
+    if wt=='C' && outType=='R'
+        z=complex(z);
+        outType='C';
+    elseif wt~=outType
+        w=complex(w);
     end
+    z.data(k)=w.data;
+end
+end
+
+function z=scalarPower(x,y,p)
+lo=imulti0(y);
+e=real(lo);
+if lo==imulti1(y) && imag(y)==0 && fix(e)==e
+    if abs(e)>flintmax, error('libis:multi:range','Integer exponent exceeds flintmax.'); end
+    n=double(e);
+    z=multi.ones(1,'like',x);
+    if n==0, return; end
+    if n<0
+        if multi.containsZero(x), error('libis:multi:domain','Negative power of zero.'); end
+        x=z./x; n=-n;
+    end
+    if isreal(x) && mod(n,2)==0, x=abs(x); end
+    while n>0
+        if mod(n,2), z=z.*x; end
+        n=floor(n/2);
+        if n>0, x=x.*x; end
+    end
+elseif y==0.5
+    z=sqrt(x);
+elseif ~multi.containsZero(x)
+    z=exp(y.*log(x));
+else
+    if e<=0, error('libis:multi:domain','Zero base requires positive real exponent.'); end
+    upper=imulti1(abs(x));
+    if upper==0, z=x; return; end
+    bound=exp(real(y).*log(imulti(upper)));
+    if isreal(x) && imulti0(x)>=0
+        z=imulti(multi.from(0,'r','Precision',p),imulti1(bound));
+    else
+        piBox=angle(multi.from(-1,'R','Precision',p));
+        radius=imulti1(bound.*exp(piBox.*abs(imag(y))));
+        side=imulti(-radius,radius);
+        z=complex(side,side);
+    end
+end
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

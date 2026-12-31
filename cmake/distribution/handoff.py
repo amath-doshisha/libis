@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZipFile
-from delivery_policy import RUNTIME_LIST, SOURCE_LIST
+from delivery_policy import SCOPED_HELPERS, RUNTIME_LIST, SOURCE_LIST
 from master import ROOT, check, digest, verified, ignored, verify_source, matlab_source_only, staged
 
 REMOTE = 'https://github.com/amath-doshisha/libis'
@@ -18,6 +18,10 @@ def git(root, *args):
     return subprocess.check_output(['git', '-c', 'core.autocrlf=false', *args], cwd=root).decode().strip()
 
 
+def scoped_member(name, directory):
+    return any(name == (item.rpartition('/')[0] if directory else item) for item in SCOPED_HELPERS)
+
+
 def files(tree):
     result = {}
     for p in tree.rglob('*'):
@@ -25,8 +29,9 @@ def files(tree):
         if rel.parts[0] == '.git' or ignored(p.name):
             continue
         check(not p.is_symlink(), str(rel))
-        check(not {'chatgpt', 'private', 'ex', '.git'}.intersection(
-            part.lower() for part in rel.parts), str(rel))
+        if not scoped_member(rel.as_posix(), p.is_dir()):
+            check(not {'chatgpt', 'private', 'ex', '.git'}.intersection(
+                part.lower() for part in rel.parts), str(rel))
         if p.is_file():
             result[rel.as_posix()] = digest(p)
     return result
@@ -85,6 +90,9 @@ def extract(path, dest):
                   and '\\' not in name and ':' not in name, name)
         for entry in z.infolist():
             parts = entry.filename.rstrip('/').split('/')
+            check([part.lower() for part in parts[1:3]] != ['setup', 'compat'], 'obsolete setup folder')
+            if scoped_member(entry.filename[len('libis-master/'):].removesuffix('/'), entry.is_dir()):
+                parts = parts[:1]
             check(all(part and part.lower() not in ('.','.git','private','chatgpt','ex') and
                       not ignored(part) for part in parts) and
                   (entry.external_attr >> 16) & 0o170000 in (0,0o100000,0o040000),

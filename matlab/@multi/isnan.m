@@ -1,9 +1,7 @@
 function y=isnan(x)
-cmd='isnan';
-if isa(x,'multi')
-    y=logical(multi(cmd,x.data).data);
-else
-    y=logical(multi(cmd,multi(x).data).data);
+% ISNAN  Test each element and return a logical array of the same shape.
+%   Either interval endpoint can trigger the NaN test.
+y=multi.predicate('isnan',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

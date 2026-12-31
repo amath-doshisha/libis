@@ -1,5 +1,7 @@
 function make(api,stable,options)
-% MAKE Build a fresh private gateway; preserve the previous output until tested.
+% MAKE Build, activate and check a local gateway, retaining the previous build.
+%   make(api,stable,options) defaults to R2018a, LIBIS_MATLAB_STABLE and
+%   an empty options struct. Detach any active gateway before building.
 if nargin<1, api='R2018a'; end
 if nargin<2, stable=''; end
 if nargin<3, options=struct(); end
@@ -42,8 +44,7 @@ had=isfolder(dest);
 if had, movefile(dest,backup); end
 try
     movefile(next,dest);
-    gateway=libis_setup('local',api);
-    deps=libis_doctor();
+    [gateway,deps]=libis_setup('local',api);
     info=libis_identity(gateway);
     compiler=strtrim(fileread(fullfile(build,'libis-mex-compiler.txt')));
     record=struct('scope','local-only','release',['R' version('-release')],'version',version, ...

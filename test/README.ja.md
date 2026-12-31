@@ -126,8 +126,8 @@ Visual Studio の場合は実行ファイルがある Release 等のディレク
 
 本体 Git に MEX・検証用 ZIP は含めない。旧版の試験は対応する ZIP を別の空ディレクトリに展開し、その中のファイルだけを使う。展開した MEX は `addpath('test/matlab'); test_multi_binaries` で現行 MATLAB 版と CPU に対応する全構成を検査する。三角関数・双曲線関数と逆関数は 53・128・256 ビットで比較し、区間入力の拒否も確認する。
 
-multi_mex.c の引用符付き include を再帰的に調べる。matlab/c の84本中66本が対象。
-[旧実装18本](matlab/legacy-sources.txt) は現在の MEX に組み込まれない。旧実装間には相互参照があり、外部利用の有無は判定できないため原位置に残す。新しいファイルを追加したときは接続先と一覧を確認する。
+変更後は `python3 test/matlab/check_dispatch.py` で `multi_mex.c` の引用符付き include を再帰的に調べる。`matlab/c/` の全Cファイルに到達できることを確認する。
+旧版 d02db586 まで存在した未接続の18ファイルを削除した。直接組み込んでいた場合は対応する `@multi` メソッドと現行 MEX の配列変換処理へ移行する。
 
 ## 旧ファイルの扱い
 

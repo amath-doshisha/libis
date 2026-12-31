@@ -43,11 +43,13 @@ libis_unsetup;
     dest.rename(moved)
     # The startup folder belongs to this test, never to the user's profile.
     guide = (ROOT / 'README.md').read_text(encoding='utf-8')
-    block = guide.split('% libis begin\n', 1)[1].split('% libis end', 1)[0]
+    example = "libis_setup('local','R2018a')"
+    if example not in guide.splitlines():
+        raise ValueError('Review the manual restart instructions')
     startup = folder / 'startup.m'
     personal = "setappdata(0,'libisTestStartup',true);\n"
-    startup.write_text(personal + block.replace("'/absolute/path/to/libis'", "getenv('LIBIS_TEST_DEST')"),
-                       encoding='utf-8')
+    startup.write_text(personal + "addpath(fullfile(getenv('LIBIS_TEST_DEST'),'matlab','bin'));\n"
+                       + example + "\n", encoding='utf-8')
     session("""
 assert(isappdata(0,'libisTestStartup') && isappdata(0,'libisActiveGateway'));
 root=getenv('LIBIS_TEST_DEST');

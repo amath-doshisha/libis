@@ -120,8 +120,11 @@ Match OS, architecture and compiler. In a fresh directory run `python /path/to/l
 
 Keep MEX and test ZIPs outside the main Git repository. With legacy fixtures run `addpath('test/matlab'); test_multi_binaries`.
 
-Inspect quoted includes in multi_mex.c recursively and compare against the
-[18 legacy implementations](matlab/legacy-sources.txt).
+Every C fragment in `matlab/c/` must be reachable from `multi_mex.c` through
+quoted includes. Run `python3 test/matlab/check_dispatch.py` after changes.
+The 18 unlinked fragments last present in d02db586 were removed. If you
+included them directly, migrate to the corresponding `@multi` methods and
+the current array conversion helpers used by the gateway.
 
 ## Legacy files
 

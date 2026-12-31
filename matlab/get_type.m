@@ -1,58 +1,26 @@
-function c=get_type(x,y)
+function t=get_type(x,y)
+% GET_TYPE  Return the stored tag or the common type before arithmetic.
+%   get_type(x)   get_type(x,y)   Tags are case sensitive.
+%   One input must be multi or full double. With two inputs, either may
+%   also be a character tag. Complex and interval properties both propagate.
+tags='dzrcRC';
 if nargin==1
-    if ~isa(x,'multi')
-        if isa(x,'double') && isreal(x)
-            c='d';
-        elseif isa(x,'double') && ~isreal(x)
-            c='z';
-        else
-            error('get_type(???)');
-        end
-    elseif isa(x,'multi')
-        if is_type_r1(x)
-            c='r';
-        elseif is_type_c1(x)
-            c='c';
-        elseif is_type_r2(x)
-            c='R';
-        elseif is_type_c2(x)
-            c='C';
-        else
-            error('get_type(???)');
-        end
+    if isa(x,'multi')
+        t=storageType(x);
+    elseif isa(x,'double') && ~issparse(x)
+        t=tags(1+~isreal(x));
     else
-        error('get_type(???)');
+        error('libis:multi:type','Expected multi or full double.');
     end
-elseif nargin==2
-    if ischar(x)
-        cx=x;
-    else
-        cx=get_type(x);
-    end
-    if ischar(y)
-        cy=y;
-    else
-        cy=get_type(y);
-    end
-    if (cx=='C' || cy=='C')
-        c='C';
-    elseif (cx=='R' && (cy=='d' || cy=='r' || cy=='R')) || (cy=='R' && (cx=='d' || cx=='r' || cx=='R'))
-        c='R';
-    elseif (cx=='R' && (cy=='z' || cy=='c')) || (cy=='R' && (cx=='z' || cx=='c'))
-        c='C';
-    elseif cx=='c' || cy=='c'
-        c='c';
-    elseif (cx=='r' && (cy=='d' || cy=='r' )) || (cy=='r' && (cx=='d' || cx=='r'))
-        c='r';
-    elseif (cx=='r' && cy=='z') || (cy=='r' && cx=='z')
-        c='c';
-    elseif cx=='z' || cy=='z'
-        c='z';
-    elseif (cx=='d' && cy=='d')
-        c='d';
-    else
-        error('get_type(???,???)');
-    end
+    return
+end
+table=['dzrcRC';'zzccCC';'rcrcRC';'ccccCC';'RCRCRC';'CCCCCC'];
+if ~ischar(x), x=get_type(x); end
+if ~ischar(y), y=get_type(y); end
+if ~isscalar(x) || ~isscalar(y) || ~any(tags==x) || ~any(tags==y)
+    error('libis:multi:type','Invalid type tag.');
+end
+t=table(tags==x,tags==y);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

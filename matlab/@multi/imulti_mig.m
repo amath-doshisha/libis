@@ -1,10 +1,6 @@
-% y=imulti_mig(x)
 function y=imulti_mig(x)
-cmd='imulti_mig';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% IMULTI_MIG  Extract the lower bound of the absolute value.
+y=imulti0(abs(x));
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

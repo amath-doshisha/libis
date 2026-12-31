@@ -1,6 +1,7 @@
 function y=asin(x)
-% ASIN Elementwise asin of real or complex multi points.
-y=multi('elementary',x.data,'asin');
+% ASIN  Elementwise asin. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('asin',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

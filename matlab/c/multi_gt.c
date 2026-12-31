@@ -1,26 +1,16 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
 /**
- * @brief z=gt(x,y)
+ * @brief 要素を比較する（大きい）。
+ * @param nlhs 出力数（0..1）。
+ * @param plhs MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param prhs 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details gt の演算引数は x,y の順。
  */
 void multi_gt(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-  array *x=NULL,*y=NULL,*z=NULL;
-  // input
-  if(nlhs>1){ mexErrMsgIdAndTxt("MATLAB:multi_mex:maxlhs","Too many output arguments."); }
-  if(nrhs-N0!=2){ MATLAB_ERROR("The function z=multi_gt(x,y) needs two input arguments."); }
-  x=mxArray_to_array(prhs[N0]);
-  y=mxArray_to_array(prhs[N0+1]);
-  // z=gt(x,y)
-  z=libis_array_gt(x,y);
-  // error
-  if(z==NULL){ MATLAB_ERROR("z=multi_gt(x,y): not supported type, or not supported size."); }
-  // output
-  plhs[0]=array_to_mxArray(z);  
-  x=libis_array_free(x);
-  y=libis_array_free(y);
-  z=libis_array_free(z);
-  return;
+  (void)nlhs; (void)nrhs;
+  plhs[0]=apply_binary(prhs+N0,libis_array_gt,
+      "z=multi_gt(x,y): not supported type, or not supported size.");
 }
-
-//EOF

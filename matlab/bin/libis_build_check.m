@@ -1,5 +1,7 @@
 function ok=libis_build_check(options,api)
 % LIBIS_BUILD_CHECK Check the source installation without generating a gateway.
+%   ok=libis_build_check(options,api) defaults to struct() and R2018a.
+%   A failed prerequisite check raises an error when no output is requested.
 if nargin<1, options=struct(); end
 if nargin<2, api='R2018a'; end
 api=validatestring(api,{'R2017b','R2018a'});

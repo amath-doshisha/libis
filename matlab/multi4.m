@@ -1,14 +1,8 @@
-function [out1,out2,out3,out4]=multi4(cmd,varargin)
-if nargout<=1
-    out1=multi_mex(cmd,get_default_prec(),double(get_default_round_mode()),varargin{1:end});
-elseif nargout<=2
-    [out1,out2]=multi_mex(cmd,get_default_prec(),double(get_default_round_mode()),varargin{1:end});
-elseif nargout<=3
-    [out1,out2,out3]=multi_mex(cmd,get_default_prec(),double(get_default_round_mode()),varargin{1:end});
-elseif nargout<=4
-    [out1,out2,out3,out4]=multi_mex(cmd,get_default_prec(),double(get_default_round_mode()),varargin{1:end});
-else
-    error('multi4: Too many outputs.');
+function varargout=multi4(cmd,varargin)
+% MULTI4  Forward up to 4 raw MEX outputs using the current precision.
+%   Uses the default rounding mode and requests at least one MEX output.
+%   [a,...]=multi4(cmd,args...) also respects the command output limit.
+[varargout{1:max(1,nargout)}]=multi.forwardRaw(4,cmd,varargin{:});
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

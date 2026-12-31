@@ -59,6 +59,8 @@ def guide_links(page, html=None):
 
     text = page.read_text(encoding="utf-8")
     text = re.sub(r"(?m)^\[(?:English|日本語版)\]\([^)]+\)$", "", text)
+    if page.name in ("manual.md", "manual.ja.md"):
+        text = text.replace("\n", "\n\n@ref matlab_api\n", 1)
     return re.sub(r"\]\((\.\./[^)]+)\)", local_copy, text)
 
 

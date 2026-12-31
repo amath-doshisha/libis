@@ -1,16 +1,10 @@
-function y=multi_cast(x,c)
-if (nargin==2 && isa(c,'char') && (isa(x,'multi') || isfloat(x)))
-    cmd='get';
-    if isa(x,'multi')
-        y=multi(cmd,x.data,c);
-    else
-        y=multi(cmd,multi(x).data,c);
-    end
-    if ~isstruct(y.data)
-        y=y.data;
-    end
-else
-    error('multi_cast(x,type)');
+function y=multi_cast(x,t)
+% MULTI_CAST  Convert explicitly. Only d and z return native double arrays.
+%   multi_cast(x,t) follows multi.from conversion and projection rules.
+%   Single inputs are converted to double first.
+if isa(x,'single'), x=double(x); end
+y=multi.from(x,t);
+if any(get_type(y)=='dz'), y=double(y); end
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

@@ -31,20 +31,30 @@ loaded=path;
 expect_failure(b,'libis:shadow');
 assert(strcmp(path,loaded) && isequal(getappdata(0,key),active));
 setappdata(0,'libisTestPathFailure',true);
-expect_failure(a,'libis:testDoctor');
+% A simulated gateway cannot pass the public active-session check.
+% Exercise the activation guard directly with a pre-existing selection.
+addpath(folder);
+activate=@libis_activate;
+rmpath(folder);
+expect_failure(a,'libis:testDoctor',activate);
 rmappdata(0,'libisTestPathFailure');
 assert(strcmp(path,loaded) && isequal(getappdata(0,key),active));
 libis_unsetup();
 assert(strcmp(path,initial));
+% A missing interactive launcher must roll back even after a valid trace.
+expect_failure(a,'libis:missingLauncher',@(root,manual) activate(root,manual,tmp));
+assert(strcmp(path,initial) && ~isappdata(0,key));
 addpath(folder,'-end');
-addpath(fullfile(folder,'compat'));
+userFolder=fullfile(tmp,'user');
+mkdir(userFolder);
+addpath(userFolder);
 saved=path;
 setappdata(0,'libisTestPathFailure',true);
 expect_failure(b,'libis:testDoctor');
 assert(strcmp(path,saved) && ~isappdata(0,key));
 rmappdata(0,'libisTestPathFailure');
 libis('start',b);
-assert(present(folder) && present(fullfile(folder,'compat')));
+assert(present(folder) && present(userFolder));
 libis_unsetup();
 assert(strcmp(path,saved));
 end
@@ -53,9 +63,13 @@ function value=present(folder)
 value=any(strcmp(strsplit(path,pathsep),folder));
 end
 
-function expect_failure(root,expected)
+function expect_failure(root,expected,activate)
 try
-    libis('start',root);
+    if nargin==3
+        activate(root,true);
+    else
+        libis('start',root);
+    end
 catch err
     if ~strcmp(err.identifier,expected)
         rethrow(err);
@@ -72,11 +86,12 @@ mkdir(base);
 mkdir(fullfile(root,'build'));
 copyfile(fullfile(source,'matlab','bin','libis_unsetup.m'),base);
 write_file(base,'libis_setup', {
-    'function libis_setup(varargin)'
+    'function [f,deps]=libis_setup(varargin)'
     'base=fileparts(mfilename(''fullpath''));'
     'folder=fullfile(fileparts(fileparts(base)),''build'');'
     'addpath(folder);'
     'setappdata(0,''libisActiveGateway'',struct(''base'',base,''folders'',{{folder}}));'
+    'f=libis_check();libis_doctor();deps=[];'
     'end'});
 write_file(base,'libis_check', {
     'function f=libis_check()'

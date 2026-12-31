@@ -1,6 +1,7 @@
 function y=tanh(x)
-% TANH Elementwise tanh of real or complex multi points.
-y=multi('elementary',x.data,'tanh');
+% TANH  Elementwise tanh. Interval results enclose the range.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('tanh',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

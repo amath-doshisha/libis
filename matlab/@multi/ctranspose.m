@@ -1,10 +1,11 @@
-% y=x'
 function y=ctranspose(x)
-if ~isa(x,'multi')
-    x=multi(x);
+% CTRANSPOSE  Transpose and apply conjugation exactly once.
+if isa(x.data,'double')
+    y=multi.nativeResult(x,x.data',storageType(x));
+else
+    y=conj(transpose(x));
 end
-x=conj(x);
-y=multi((x.data)');
+end
 
 % Copyright (c) 2015-2026 Koichi Kondo
 % SPDX-License-Identifier: MIT

@@ -15,6 +15,17 @@ for x = [0 Inf -Inf NaN]
     assert(all(v.data.r_digits==0));
 end
 v = multi(1);
+for t='dzrcRC'
+    empty=multi_mex('set_zeros',128,0,t,0,3);
+    assert(isequal(size(empty),[0 3]));
+    if isstruct(empty)
+        names=fieldnames(empty);
+        invalid=cell2struct(cell(numel(names),0,3),[names(1:end-1);{'wrong'}],1);
+        reject(@() multi_mex('get_prec',128,0,invalid));
+    end
+end
+reject(@() multi_mex('get_prec',128,0,struct([])));
+reject(@() multi_mex('set_zeros',128,0,'r',65536));
 bad = v.data;
 bad.r_digits = uint64([]);
 reject(@() multi_mex('get_d',128,0,bad));
@@ -45,6 +56,7 @@ assert(double(imulti_rad(interval))==3);
 test_multi_records();
 test_multi_dispatch();
 test_multi_elementary();
+test_multi_six();
 disp('GATEWAY PASS')
 end
 

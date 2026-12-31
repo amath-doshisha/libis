@@ -3,6 +3,7 @@
 """Source-tree MATLAB launcher. All workers run outside the checkout."""
 import argparse
 from contextlib import contextmanager, ExitStack
+import errno
 import hashlib
 import json
 import logging
@@ -16,9 +17,16 @@ import stat
 import sys
 import tempfile
 import time
+import unicodedata
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+LIBIS_VERSION = '1.1.0'
+
+
+COMMANDS = json.loads((HERE/'commands.json').read_text(encoding='utf-8'))
+OPTION_ACTIONS = {name: COMMANDS[group] for name, group in COMMANDS['optionGroups'].items()}
+OPTION_ACTIONS.update(COMMANDS['terminalOnly'])
 
 
 def detect():
@@ -41,37 +49,144 @@ def detect():
     raise ValueError(f'Select a profile explicitly for {host} {cpu}.')
 
 
+def help_lines(ja=False, full=False, matlab=False):
+    """Render the shared command catalogue for one frontend."""
+    h = COMMANDS['help']
+    lang = int(ja)
+
+    def row(label, description):
+        text = description[lang]
+        if matlab:
+            label, text = label.replace('--', ''), text.replace('--', '')
+        return f'  {label:22}{text}'
+
+    if matlab:
+        yield "libis('action', ...)    " + ("[ ] は省略可能" if ja else "Brackets indicate optional arguments.")
+        yield ''
+        yield h['session'][lang]
+        yield row('start [version|path]', h['start'])
+        yield row('start verbose', h['verboseStart'])
+        for key in ('status', 'stop'):
+            yield row(key, h[key])
+        yield row('stop verbose', h['verboseStop'])
+        yield ''
+        yield h['management'][lang]
+    else:
+        yield h['shell'][lang]
+        yield row('start', h['launch'])
+    for key in ('setup', 'update', 'build', 'copy', 'select', 'purge', 'uninstall'):
+        label = key
+        for alias, canonical in COMMANDS['aliases'].items():
+            if canonical == key:
+                label += ' | '+alias
+        if key in COMMANDS['confirm']:
+            label += ' [folder]' if matlab else ' [--dest PATH]'
+        yield row(label, h[key])
+    yield row('status --fresh' if matlab else 'status [--fresh]', h['fresh'])
+    yield ''
+    for note in h['notes']:
+        yield note[lang].replace('--', '') if matlab else note[lang]
+    if not matlab:
+        yield 'select / purge: --console' + (' で確定' if ja else ' required to confirm')
+        yield 'start: --selected | --dest PATH'
+        yield "stop: MATLAB 内で libis('stop')" if ja else "stop: use libis('stop') inside MATLAB"
+        yield 'status --summary | start --selected --summary'
+    if full:
+        yield ''
+        yield 'オプション' if ja else 'Options'
+        for label, *description in h['options'] + h['matlab' if matlab else 'cli']:
+            yield row(label, description)
+    yield ''
+    yield '使用例' if ja else 'Examples'
+    if matlab:
+        for example, *description in h['examples']:
+            yield '  ' + example
+            yield '    ' + description[lang]
+    else:
+        yield '  start --selected --console'
+        yield '  --help [ja] [full]'
+
+
+def profiles():
+    return ['auto'] + sorted(p.stem for p in (HERE/'profiles').glob('*.json') if p.is_file())
+
+
+def show_help(argv):
+    index = next(i for i, x in enumerate(argv) if x in ('-h', '--help'))
+    prefix, options = argv[:index], argv[index+1:]
+    if prefix and prefix[0] in profiles():
+        prefix = prefix[1:]
+    if (len(prefix) > 1 or (prefix and prefix[0] not in COMMANDS['actions'])
+            or set(options) - set(COMMANDS['helpOptions']) or len(options) != len(set(options))
+            or {'en', 'ja'} <= set(options)):
+        raise ValueError('Use [action] --help [en|ja] [full].')
+    print(*help_lines('ja' in options, 'full' in options), sep='\n')
+
+
 def parse(argv, *, defer_detection=False):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('profile', nargs='?', default='auto', choices=['auto']+sorted(p.stem for p in (HERE/'profiles').glob('*.json')))
-    parser.add_argument('action', choices='build start enable copy install disable status uninstall setup update'.split())
+    parser.add_argument('profile', nargs='?', default='auto', choices=profiles())
+    parser.add_argument('action', choices=COMMANDS['actions'])
     modes = parser.add_mutually_exclusive_group()
-    for mode in ('gui', 'console', 'batch'):
+    for mode in COMMANDS['modes']:
         modes.add_argument('--'+mode, dest='mode', action='store_const', const=mode)
     parser.set_defaults(mode='batch')
-    parser.add_argument('--dest', type=Path)
-    parser.add_argument('--release', default=os.getenv('LIBIS_MATLAB_STABLE', ''))
-    parser.add_argument('--matlab', default=os.getenv('MATLAB_APP', 'matlab'))
+    location = parser.add_mutually_exclusive_group()
+    for switch in COMMANDS['switches']:
+        parser.add_argument('--'+switch, action='store_true')
+    for switch in COMMANDS['terminalOnly']:
+        group = location if switch == 'selected' else parser
+        group.add_argument('--'+switch, action='store_true')
+    for name in COMMANDS['values']:
+        if name in ('dest', 'parent'):
+            location.add_argument('--'+name, type=Path)
+        else:
+            default = os.getenv('MATLAB_APP', 'matlab') if name == 'matlab' else os.getenv('LIBIS_MATLAB_STABLE', '')
+            parser.add_argument('--'+name, default=default)
     plans = parser.add_mutually_exclusive_group()
-    plans.add_argument('--dry-run', action='store_true')
-    plans.add_argument('--check', action='store_true')
-    parser.add_argument('--verbose', action='store_true')
+    for plan in COMMANDS['plans']:
+        plans.add_argument('--'+plan, action='store_true')
     args = parser.parse_args(argv)
-    if args.profile == 'auto' and (args.dry_run or (not defer_detection and args.action not in ('update', 'uninstall'))):
+    flags = [arg.split('=', 1)[0] for arg in argv if arg.startswith('--')]
+    if len(flags) != len(set(flags)):
+        parser.error('Duplicate option.')
+    for name, actions in OPTION_ACTIONS.items():
+        if getattr(args, name) and args.action not in actions:
+            parser.error(f'--{name} requires ' + ' or '.join(actions) + '.')
+    args.explicit_release = '--release' in flags
+    for switch, rule in COMMANDS['terminalRules'].items():
+        if not getattr(args, switch):
+            continue
+        for other in rule['exclude']:
+            if getattr(args, other):
+                parser.error(f'--{switch} excludes --{other}.')
+        required = rule['require'].get(args.action)
+        if required and not getattr(args, required):
+            parser.error(f'{args.action} --{switch} requires --{required}.')
+    placement = args.action in COMMANDS['placement']
+    args.prompt_destination = (placement and not args.dest and not args.parent
+                               and not args.check and not args.dry_run and '--batch' not in argv)
+    if args.parent:
+        args.parent = args.parent.expanduser()
+        # Only dry-run uses this snapshot. Revalidate before real placement.
+        args.preview_destination = versioned_destination(args.parent)
+    if args.dest and placement:
+        check_version_folder(args.dest)
+    if args.profile == 'auto' and args.action not in COMMANDS['confirm'] and (args.dry_run or (not defer_detection and args.action not in ('update', 'uninstall'))):
         args.profile = detect()
     if args.dest and (any(c in str(args.dest) for c in ('\r', '\n', os.pathsep))
-                      or not args.dest.is_absolute() or args.action not in
-                      ('copy', 'install', 'setup', 'start', 'uninstall', 'enable', 'update')):
+                      or not args.dest.is_absolute()):
         parser.error('Use an absolute destination with a supported action.')
-    if (args.release or args.action in ('build', 'setup', 'update')) and not re.fullmatch(r'R20[0-9]{2}[ab]', args.release):
-        parser.error('Pass --release with the latest stable release you verified.')
-    if not args.dry_run and args.dest and args.action in ('enable', 'start'):
+    if (args.explicit_release or args.release) and not re.fullmatch(r'R20[0-9]{2}[ab]', args.release):
+        parser.error('Expected --release in the form R2026b.')
+    if not args.dry_run and args.dest and args.action == 'start':
         args.dest = args.dest.resolve(strict=True)
     return args
 
 
 def environment(args):
-    spec = json.loads((HERE/'profiles'/(args.profile+'.json')).read_text())
+    spec = (dict(host=platform.system()) if args.profile == 'auto' else
+            json.loads((HERE/'profiles'/(args.profile+'.json')).read_text()))
     if platform.system() != spec['host']:
         raise ValueError('Wrong platform for '+args.profile)
     exe = Path(args.matlab)
@@ -88,7 +203,7 @@ def environment(args):
         raise ValueError('Specify --matlab with the full MATLAB executable path.')
     args.matlab = os.path.abspath(matlab)
     options = {}
-    if args.action not in ('build', 'setup', 'update'):
+    if args.action not in COMMANDS['build']:
         return options
     options['Generator'] = spec['generator']
     if args.profile == 'macos':
@@ -138,6 +253,24 @@ def await_gui(process, result, timeout=120, mode='gui'):
     if not isinstance(response, dict) or not all(response.get(k) for k in ('release', 'arch')):
         raise ValueError('Invalid MATLAB initialization response.')
     logging.info('%s ready %s %s', mode, response['release'], response['arch'])
+    return response
+
+
+def print_status(info, summary, *, desktop=False):
+    if not isinstance(info, dict) or not isinstance(info.get('active'), bool):
+        raise ValueError('Missing MATLAB activation state.')
+    if summary:
+        if not isinstance(info.get('summary'), str) or not info['summary'].strip():
+            raise ValueError('Missing MATLAB status summary.')
+        if not desktop:
+            print(info['summary'].rstrip(), flush=True)
+    else:
+        print(json.dumps(info, ensure_ascii=False, indent=2), flush=True)
+
+
+def check_release(args, info):
+    if args.release and args.release != 'R' + str(info.get('release', '')):
+        raise ValueError('Requested MATLAB release does not match the executable.')
 
 
 def worker(args, operation, root=ROOT, interactive=False):
@@ -146,6 +279,16 @@ def worker(args, operation, root=ROOT, interactive=False):
     started = time.monotonic()
     try:
         result = launch(args, operation, root, interactive)
+        if operation == 'probe':
+            check_release(args, result)
+        if operation in ('probe', 'check', 'build') and args.action in COMMANDS['build'] and not args.release:
+            # Pin the actual executable's release for the journal and subsequent workers.
+            release = 'R' + str(result.get('release', ''))
+            if not re.fullmatch(r'R20[0-9]{2}[ab]', release):
+                raise ValueError('Cannot detect MATLAB release. Check --matlab or specify --release.')
+            args.release = release
+            logging.info('Detected MATLAB %s', release)
+            print('Detected MATLAB', release, flush=True)
     except BaseException:
         logging.error('failed %s after %.3fs', operation, time.monotonic()-started)
         raise
@@ -154,9 +297,36 @@ def worker(args, operation, root=ROOT, interactive=False):
     return result
 
 
+def matlab_path(path):
+    # macOS MATLAB returns decomposed filenames from which().
+    return unicodedata.normalize('NFD', str(path)) if sys.platform == 'darwin' else str(path)
+
+
+@contextmanager
+def worker_directory():
+    # Windows can retain the worker's current directory briefly after -wait.
+    folder = tempfile.TemporaryDirectory()
+    try:
+        yield folder.name
+    finally:
+        for attempt in range(61):
+            try:
+                folder.cleanup()
+                break
+            except OSError as error:
+                if getattr(error, 'winerror', None) != 32 or attempt == 60:
+                    raise
+                if not attempt:
+                    logging.info('Waiting for MATLAB to release its working directory')
+                time.sleep(0.2)
+
+
 def launch(args, operation, root, interactive):
     logging.info('worker %s interactive=%s', operation, interactive)
     env = os.environ.copy()
+    dll = dll_directory(args)
+    if dll and operation in ('build', 'copy', 'start', 'check'):
+        env['PATH'] = str(dll) + os.pathsep + env.get('PATH', '')
     env['LIBIS_SKIP_STARTUP'] = '1' if operation in ('build', 'check', 'start', 'copy', 'probe') else '0'
     env['LIBIS_WORKER'] = str(HERE)
     env.pop('LIBIS_MATLAB_COMMAND', None)
@@ -165,10 +335,13 @@ def launch(args, operation, root, interactive):
                "libis_dispatch(false); else, addpath(getenv('LIBIS_WORKER')); "
                "libis_dispatch(true); end")
     flags = ['-wait'] if os.name == 'nt' else []
-    with tempfile.TemporaryDirectory() as tmp:
+    with worker_directory() as tmp:
         result = Path(tmp)/'result.json'
         request = dict(operation=operation, destination=str(args.dest or ''),
-                       root=str(root), options=args.options, release=args.release,
+                       summary=args.summary, desktop=interactive and args.mode == 'gui',
+                       interactive=interactive,
+                       checkRelease=args.explicit_release or (args.action == 'start' and args.check),
+                       root=matlab_path(root), options=args.options, release=args.release,
                        result=str(result))
         env['LIBIS_REQUEST'] = json.dumps(request, ensure_ascii=False)
         headless = '-noFigureWindows' if os.name == 'nt' else '-nodisplay'
@@ -178,7 +351,9 @@ def launch(args, operation, root, interactive):
             if args.mode == 'console':
                 cmd = [args.matlab, *flags, '-nodesktop', *cmd[1:]]
             process = subprocess.Popen(cmd, env=env, cwd=root)
-            await_gui(process, result, mode=args.mode)
+            response = await_gui(process, result, mode=args.mode)
+            if args.action == 'status' or args.summary:
+                print_status(response, args.summary, desktop=args.mode == 'gui')
             if args.mode == 'console':
                 code = process.wait()
                 if code:
@@ -226,6 +401,177 @@ def startup(info):
     return p
 
 
+def dll_directory(args):
+    """Use only the MSVC provider directory, never the entire build PATH."""
+    if getattr(args, 'profile', None) != 'windows-msvc' or not os.getenv('VCPKG_ROOT'):
+        return None
+    folder = Path(os.environ['VCPKG_ROOT'])/'installed'/'x64-windows'/'bin'
+    if (not folder.is_absolute() or any(c in str(folder) for c in ('\r', '\n', ';'))
+            or not all((folder/name).is_file() for name in ('gmp-10.dll', 'mpfr-6.dll'))):
+        return None
+    return folder
+
+
+VERSION_PATTERN = r'(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}(?:-dev[.][1-9][0-9]*)?'
+
+
+def numbered(root):
+    return root.parent.name == 'libis' and len(root.name) <= 48 and bool(re.fullmatch(VERSION_PATTERN, root.name))
+
+
+def launcher_payload(base, dll):
+    # The launcher lives outside version trees. Retain earlier copies for rollback.
+    config = json.dumps(dict(parent=str(base.parents[2]), dll=str(dll or '')),
+                        ensure_ascii=False, sort_keys=True).encode()
+    source = (ROOT/'libis.m').read_bytes()
+    identity = hashlib.sha256(source + b'\\0' + config).hexdigest()
+    return Path.home()/'.libis'/'launchers'/identity, source, config
+
+
+def unified_startup(base, folder, *, legacy=False, copied=True):
+    entry = str(folder).replace("'", "''")
+    source = str(folder/'libis.m').replace("'", "''")
+    anchor = str(base).replace("'", "''")
+    prop = str(base.parents[2]/'prop.json').replace("'", "''")
+    # MATLAB gives the startup directory priority over addpath. Only accept
+    # the installed copy when it matches this registered launcher exactly.
+    installed = str(base.parent.parent/'libis.m').replace("'", "''")
+    allowed = f"strcmp(which('libis'),'{source}')"
+    if not legacy and copied:
+        allowed += (f" || (strcmp(which('libis'),'{installed}') && "
+                    f"strcmp(fileread('{source}'),fileread('{installed}')))")
+    guard = [] if legacy else [
+        f"        if isfile('{prop}') && strcmp(jsonencode(getfield(jsondecode(fileread('{prop}')),'enable')),'true')"]
+    return [
+        f"% libis unified '{anchor}'",
+        "if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1')",
+        "    try",
+        *guard,
+        f"        addpath('{entry}','-begin');",
+        f"        assert({allowed},'libis:shadow','Unexpected launcher.');",
+        "        libis('start');",
+        *([] if legacy else ["        end"]),
+        "    catch libisStartupError",
+        "        warning('libis:startup','%s',libisStartupError.message);",
+        "        clear libisStartupError",
+        "    end",
+        "end"]
+
+
+def previous_startup(base, dll):
+    """Reconstruct an old startup block for recognition only."""
+    parent = str(base.parents[2]).replace("'", "''")
+    directory = str(base).replace("'", "''")
+    provider = ''
+    if dll:
+        provider = "setenv('PATH',['" + str(dll).replace("'", "''") + "' pathsep libisPreviousStartupPath{2}]);"
+    script = """% libis latest '@BASE@'
+if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1') && isfolder('@ROOT@')
+    if exist('libisStartupState','var') || exist('libisPreviousStartupPath','var')
+        warning('libis:startup','libis: startup variable in use.');
+    else
+        libisPreviousStartupPath={path,getenv('PATH')};
+        libisStartupState=struct();
+        try
+            libisStartupState.root='@ROOT@';
+            libisStartupState.list=dir(libisStartupState.root);
+            libisStartupState.list=libisStartupState.list([libisStartupState.list.isdir]);
+            libisStartupState.names={libisStartupState.list.name};
+            libisStartupState.names=libisStartupState.names(~cellfun('isempty',regexp(libisStartupState.names,'^@PATTERN@$','once')));
+            libisStartupState.keys=zeros(numel(libisStartupState.names),4);
+            libisStartupState.i=1;
+            while libisStartupState.i<=numel(libisStartupState.names)
+                libisStartupState.parts=sscanf(strrep(libisStartupState.names{libisStartupState.i},'-dev.','.'),'%d.%d.%d.%d');
+                if numel(libisStartupState.parts)==3, libisStartupState.parts(4)=Inf; end
+                libisStartupState.keys(libisStartupState.i,:)=libisStartupState.parts(:).';
+                libisStartupState.i=libisStartupState.i+1;
+            end
+            [~,libisStartupState.order]=sortrows(libisStartupState.keys,[-1 -2 -3 -4]);
+            libisStartupState.i=1;
+            @DLL@
+            while libisStartupState.i<=numel(libisStartupState.order)
+                libisStartupState.name=libisStartupState.names{libisStartupState.order(libisStartupState.i)};
+                libisStartupState.i=libisStartupState.i+1;
+                libisStartupState.folder=fullfile(libisStartupState.root,libisStartupState.name);
+                libisStartupState.bin=fullfile(libisStartupState.folder,'matlab','bin');
+                libisStartupState.mex=fullfile(libisStartupState.folder,'build',['mex-R' version('-release') '-' mexext '-R2018a']);
+                if ~isfile(fullfile(libisStartupState.bin,'libis_setup.m')) || ~isfile(fullfile(libisStartupState.mex,['multi_mex.' mexext])) || ~isfile(fullfile(libisStartupState.mex,'libis-build.json')) || ~isfile(fullfile(libisStartupState.folder,'matlab','runtime.sha256'))
+                    continue
+                end
+                try
+                    addpath(libisStartupState.bin);
+                    assert(strcmp(which('libis_setup'),fullfile(libisStartupState.bin,'libis_setup.m')));
+                    evalc('libis_setup(''local'',''R2018a'');');
+                    disp(['libis ' libisStartupState.name ' を読み込みました。']);
+                    break
+                catch
+                    path(libisPreviousStartupPath{1});
+                    warning('libis:startup','libis %s could not be loaded.',libisStartupState.name);
+                end
+            end
+        catch
+            path(libisPreviousStartupPath{1});
+            warning('libis:startup','libis: version selection failed.');
+        end
+        @RESET@
+        clear libisStartupState libisPreviousStartupPath
+    end
+end"""
+    values = dict(BASE=directory, ROOT=parent, PATTERN=VERSION_PATTERN, DLL=provider,
+                  RESET="setenv('PATH',libisPreviousStartupPath{2});" if dll else '')
+    script = re.sub(r'@([A-Z]+)@', lambda m: values[m[1]], script)
+    return [line for line in script.splitlines() if line.strip()]
+
+
+def startup_body(base, dll=None, *, fixed=False):
+    """Generate a guarded automatic setup without changing manual diagnostics."""
+    root = base.parent.parent
+    if not fixed and numbered(root):
+        return unified_startup(base, launcher_payload(base, dll)[0])
+    directory = str(base).replace("'", "''")
+    target = str(root).replace("'", "''")
+    notice = ["            disp('libis を読み込みました。');"]
+    if root == Path.home()/'Documents'/'MATLAB'/'libis':
+        record = str(receipt(root)).replace("'", "''")
+        notice = [
+            "            if isfile('" + record + "') && ~isfile(fullfile('" + target + "','CMakeLists.txt'))",
+            "                disp('libis を読み込みました。解除は libis(''uninstall'') を実行し、MATLAB 終了後に ~/Documents/MATLAB/libis を削除してください。');",
+            "            else", "    " + notice[0], "            end"]
+    save = "        libisPreviousStartupPath=path;"
+    restore = "            path(libisPreviousStartupPath);"
+    load_path, reset_path = [], []
+    if dll is not None:
+        provider = str(dll).replace("'", "''")
+        save = "        libisPreviousStartupPath={path,getenv('PATH')};"
+        restore = "            path(libisPreviousStartupPath{1});"
+        load_path = ["            setenv('PATH',['" + provider + "' pathsep libisPreviousStartupPath{2}]);"]
+        reset_path = ["            setenv('PATH',libisPreviousStartupPath{2});"]
+    return [
+        "if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1') && isfolder('" + target + "')",
+        "    if ~isfile(fullfile('" + directory + "','libis_setup.m'))",
+        "        warning('libis:missingSetup','libis: missing libis_setup.m');",
+        "    elseif exist('libisPreviousStartupPath','var')",
+        "        warning('libis:startup','libis: startup variable in use.');",
+        "    else",
+        save,
+        "        try",
+        "            addpath('" + directory + "');",
+        "            assert(strcmp(which('libis_setup'),fullfile('" + directory + "','libis_setup.m')));",
+        *load_path,
+        "            evalc('libis_setup(''local'',''R2018a'');');",
+        *reset_path,
+        *notice,
+        "        catch",
+        *reset_path,
+        restore,
+        "            warning('libis:startup','libis: setup failed. Run libis(''start'') for details.');",
+        "        end",
+        "        clear libisPreviousStartupPath",
+        "    end",
+        "end"
+    ]
+
+
 def managed_block(lines):
     """Return the exact span and installation path of one valid managed block."""
     marks = []
@@ -246,23 +592,54 @@ def managed_block(lines):
         raise ValueError('Review unclosed startup comment.')
     if not marks:
         return None
-    if len(marks) != 2 or marks[1]-marks[0] != 6:
+    if len(marks) != 2 or marks[1]-marks[0] < 6:
         raise ValueError('Review existing manual or damaged libis block.')
     block = [line.strip() for line in lines[marks[0]:marks[1]+1]]
-    match = re.fullmatch(r"addpath\('((?:[^']|'')+)'\);", block[3])
-    if (block[0] != BEGIN or block[6] != END or not match
-            or block[1] not in ('% managed by libis automation',
-                                '% managed by libis automation new', '% managed by libis automation newline')
-            or block[2] != "if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1')"
-            or block[4:6] != ["libis_setup('local','R2018a');", 'end']):
+    paths = [line for line in block if line.startswith("addpath(")]
+    match = re.fullmatch(r"addpath\('((?:[^']|'')+)'\);", paths[0]) if len(paths)==1 else None
+    unified = block[2].startswith("% libis unified ")
+    if unified:
+        match = re.fullmatch(r"% libis unified '((?:[^']|'')+)'", block[2])
+    if block[2].startswith("% libis latest "):
+        match = re.fullmatch(r"% libis latest '((?:[^']|'')+)'", block[2])
+    if (not match or block[1] not in ('% managed by libis automation',
+            '% managed by libis automation new', '% managed by libis automation newline')):
         raise ValueError('Modified startup block. Review it manually.')
     base = Path(match[1].replace("''", "'"))
     if not base.is_absolute() or base.parts[-2:] != ('matlab', 'bin'):
         raise ValueError('Invalid startup directory.')
+    if unified:
+        parsed = re.fullmatch(r"addpath\('((?:[^']|'')+)','-begin'\);", paths[0]) if len(paths)==1 else None
+        if parsed and numbered(base.parent.parent):
+            folder = Path(parsed[1].replace("''", "'"))
+            if (folder.parent == Path.home()/'.libis'/'launchers' and re.fullmatch('[a-f0-9]{64}',folder.name)
+                    and any(block[2:-1] == [line.strip() for line in unified_startup(base, folder, legacy=old, copied=copy)]
+                            for old, copy in ((False, True), (False, False), (True, False)))):
+                return marks, block, base
+        raise ValueError('Modified launcher block. Review it manually.')
+    validate_legacy_block(block, base, paths)
     return marks, block, base
 
 
-def edit(data, root, created=False):
+def validate_legacy_block(block, base, paths):
+    """Recognize only unmodified pre-launcher startup blocks."""
+    legacy = ["if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1')", paths[0],
+              "libis_setup('local','R2018a');", 'end']
+    dll = None
+    for line in block:
+        if line.startswith("setenv('PATH',['"):
+            match = re.fullmatch(r"setenv\('PATH',\['((?:[^']|'')+)' pathsep libisPreviousStartupPath\{2\}\]\);", line)
+            if not match:
+                raise ValueError('Modified DLL directory in startup block.')
+            dll = Path(match[1].replace("''", "'"))
+            if not dll.is_absolute() or dll.parts[-3:] != ('installed', 'x64-windows', 'bin') or ';' in str(dll):
+                raise ValueError('Invalid DLL directory in startup block.')
+    if block[2:-1] not in (legacy, [line.strip() for line in previous_startup(base, dll)] if numbered(base.parent.parent) else [],
+                           [line.strip() for line in startup_body(base, dll, fixed=True)]):
+        raise ValueError('Modified startup block. Review it manually.')
+
+
+def edit(data, root, created=False, dll=None):
     bom = b'\xef\xbb\xbf' if data.startswith(b'\xef\xbb\xbf') else b''
     text = data[len(bom):].decode('utf-8')
     lines = text.splitlines(keepends=True)
@@ -287,9 +664,7 @@ def edit(data, root, created=False):
             text += nl
             suffix = ' newline'
         text += nl.join([BEGIN, '% managed by libis automation'+suffix,
-                         "if ~strcmp(getenv('LIBIS_SKIP_STARTUP'),'1')",
-                         "    addpath('"+base.replace("'", "''")+"');",
-                         "    libis_setup('local','R2018a');", 'end', END, ''])
+                         *startup_body(Path(matlab_path(base)), dll), END, ''])
     return bom + text.encode('utf-8')
 
 
@@ -367,78 +742,35 @@ def replace(path, before, after):
             temp.unlink()
 
 
-def configure(args, info, root, checkpoint=None, snapshot=None):
-    if args is not None:
-        args.phase = 'startup file'
-    path = startup(info)
-    logging.info('startup %s', path)
-    before = path.read_bytes() if path.exists() else None
-    after = edit(before or b'', root, before is None)
-    if snapshot is not None and snapshot != dict(path=str(path), before=fingerprint(before),
-                                                 after=fingerprint(after)):
-        raise ValueError('Startup changed before registration. Inspect startup.m and the pending record.')
-    backup_name = None
-    if after != (before or b''):
-        if before is not None:
-            with tempfile.NamedTemporaryFile(prefix='startup-', suffix='.bak',
-                                             dir=path.parent, delete=False) as backup:
-                backup.write(before)
-                logging.info('startup backup %s', backup.name)
-                print('Backup:', backup.name)
-                backup_name = backup.name
-        if checkpoint:
-            checkpoint('registering', backup=backup_name)
-        replace(path, before, after)
-    try:
-        if checkpoint:
-            checkpoint('registered')
-        if root:
-            worker(args, 'verify', root)
-        else:
-            worker(args, 'disabled')
-            if (not after and before and b'% managed by libis automation new' in before
-                    and not path.is_symlink() and path.read_bytes() == after):
-                path.unlink()
-    except BaseException:
-        if after != (before or b''):
-            if args is not None:
-                failure_phase = args.phase
-                args.phase = 'startup recovery'
-            logging.info('restoring startup %s', path)
-            if checkpoint:
-                # A rollback is another write between the same two snapshots.
-                # Do not authorize a retry over a user's independent restoration.
-                if startup(info) != path or not path.exists() or path.read_bytes() != after:
-                    raise ValueError('Startup changed during validation. Review it manually.')
-                checkpoint('registering')
-            if before is not None:
-                replace(path, after, before)
-            elif not path.is_symlink() and path.read_bytes() == after:
-                path.unlink()
-            else:
-                raise ValueError('Startup changed during validation. Review it manually.')
-            if checkpoint:
-                checkpoint('receipt', backup=None)
-            logging.info('startup restored %s', path)
-            if args is not None:
-                args.phase = failure_phase
-        raise
-
-
-def new_destination(dest):
-    pending = receipt(dest.resolve()).with_suffix('.pending')
+def new_destination(dest, *, archive=False):
+    pending = recovery_paths(dest.resolve())[1]
     if pending.exists() and (dest.exists() or dest.is_symlink()):
         raise ValueError('Interrupted copy. Inspect '+str(pending))
     if (not dest.parent.is_dir() or not os.access(dest.parent, os.W_OK)
             or dest.exists() or dest.is_symlink() or dest.resolve().is_relative_to(ROOT)):
         raise ValueError('Use a new directory outside libis with an existing writable parent.')
     dest = dest.resolve()
-    record = receipt(dest)
-    pending = record.with_suffix('.pending')
+    record, pending = recovery_paths(dest)
     if pending.is_symlink() or (pending.exists() and pending.read_bytes() != os.fsencode(dest)):
         raise ValueError('Interrupted copy. Inspect '+str(pending))
-    if record.exists() or record.is_symlink():
-        raise ValueError('An installation receipt already exists.')
+    if record.is_symlink() or (record.exists() and (pending.exists() or not record.is_file())):
+        raise ValueError('Inspect existing installation receipt: '+str(record))
+    if record.exists():
+        # The user may have removed a runtime manually. Never reuse its inventory.
+        data = recovery_object(record.read_bytes())
+        markers = ('matlab/runtime.sha256','matlab/@multi/multi.m','matlab/bin/libis_setup.m')
+        if not isinstance(data, dict) or not all(
+                re.fullmatch('[0-9a-f]{64}', str(data.get(str(Path(n)), ''))) for n in markers):
+            raise ValueError('Unrecognized installation receipt: '+str(record))
+        if archive:
+            if dest.exists() or dest.is_symlink() or pending.exists() or pending.is_symlink():
+                raise ValueError('Destination changed before receipt recovery.')
+            backup = Path(tempfile.mkdtemp(prefix='previous-receipt-', dir=record.parent))/record.name
+            record.rename(backup)
+            logging.info('Archived orphan receipt %s', backup)
+            print('Previous installation receipt retained:', backup, flush=True)
+        else:
+            print('Setup will archive the previous installation receipt:', record)
     return dest
 
 
@@ -446,11 +778,34 @@ def fingerprint(data):
     return None if data is None else hashlib.sha256(data).hexdigest()
 
 
-def startup_snapshot(info, dest):
-    path = startup(info)
-    before = path.read_bytes() if path.exists() else None
-    after = edit(before or b'', dest, before is None)
-    return dict(path=str(path), before=fingerprint(before), after=fingerprint(after))
+def require_unchanged(path, expected):
+    # Keep this check adjacent to the mutation, even after a full inventory scan.
+    if (path.is_symlink() or (path.exists() and not path.is_file())
+            or (path.read_bytes() if path.exists() else None) != expected):
+        raise ValueError('File changed. Preserve recovery files and inspect '+str(path))
+
+
+def finish_journal(pending, data, record, expected):
+    require_unchanged(record, expected)
+    require_unchanged(pending, data)
+    pending.unlink()
+
+
+def recovery_object(data):
+    """Read a receipt or journal without silently discarding duplicate fields."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError('Duplicate recovery field.')
+        return obj
+
+    try:
+        state = json.loads(data, object_pairs_hook=unique)
+    except RecursionError as error:
+        raise ValueError('Excessive recovery record depth.') from error
+    if not isinstance(state, dict):
+        raise ValueError('Expected a recovery object.')
+    return state
 
 
 def read_install_state(saved, args, info, dest, pending):
@@ -459,20 +814,16 @@ def read_install_state(saved, args, info, dest, pending):
         if not valid:
             raise ValueError('invalid field')
 
-    def unique(pairs):
-        fields = dict(pairs)
-        require(len(fields) == len(pairs))
-        return fields
-
     def digest(value):
         return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)
 
     try:
-        state = json.loads(saved, object_pairs_hook=unique)
-        require(isinstance(state, dict) and set(state) == {
+        state = recovery_object(saved)
+        require(set(state) == {
             'operation', 'source', 'destination', 'release', 'arch', 'requested',
             'phase', 'files', 'startup', 'backup'})
-        require(state['operation'] == args.action and args.action in ('copy', 'install', 'setup'))
+        require(state['operation'] in COMMANDS['placement'] and
+                canonical_action(state['operation']) == args.action)
         require(state['source'] == str(ROOT) and state['destination'] == str(dest))
         for key in ('release', 'arch'):
             require(isinstance(state[key], str) and state[key] and state[key] == info[key])
@@ -492,27 +843,7 @@ def read_install_state(saved, args, info, dest, pending):
                     or (value.startswith('link:') and len(value) > 5 and '\0' not in value)))
 
         settings, backup = state['startup'], state['backup']
-        if args.action == 'copy':
-            require(settings is None and backup is None and phase not in ('registering', 'registered'))
-        else:
-            require(isinstance(settings, dict) and set(settings) == {'path', 'before', 'after'})
-            path = startup(info)
-            require(settings['path'] == str(path))
-            before, after = settings['before'], settings['after']
-            require((before is None or digest(before)) and digest(after))
-            writing = phase in ('registering', 'registered', 'verified')
-            require(phase != 'registering' or before != after)
-            if writing and before is not None and before != after:
-                require(isinstance(backup, str))
-                original = Path(backup)
-                require(original.parent == path.parent and original.match('startup-*.bak')
-                        and not original.is_symlink() and original.is_file())
-                data = original.read_bytes()
-                require(fingerprint(data) == before and fingerprint(edit(data, dest)) == after)
-            else:
-                require(backup is None)
-                if before is None:
-                    require(fingerprint(edit(b'', dest, True)) == after)
+        require(settings is None and backup is None and phase not in ('registering', 'registered'))
         return state
     except (ValueError, TypeError, OSError, RecursionError, OverflowError) as error:
         raise ValueError(
@@ -524,32 +855,393 @@ def read_install_state(saved, args, info, dest, pending):
         ) from error
 
 
+def check_idle_gateways(dest, names):
+    """macOS permits renaming a loaded MEX. Check only the affected bundles."""
+    if sys.platform != 'darwin':
+        return
+    paths = [str(dest/name) for name in names
+             if Path(name).name in ('multi_mex.mexmaca64', 'multi_mex.mexmaci64')
+             and (dest/name).is_file() and not (dest/name).is_symlink()]
+    if not paths:
+        return
+    result = subprocess.run(['/usr/sbin/lsof', '-nP', '-t', '--', *paths],
+                            capture_output=True, timeout=30)
+    if result.stdout.strip():
+        raise ValueError('MEX in use. Stop libis and close other sessions before retrying.')
+    if result.returncode != 1 or result.stderr.strip():
+        raise ValueError('Could not determine whether the installed MEX is in use.')
+
+
+def refresh_inventory(dest, overwrite):
+    """Recognize local runtime copies, never a source tree or a sealed profile."""
+    record, pending = recovery_paths(dest)
+    if (dest.is_symlink() or not dest.is_dir() or dest.resolve() != dest
+            or dest.is_relative_to(ROOT) or ROOT.is_relative_to(dest)
+            or any((dest/name).exists() for name in ('CMakeLists.txt', '.git', 'release.json', 'READY'))
+            or record.is_symlink() or pending.exists()
+            or pending.is_symlink()):
+        raise ValueError('Expected an independent local runtime without a pending operation.')
+    original = inventory(dest)
+    for name in ('matlab/runtime.sha256','matlab/@multi/multi.m','matlab/bin/libis_setup.m'):
+        if not re.fullmatch('[0-9a-f]{64}', original.get(str(Path(name)), '')):
+            raise ValueError('Not a recognizable libis runtime copy.')
+    if not overwrite and (dest/'matlab/runtime.sha256').read_bytes() != (ROOT/'matlab/runtime.sha256').read_bytes():
+        raise ValueError('Different runtime version. Review the copy before using --overwrite.')
+    return original
+
+
+def mex_refresh_files(info, dest, candidate, original, files):
+    """Replace the gateway even for bit-identical builds, retaining matching metadata."""
+    bundle = Path('build')/('mex-R'+info['release']+'-'+info['extension']+'-R2018a')
+    gateway = str(bundle/('multi_mex.'+info['extension']))
+    local = str(bundle/'libis-local-build.json')
+    if not {gateway, local, str(bundle/'libis-build.json')} <= files.keys():
+        raise ValueError('Incomplete or mismatched MEX environment.')
+    selected = {n:v for n,v in files.items()
+                if (Path(n).is_relative_to(bundle) or n == 'build')
+                and (n == gateway or original.get(n) != v)}
+    if 'libis.m' in files and original.get('libis.m') != files['libis.m']:
+        selected['libis.m'] = files['libis.m']
+    if (local in selected and files[gateway] == original.get(gateway)
+            and re.fullmatch('[0-9a-f]{64}', original.get(local, ''))):
+        # The timestamp records a build event, not a change in binary identity.
+        try:
+            before = json.loads((dest/local).read_bytes())
+            after = json.loads((candidate/local).read_bytes())
+        except (ValueError, UnicodeError):
+            return selected  # Repair a malformed old record with the verified new one.
+        if isinstance(before, dict) and isinstance(after, dict) and 'createdUTC' in before and 'createdUTC' in after:
+            del before['createdUTC'], after['createdUTC']
+            if before == after:
+                del selected[local]
+    return selected
+
+
+def refresh_settings(args, info, dest):
+    values = {}
+    paths = []
+    if numbered(dest):
+        paths.append(dest.parent/'prop.json')
+    if args.action not in COMMANDS['placement']:
+        paths.append(startup(info))
+    for path in paths:
+        if path.is_symlink():
+            raise ValueError('Linked settings file: '+str(path))
+        values[str(path)] = fingerprint(path.read_bytes() if path.exists() else None)
+    return values
+
+
+def validate_selection(state, info, issue):
+    selected, original, expected = (state.get(k) for k in ('selected','original','candidate'))
+    if (not isinstance(selected, list) or not selected or not all(isinstance(k, str) for k in selected)
+            or selected != sorted(set(selected)) or not isinstance(original, dict)
+            or not isinstance(expected, dict) or not set(selected) <= expected.keys()
+            or {**original, **{k:expected[k] for k in selected}} != expected):
+        raise ValueError(issue)
+    bundle = Path('build')/('mex-R'+info['release']+'-'+info['extension']+'-R2018a')
+    if not state['overwrite'] and str(bundle/('multi_mex.'+info['extension'])) not in selected:
+        raise ValueError(issue)
+    staging = state.get('staging')
+    if not isinstance(staging, dict):
+        raise ValueError(issue)
+    for name in selected:
+        path = Path(name)
+        if (not path.parts or path.anchor or '..' in path.parts or str(path) != name
+                or (not state['overwrite'] and name not in ('build', 'libis.m') and not path.is_relative_to(bundle))):
+            raise ValueError(issue)
+        if state.get('phase') == 'prepared' or expected[name] == 'dir':
+            if staging.get(str(Path('candidate')/path)) != expected[name]:
+                raise ValueError(issue)
+        elif name in original and staging.get(str(Path('previous')/path)) != original[name]:
+            raise ValueError(issue)
+
+
+def recover_refresh(args, info, dest, saved, inspect_only=False):
+    """Only recognize intact pre-move or fully verified post-move snapshots."""
+    record, pending = recovery_paths(dest)
+    state = recovery_object(saved)
+    work = Path(state.get('work') or '.') if isinstance(state.get('work'), str) else None
+    issue = f'Interrupted refresh. Preserve {dest}, {pending} and {work} for inspection.'
+    if (state.get('format') != 2 or state.get('operation') != 'refresh'
+            or state.get('destination') != str(dest) or state.get('source') != str(ROOT)
+            or state.get('action') != args.action or state.get('overwrite') is not args.overwrite
+            or state.get('release') != info['release'] or state.get('extension') != info['extension']
+            or not work or work.parent != dest.parent or work == dest or work.resolve() != work
+            or not work.name.startswith('.libis-refresh-') or not work.is_dir()
+            or dest.is_symlink() or not dest.is_dir() or dest.resolve() != dest
+            or record.is_symlink() or pending.is_symlink() or not pending.is_file()):
+        raise ValueError(issue)
+    validate_selection(state, info, issue)
+    phase = state.get('phase')
+    receipt_data = record.read_bytes() if record.exists() else None
+    current = fingerprint(receipt_data)
+    if phase == 'prepared':
+        tree, settings, receipt_hash = 'original', 'settingsBefore', 'receiptBefore'
+    elif phase == 'verified':
+        tree, settings, receipt_hash = 'candidate', 'settingsAfter', 'receiptAfter'
+    else:
+        raise ValueError(issue)
+    if (receipt_hash not in state or state[receipt_hash] != current
+            or state.get(settings) != refresh_settings(args, info, dest)
+            or state.get('staging') != inventory(work) or state.get(tree) != inventory(dest)
+            or pending.read_bytes() != saved):
+        raise ValueError(issue)
+    if inspect_only:
+        raise ValueError(f'Recovery required ({phase}): {pending}')
+    finish_journal(pending, saved, record, receipt_data)
+    print('Refresh recovery:', phase, work)
+    return phase == 'verified'
+
+
+def refresh_runtime(args, info, dest):
+    """Stage and validate first. Replace only this MEX bundle unless explicitly requested."""
+    original = refresh_inventory(dest, args.overwrite)
+    record = receipt(dest)
+    prior = record.read_bytes() if record.exists() else None
+    bundle = Path('build')/('mex-R'+info['release']+'-'+info['extension']+'-R2018a')
+    check_idle_gateways(dest, [bundle/('multi_mex.'+info['extension'])])
+    managed = prior is not None and recovery_object(prior) == original
+    if args.action == 'setup':
+        worker(args, 'build')
+    work = Path(tempfile.mkdtemp(prefix='.libis-refresh-', dir=dest.parent))
+    candidate, old = work/'candidate', work/'previous'
+    print('Refresh recovery directory:', work)
+    try:
+        args.dest = candidate
+        worker(args, 'copy')
+        worker(args, 'start', candidate)
+    finally:
+        args.dest = dest
+    files = inventory(candidate)
+    if not args.overwrite:
+        files = mex_refresh_files(info, dest, candidate, original, files)
+    count = sum(value != 'dir' for value in files.values())
+    print('Refresh scope:', 'all supplied files' if args.overwrite else 'current MEX', count)
+    for name, value in files.items():
+        if name in original and (original[name] == 'dir') != (value == 'dir'):
+            raise ValueError('File or directory conflict: '+name)
+    if inventory(dest) != original or (record.read_bytes() if record.exists() else None) != prior:
+        raise ValueError('Destination changed during staging.')
+    check_idle_gateways(dest, files)
+    # An unknown or extended manual copy must not become wholly uninstallable
+    # just because this machine supplied a new binary.
+    expected = {**original, **files}
+    moved, created = [], []
+    pending = record.with_suffix('.pending')
+    record.parent.mkdir(mode=0o700, exist_ok=True)
+    final_record = json.dumps(expected).encode() if managed and expected != original else prior
+    state = dict(format=2, operation='refresh', source=str(ROOT), destination=str(dest),
+                 action=args.action, overwrite=args.overwrite, release=info['release'],
+                 extension=info['extension'], work=str(work), phase='prepared',
+                 original=original, candidate=expected, selected=sorted(files),
+                 staging=inventory(work), settingsBefore=refresh_settings(args, info, dest),
+                 receiptBefore=fingerprint(prior), receiptAfter=fingerprint(final_record))
+    journal = json.dumps(state).encode()
+    replace(pending, None, journal)
+    try:
+        for name in sorted(files, key=lambda n: len(Path(n).parts)):
+            target = dest/name
+            if files[name] == 'dir':
+                if name not in original:
+                    target.mkdir()
+                    created.append(target)
+                continue
+            backup = old/name
+            if name in original:
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                target.rename(backup)
+            moved.append((target, backup))
+            (candidate/name).rename(target)
+        if inventory(dest) != expected:
+            raise ValueError('Copy changed during refresh.')
+        worker(args, 'start', dest)
+        if refresh_settings(args, info, dest) != state['settingsBefore']:
+            raise ValueError('Settings changed during refresh.')
+        def finalize():
+            nonlocal journal
+            if inventory(dest) != expected:
+                raise ValueError('Copy changed during verification.')
+            require_unchanged(record, prior)
+            state.update(phase='verified', staging=inventory(work),
+                         settingsAfter=refresh_settings(args, info, dest))
+            verified = json.dumps(state).encode()
+            replace(pending, journal, verified)
+            journal = verified
+            if final_record != prior:
+                replace(record, prior, final_record)
+
+        finalize()
+    except BaseException:
+        # A concurrent edit must stay in place, even if the operation failed.
+        issue = f'Preserve {work}, {pending} and {dest}. Inspect changes before retrying.'
+        live, previous = inventory(dest), inventory(old)
+        if refresh_settings(args, info, dest) != state['settingsBefore']:
+            raise ValueError(issue)
+        for target, backup in moved:
+            name = str(target.relative_to(dest))
+            staged = candidate/name
+            if (previous.get(name) != original.get(name)
+                    or (name in live and (live[name] != files[name] or staged.exists() or staged.is_symlink()))
+                    or (name not in live and not (staged.exists() or staged.is_symlink()))):
+                raise ValueError(issue)
+        require_unchanged(record, prior)
+        require_unchanged(pending, journal)
+        for target, backup in reversed(moved):
+            if target.exists() or target.is_symlink():
+                target.rename(candidate/target.relative_to(dest))
+            if backup.exists() or backup.is_symlink():
+                backup.rename(target)
+        for path in reversed(created):
+            remove_empty_folder(path)
+        if inventory(dest) != original or refresh_settings(args, info, dest) != state['settingsBefore']:
+            raise ValueError(issue)
+        finish_journal(pending, journal, record, prior)
+        raise
+    finish_journal(pending, journal, record, final_record)
+    print('Previous files retained:', old)
+
+
+class InstallationCancelled(ValueError):
+    pass
+
+
+def select_folder(initial):
+    if sys.platform == 'darwin':
+        # Homebrew Python may ship without Tk. Distinguish Cancel from no GUI.
+        script = '''on run argv
+try
+    set dest to choose folder with prompt (item 2 of argv) default location (POSIX file (item 1 of argv))
+    return POSIX path of dest
+on error number -128
+    return ""
+end try
+end run'''
+        try:
+            result = subprocess.run(['/usr/bin/osascript', '-e', script, str(initial),
+                                     'コピー先の親フォルダを選択 (libis/'+LIBIS_VERSION+')'],
+                                    capture_output=True, text=True, encoding='utf-8')
+        except OSError as error:
+            logging.warning('Cannot launch folder picker (%s). Falling back to console input.', error)
+            return None
+        if result.returncode == 0:
+            return result.stdout.removesuffix('\n')
+        logging.warning('Folder picker unavailable. Falling back to console input.')
+        return None
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+    except ImportError:
+        return None
+    try:
+        window = tk.Tk()
+    except tk.TclError:
+        return None
+    try:
+        window.withdraw()
+        return filedialog.askdirectory(parent=window, initialdir=str(initial), mustexist=True,
+                                       title=f'コピー先の親フォルダを選択 (libis/{LIBIS_VERSION})')
+    finally:
+        window.destroy()
+
+
+def check_version_folder(folder):
+    if (folder.parent.name == 'libis' and
+            re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+(-dev[.][0-9]+)?', folder.name)
+            and folder.name != LIBIS_VERSION):
+        raise ValueError('Choose libis or the matching version folder.')
+
+
+def versioned_destination(parent):
+    if (not parent.is_absolute() or not parent.is_dir()
+            or any(c in str(parent) for c in ('\r', '\n', os.pathsep))
+            or '..' in parent.parts or parent.is_symlink()):
+        raise ValueError('Select an existing absolute directory.')
+    check_version_folder(parent)
+    if parent.parent.name == 'libis' and parent.name == LIBIS_VERSION:
+        return parent
+    container = parent if parent.name == 'libis' else parent/'libis'
+    return container/LIBIS_VERSION
+
+
+def choose_destination(args, info):
+    if args.dest is not None:
+        return args.dest
+    initial = getattr(args, 'parent', None) or personal(info)
+    parent = initial
+    if getattr(args, 'prompt_destination', False):
+        chosen = select_folder(initial) if args.mode == 'gui' else None
+        if chosen is None:
+            try:
+                chosen = input(f'コピー先の親フォルダ (libis/{LIBIS_VERSION}) [{initial}] (q: cancel): ').strip() or str(initial)
+            except EOFError:
+                raise ValueError('No input. Specify --dest or --batch.') from None
+        if not chosen or chosen.lower() == 'q':
+            raise InstallationCancelled('Installation cancelled.')
+        parent = Path(chosen).expanduser()
+    target = versioned_destination(parent)
+    print('Copy destination:', target, flush=True)
+    return target
+
+
+def prepare_parent(container, *, check=False):
+    if (container.is_symlink() or container.resolve().is_relative_to(ROOT)
+            or (container.exists() and not container.is_dir())):
+        raise ValueError('Choose a separate libis directory outside the source tree.')
+    if not container.exists():
+        if not container.parent.is_dir() or not os.access(container.parent, os.W_OK):
+            raise ValueError('Choose a writable parent directory.')
+        if not check:
+            container.mkdir()
+
+
+def placement_journal(args, info, dest):
+    """Classify pending placement without changing any file."""
+    record, pending = recovery_paths(dest)
+    if pending.is_symlink() or record.is_symlink():
+        raise ValueError(f'Interrupted copy. Preserve {dest} and inspect {pending}')
+    if not pending.exists():
+        return 'new', None, None
+    saved = pending.read_bytes()
+    if saved == os.fsencode(dest):
+        return 'legacy', saved, None
+    try:
+        if recovery_object(saved).get('operation') == 'refresh':
+            return 'refresh', saved, None
+    except ValueError:
+        pass  # Use the detailed installation diagnostic below.
+    return 'install', saved, read_install_state(saved, args, info, dest, pending)
+
+
 def copy_runtime(args, info):
     """Keep the journal through the final independent MATLAB check."""
     args.phase = 'copy destination'
-    target = args.dest or personal(info)/'libis'
+    target = choose_destination(args, info)
+    if args.dest is None:
+        prepare_parent(target.parent)
     if target.is_symlink():
         raise ValueError('Use a real destination directory.')
     args.dest = dest = target.resolve()
     if dest.is_relative_to(ROOT) or ROOT.is_relative_to(dest):
         raise ValueError('Choose a separate runtime directory.')
     logging.info('copy destination %s', dest)
-    record = receipt(dest)
-    pending = record.with_suffix('.pending')
+    record, pending = recovery_paths(dest)
     issue = f'Interrupted copy. Preserve {dest} and inspect {pending}'
-    if pending.is_symlink() or record.is_symlink():
-        raise ValueError(issue)
-    saved = pending.read_bytes() if pending.exists() else None
-    resume = saved is not None and saved != os.fsencode(dest)
+    kind, saved, state = placement_journal(args, info, dest)
+    if kind == 'refresh':
+        if recover_refresh(args, info, dest, saved):
+            return
+        return refresh_runtime(args, info, dest)
+    if kind == 'new' and dest.is_dir():
+        return refresh_runtime(args, info, dest)
+    resume = kind == 'install'
     if resume:
-        state = read_install_state(saved, args, info, dest, pending)
         logging.info('resuming %s from %s', dest, state['phase'])
     else:
-        new_destination(target)
+        new_destination(target, archive=True)
         record.parent.mkdir(mode=0o700, exist_ok=True)
         state = dict(operation=args.action, destination=str(dest), source=str(ROOT),
                      release=info['release'], arch=info['arch'], requested=args.release,
-                     startup=None if args.action == 'copy' else startup_snapshot(info, dest),
+                     startup=None,
                      files={}, backup=None)
 
     def checkpoint(phase, **extra):
@@ -560,28 +1252,6 @@ def copy_runtime(args, info):
         saved = data
         logging.info('installation phase %s', phase)
 
-    def check_startup(final=False):
-        if args.action == 'copy':
-            return
-        path = startup(info)
-        sign = fingerprint(path.read_bytes() if path.exists() else None)
-        settings = state.get('startup')
-        if not isinstance(settings, dict) or settings.get('path') != str(path):
-            raise ValueError(issue)
-        phase = state.get('phase')
-        if final or phase in ('registered', 'verified'):
-            allowed = (settings['after'],)
-        elif phase == 'registering':
-            allowed = (settings['before'], settings['after'])
-        else:
-            allowed = (settings['before'],)
-        if sign not in allowed:
-            raise ValueError('Startup changed. Automatic registration stopped. '+issue)
-        if sign == settings['before'] and startup_snapshot(info, dest) != settings:
-            raise ValueError('Inconsistent startup snapshot. '+issue)
-        return sign == settings['after']
-
-    check_startup()
     if not state['files']:
         if dest.exists() or record.exists() or state.get('phase') not in (None, 'building', 'copying'):
             # No trusted inventory: never adopt or delete an unknown tree.
@@ -605,48 +1275,101 @@ def copy_runtime(args, info):
         raise ValueError(issue)
     if state['phase'] == 'copied':
         checkpoint('receipt')
-    already_registered = check_startup()
-    try:
-        if args.action == 'copy':
-            worker(args, 'start', dest)
-        elif already_registered:
-            # Never rewrite a completed registration on retry.
-            if state['phase'] not in ('registered', 'verified'):
-                checkpoint('registered')
-            worker(args, 'verify', dest)
-        else:
-            configure(args, info, dest, checkpoint, state['startup'])
-    except BaseException:
-        # A resumed run must preserve everything found before this invocation.
-        if not resume and args.action != 'copy':
-            path = startup(info)
-            current = path.read_bytes() if path.exists() else None
-            if (fingerprint(current) == state['startup']['before']
-                    and str(dest).replace("'", "''").encode() not in (current or b'')):
-                remove_copy(dest, replacing=saved)
-        raise
-    check_startup(final=True)
-    if checked_copy(dest)[1] != state['files']:
+    worker(args, 'start', dest)
+    receipt_data = record.read_bytes()
+    if checked_copy(dest)[1] != state['files'] or recovery_object(receipt_data) != state['files']:
         raise ValueError(issue)
     checkpoint('verified')
-    if pending.read_bytes() != saved:
-        raise ValueError(issue)
-    pending.unlink()
+    finish_journal(pending, saved, record, receipt_data)
 
 
-def inventory(dest):
+DRIVE_TAG = '.MATLABDriveTag'
+
+
+def drive_tag(path, entry):
+    """Recognize only a single regular file containing a canonical UUIDv4."""
+    return (stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1 and entry.st_size == 36
+            and re.fullmatch(rb'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
+                             path.read_bytes(), re.IGNORECASE) is not None)
+
+
+def under_matlab_drive(dest):
+    for parent in dest.parents:
+        marker = parent/DRIVE_TAG
+        try:
+            if drive_tag(marker, marker.lstat()):
+                return True
+        except FileNotFoundError:
+            continue
+    return False
+
+
+def retiring_marker(folder):
+    """Only a verified Drive marker may remain in a retiring directory."""
+    if folder.is_symlink() or folder.resolve() != folder:
+        raise ValueError('Unexpected directory link.')
+    marker = folder/DRIVE_TAG
+    entries = list(folder.iterdir())
+    if not entries:
+        return None
+    if entries == [marker] and under_matlab_drive(folder):
+        try:
+            if drive_tag(marker, marker.lstat()):
+                return marker
+        except FileNotFoundError:
+            return None
+    raise ValueError('Unexpected contents in retiring directory: '+str(folder))
+
+
+def remove_empty_folder(folder):
+    # Drive may recreate the marker after unlink. Never recurse into new entries.
+    for attempt in range(3):
+        try:
+            folder.rmdir()
+            return
+        except OSError as exc:
+            if attempt == 2 or exc.errno not in (errno.ENOTEMPTY, errno.EEXIST):
+                raise
+            marker = retiring_marker(folder)
+            if marker is not None:
+                marker.unlink(missing_ok=True)
+
+
+def inventory(dest, stats=None):
     files = {}
+    drive = None
     for folder, dirs, names in os.walk(dest, onerror=raise_error):
         for name in dirs+names:
             path = Path(folder)/name
-            if path.is_symlink():
+            # Drive can add these between copying and the independent load check.
+            # Never follow a marker link or exclude arbitrary dotfiles.
+            if name == DRIVE_TAG:
+                if drive is None:
+                    drive = under_matlab_drive(dest)
+                if drive:
+                    try:
+                        valid = drive_tag(path, path.lstat())
+                    except FileNotFoundError:
+                        continue
+                    if not valid:
+                        raise ValueError('Unexpected MATLAB Drive marker: '+str(path))
+                    continue
+            entry = path.lstat()
+            if stat.S_ISLNK(entry.st_mode):
                 value = 'link:'+os.readlink(path)
-            elif path.is_dir():
+                if stats is not None:
+                    stats['bytes'] += entry.st_size
+            elif stat.S_ISDIR(entry.st_mode):
                 if path.resolve() != path:
                     raise ValueError('Unexpected directory link.')
                 value = 'dir'
-            elif path.is_file():
-                value = hashlib.sha256(path.read_bytes()).hexdigest()
+            elif stat.S_ISREG(entry.st_mode):
+                content = path.read_bytes()
+                value = hashlib.sha256(content).hexdigest()
+                if stats is not None:
+                    stats['bytes'] += len(content)
+                    if 'normalized' in stats and path.suffix == '.m' and b'\r\n' in content:
+                        stats['normalized'][str(path.relative_to(dest))] = fingerprint(content.replace(b'\r\n',b'\n'))
             else:
                 raise ValueError('Unexpected file type.')
             files[str(path.relative_to(dest))] = value
@@ -662,25 +1385,37 @@ def receipt(dest):
     return Path.home()/'.libis'/('copy-'+key+'.json')
 
 
-def checked_copy(dest):
+def recovery_paths(dest):
+    record = receipt(dest)
+    return record, record.with_suffix('.pending')
+
+
+def checked_copy(dest, stats=None):
     if (not dest.is_dir() or dest.is_symlink() or dest != dest.resolve()
             or dest.is_relative_to(ROOT) or ROOT.is_relative_to(dest)):
         raise ValueError('Expected the original copy directory.')
     record = receipt(dest)
-    expected = json.loads(record.read_text(encoding='utf-8'))
-    actual = inventory(dest)
+    raw = record.read_bytes()
+    expected = recovery_object(raw)
+    if stats is not None:
+        stats['receipt'] = raw
+    actual = inventory(dest, stats) if stats is not None else inventory(dest)
     if not actual or actual != expected:
         raise ValueError('Copy has changed. No files removed.')
     return record, actual
 
 
-def recover_removal(dest, record, pending, inspect_only=False):
+def recover_removal(dest, record, pending, inspect_only=False, snapshot=None):
     """Restore complete trees. Never merge, purge or replace partial trees."""
     issue = 'Inspect interrupted removal: '+str(pending)
     if pending.is_symlink() or record.is_symlink():
         raise ValueError(issue)
     try:
-        state = json.loads(pending.read_bytes())
+        data = pending.read_bytes()
+        if snapshot is not None and data != snapshot:
+            raise ValueError(issue)
+        receipt_data = record.read_bytes() if record.exists() else None
+        state = recovery_object(data)
         folder = Path(state['work'])
         expected = state['original']
         phase = state['phase']
@@ -689,7 +1424,7 @@ def recover_removal(dest, record, pending, inspect_only=False):
                 or not expected or not isinstance(expected, dict)
                 or folder.parent != dest.parent or not folder.name.startswith('.libis-remove-')
                 or folder.resolve() != folder or folder == dest or folder.is_symlink()
-                or (record.exists() and json.loads(record.read_bytes()) != expected)):
+                or (record.exists() and recovery_object(receipt_data) != expected)):
             raise ValueError(issue)
     except (ValueError, KeyError, TypeError, OSError) as error:
         raise ValueError(issue) from error
@@ -706,33 +1441,51 @@ def recover_removal(dest, record, pending, inspect_only=False):
             raise ValueError(f'Partial removal. Preserve remaining files at {staged} and {pending}')
         outcome = 'restore previous'
         if not inspect_only:
+            require_unchanged(record, receipt_data)
+            require_unchanged(pending, data)
             staged.rename(dest)
     elif phase == 'deleted' or (phase == 'deleting' and folder.is_dir() and record.exists()):
-        if folder.exists() and any(folder.iterdir()):
-            raise ValueError(issue)
+        if folder.exists():
+            retiring_marker(folder)
         outcome = 'completed'
         if not inspect_only:
+            require_unchanged(record, receipt_data)
+            require_unchanged(pending, data)
             record.unlink(missing_ok=True)
+            receipt_data = None
     else:
         raise ValueError(issue)
     if not inspect_only:
-        if folder.is_dir() and not any(folder.iterdir()):
-            folder.rmdir()
-        pending.unlink()
+        if folder.is_dir():
+            remove_empty_folder(folder)
+        finish_journal(pending, data, record, receipt_data)
     logging.info('removal recovery %s inspect_only=%s directory=%s', outcome, inspect_only, folder)
     print('Interrupted removal:', outcome, folder)
     return outcome
 
 
-def remove_copy(dest, default=False, replacing=None):
-    record, expected = checked_copy(dest)
-    if replacing is None and record.with_suffix('.pending').exists():
+def remove_copy(dest, default=False, replacing=None, *, verified=None, guard=None):
+    # Only purge supplies a freshly checked inventory under the same setup lock.
+    if verified is None:
+        record, expected = checked_copy(dest)
+        check_idle_gateways(dest, expected)
+    else:
+        record = receipt(dest)
+        expected, receipt_data = verified
+        purge_idle(dest, expected)
+        guard()
+        require_unchanged(record, receipt_data)
+    pending = record.with_suffix('.pending')
+    if replacing is None and (pending.exists() or pending.is_symlink()):
         raise ValueError('Inspect interrupted operation before removal: '+str(record))
+    if verified is None:
+        receipt_data = record.read_bytes()
+        if recovery_object(receipt_data) != expected:
+            raise ValueError('Receipt changed before removal.')
     # A sibling ensures a same-volume rename before any deletion.
     recovery = Path(tempfile.mkdtemp(prefix='.libis-remove-', dir=dest.parent))
     logging.info('removal directory %s', recovery)
     staged = recovery/'runtime'
-    pending = record.with_suffix('.pending')
     state = dict(operation='uninstall', default=default, source=str(ROOT),
                  destination=str(dest), work=str(recovery), original=expected)
     saved = replacing
@@ -752,17 +1505,21 @@ def remove_copy(dest, default=False, replacing=None):
         if inventory(staged) != expected:
             raise ValueError('Changed while moving the copy.')
         checkpoint('deleting')
+        require_unchanged(record, receipt_data)
+        require_unchanged(pending, saved)
         for name in sorted(expected, key=lambda s: len(Path(s).parts), reverse=True):
             path = staged/name
             if expected[name] == 'dir':
-                path.rmdir()
+                remove_empty_folder(path)
             else:
                 path.unlink()
-        staged.rmdir()
+        remove_empty_folder(staged)
         checkpoint('deleted')
+        require_unchanged(record, receipt_data)
+        require_unchanged(pending, saved)
         record.unlink()
-        recovery.rmdir()
-        pending.unlink()
+        remove_empty_folder(recovery)
+        finish_journal(pending, saved, record, None)
     except BaseException:
         print('Removal stopped. Inspect remaining files and restore from backup:',
               recovery, record, pending, file=sys.stderr)
@@ -852,22 +1609,29 @@ def registered(info, dest):
         if references_setup(edit(data, None).decode('utf-8-sig')):
             raise ValueError('Review manual startup before updating.')
         managed = managed_block(text.splitlines())
-        if managed and managed[2].resolve() == dest/'matlab'/'bin':
+        if (managed and managed[1][2].startswith(('% libis latest ', '% libis unified ')) and numbered(dest)
+                and managed[2].parents[2].resolve() == dest.parent.resolve()):
+            return True
+        if managed and matlab_path(managed[2].resolve()) == matlab_path(dest/'matlab'/'bin'):
             return True
     return False
 
 
-def recover_update(dest, record, pending, inspect_only=False):
+def recover_update(dest, record, pending, inspect_only=False, snapshot=None):
     """Reconcile a terminated update using both manifests, never timestamps."""
     issue = 'Inspect interrupted update before retrying: '+str(pending)
     if pending.is_symlink() or record.is_symlink():
         raise ValueError(issue)
     try:
-        state = json.loads(pending.read_bytes())
+        data = pending.read_bytes()
+        if snapshot is not None and data != snapshot:
+            raise ValueError(issue)
+        receipt_data = record.read_bytes() if record.exists() else None
+        state = recovery_object(data)
         work = Path(state['work'])
         before = state['original']
         after = state['candidate']
-        current = json.loads(record.read_bytes())
+        current = recovery_object(receipt_data)
         if (state.get('operation', 'update') != 'update' or state['destination'] != str(dest) or not before or not isinstance(before, dict)
                 or work.parent != dest.parent or not work.name.startswith('.libis-update-')
                 or not work.is_dir() or work.resolve() != work or work == dest
@@ -891,13 +1655,17 @@ def recover_update(dest, record, pending, inspect_only=False):
     elif current == before and (live is None or (after and live == after and not new.exists())):
         outcome = 'restore previous'
         if not inspect_only:
+            require_unchanged(record, receipt_data)
+            require_unchanged(pending, data)
             if live is not None:
                 dest.rename(new)
+            require_unchanged(record, receipt_data)
+            require_unchanged(pending, data)
             old.rename(dest)
     else:
         raise ValueError(issue)
     if not inspect_only:
-        pending.unlink()
+        finish_journal(pending, data, record, receipt_data)
     logging.info('recovery %s inspect_only=%s directory=%s', outcome, inspect_only, work)
     print('Interrupted update:', outcome, work)
     return outcome
@@ -909,18 +1677,22 @@ def existing_destination(dest):
     return dest.resolve()
 
 
+def installed_destination(args, info):
+    return existing_destination(args.dest or personal(info)/'libis'/LIBIS_VERSION)
+
+
 def update(args, info):
     args.phase = 'update inventory'
     default = args.dest is None
-    args.dest = dest = existing_destination(args.dest or personal(info)/'libis')
-    record = receipt(dest)
-    pending = record.with_suffix('.pending')
+    args.dest = dest = installed_destination(args, info)
+    record, pending = recovery_paths(dest)
     if pending.exists() or pending.is_symlink():
         outcome = recover_update(dest, record, pending)
         if outcome == 'completed':
             return
         raise ValueError('Previous copy preserved. Review recovery files and rerun update.')
     record, original = checked_copy(dest)
+    check_idle_gateways(dest, original)
     registered_before = registered(info, dest)
     worker(args, 'build')
     work = Path(tempfile.mkdtemp(prefix='.libis-update-', dir=dest.parent))
@@ -950,8 +1722,13 @@ def update(args, info):
         if not state['candidate'] or checked_copy(dest)[1] != original or record.read_bytes() != previous:
             raise ValueError('Copy changed during update.')
         checkpoint('prepared')
+        check_idle_gateways(dest, original)
+        require_unchanged(record, previous)
+        require_unchanged(pending, saved)
         dest.rename(old)
         checkpoint('saved')
+        require_unchanged(record, previous)
+        require_unchanged(pending, saved)
         new.rename(dest)
         checkpoint('switched')
         worker(args, 'verify' if registered_before else 'start', dest)
@@ -968,11 +1745,381 @@ def update(args, info):
         raise
     finally:
         args.dest = dest
-    pending.unlink()
+    finish_journal(pending, saved, record, json.dumps(state['candidate']).encode())
     print('Previous copy retained:', old)
 
 
+def selection_record(launcher):
+    folder = Path.home()/'.libis'
+    if folder.is_symlink():
+        raise ValueError('Unexpected link: '+str(folder))
+    return folder/('selection-'+fingerprint(str(launcher).encode())+'.journal')
+
+
+def recover_selection(files, *, inspect_only=False):
+    launcher, config = files
+    record = selection_record(launcher)
+    if record.is_symlink():
+        raise ValueError('Unexpected link: '+str(record))
+    if not record.exists():
+        return
+    raw = record.read_bytes()
+    state = json.loads(raw)
+    old = None if state['backup'] is None else bytes.fromhex(state['backup'])
+    pair = [fingerprint(v) for v in files.values()]
+    if (state['path'] != str(launcher) or fingerprint(old) != state['before'][0]
+            or state['phase'] != 'selecting'):
+        raise ValueError('Invalid selection journal: '+str(record))
+    for path, value in files.items():
+        require_unchanged(path, value)
+    partial = pair != state['after'] and pair != state['before']
+    if partial and pair != [state['after'][0], state['before'][1]]:
+        raise ValueError('Selection changed. Preserve and inspect '+str(record))
+    if inspect_only:
+        print('Pending selection:', 'restore launcher' if partial else 'clear journal', record)
+        return
+    if partial:
+        if old is None:
+            require_unchanged(launcher, files[launcher])
+            launcher.unlink()
+        else:
+            replace(launcher, files[launcher], old)
+        files[launcher] = old
+    require_unchanged(record, raw)
+    record.unlink()
+
+
+def selection_files(info, *, recover=False):
+    folder = personal(info)
+    files = {}
+    for name in ('libis.m', 'libis.json'):
+        path = folder/name
+        if (path.is_symlink() or not os.access(folder, os.W_OK)
+                or path.exists() and (not path.is_file() or not os.access(path, os.W_OK))):
+            raise ValueError('Cannot replace '+str(path))
+        files[path] = path.read_bytes() if path.exists() else None
+    if recover:
+        recover_selection(files)
+    return files
+
+
+def select_copy(args, before):
+    """Commit the pointer last, under setup.lock. Preserve concurrent edits."""
+    launcher, config = before
+    dest = args.dest
+    tree = dest.parent if numbered(dest) else dest
+    source = (ROOT/'libis.m').read_bytes()
+    data = selection_data(tree, not numbered(dest), args)
+    payload = json.dumps(data, ensure_ascii=False).encode()
+    record = selection_record(launcher)
+    record.parent.mkdir(mode=0o700, exist_ok=True)
+    old = before[launcher]
+    raw = json.dumps(dict(path=str(launcher), phase='selecting',
+                          backup=None if old is None else old.hex(),
+                          before=[fingerprint(v) for v in before.values()],
+                          after=[fingerprint(source), fingerprint(payload)])).encode()
+    for path, value in before.items():
+        require_unchanged(path, value)
+    replace(record, None, raw)
+    try:
+        replace(launcher, old, source)
+        require_unchanged(launcher, source)
+        replace(config, before[config], payload)
+    except BaseException:
+        recover_selection({p: p.read_bytes() if p.exists() else None for p in before})
+        raise
+    require_unchanged(record, raw)
+    record.unlink()
+    print("Selected", tree, "Run libis('start') in your code or startup.m.")
+
+
+def selection_data(tree, fixed, args):
+    return dict(root=matlab_path(tree), fixed=fixed, dll=str(dll_directory(args) or ''))
+
+
+def managed_runtime(dest, stats=None):
+    record, pending = recovery_paths(dest)
+    if (record.is_symlink() or not record.is_file() or pending.exists() or pending.is_symlink()
+            or any((dest/n).exists() for n in ('READY', 'release.json', 'CMakeLists.txt', '.git'))):
+        raise ValueError('Expected a recorded local copy with no pending operation: '+str(dest))
+    if stats is not None:
+        stats.update(bytes=0)
+    _, files = checked_copy(dest, stats)
+    for name in ('libis.m', 'matlab/runtime.sha256', 'matlab/bin/libis_setup.m', 'matlab/@multi/multi.m'):
+        if not re.fullmatch('[0-9a-f]{64}', files.get(str(Path(name)), '')):
+            raise ValueError('Incomplete local runtime.')
+    for name, value in files.items():
+        if value.startswith('link:'):
+            p = Path(name)
+            if (len(p.parts) != 4 or p.parts[0] != 'build' or p.parent.name != 'libis-deps'
+                    or p.name not in ('libgmp.10.dylib', 'libmpfr.6.dylib', 'libgmp.so.10', 'libmpfr.so.6')
+                    or not (dest/p).is_file()):
+                raise ValueError('Unexpected runtime link: '+name)
+    return files
+
+
+def ordered_copies(tree):
+    if numbered(tree):
+        raise ValueError('Select the libis parent of the numbered version.')
+    if (tree/'matlab').is_dir():
+        return [tree], True
+    if tree.name != 'libis':
+        raise ValueError('Choose a libis parent or a fixed runtime.')
+    def key(p):
+        parts = list(map(int, p.name.replace('-dev.', '.').split('.')))
+        return (*parts[:3], len(parts) == 3, parts[-1])
+    return sorted((p for p in tree.iterdir() if numbered(p) and p.is_dir()),
+                  key=key, reverse=True), False
+
+
+def runtime_manifest(raw, files, normalized):
+    """Use the candidate's own LF-normalized release manifest, not the source tree."""
+    listed = set()
+    for line in raw.decode('ascii').splitlines():
+        if not line:
+            continue
+        match = re.fullmatch(r'([0-9a-f]{64})  ([a-zA-Z0-9_@.-]+(?:/[a-zA-Z0-9_@.-]+)*)', line)
+        if not match:
+            raise ValueError('Malformed runtime checksum entry.')
+        digest, name = match.groups()
+        if name in listed or any(part in ('.', '..') for part in name.split('/')):
+            raise ValueError('Duplicate or invalid runtime path: '+name)
+        listed.add(name)
+        key = str(Path(name))
+        if normalized.get(key, files.get(key)) != digest:
+            raise ValueError('Runtime checksum mismatch: '+name)
+    required = {'matlab/@multi/multi.m', 'matlab/bin/libis_setup.m', 'matlab/bin/libis_verify.m'}
+    samples = ('basic cancellation interval_basics linear_system machine_epsilon matrix_conversion '
+               'plot_eigenvalues prescribed_spectrum sample_bidiag_lower sample_bidiag_upper sample_matTN')
+    required.update('samples/matlab/'+name+'.m' for name in samples.split())
+    required.update(Path(n).as_posix() for n in files if n.endswith('.m') and
+                    Path(n).parent.as_posix() in ('matlab/@multi','matlab/bin','test/matlab','samples/matlab'))
+    if required - listed:
+        raise ValueError('Unlisted runtime files: '+', '.join(sorted(required-listed)))
+
+
+def selection_providers(bundle, data, extension):
+    if extension == 'mexw64':
+        search = data['dll'] or os.environ.get('PATH','')
+        pairs = []
+        for prefix in ('', 'lib'):
+            names = [prefix+n for n in ('gmp-10.dll','mpfr-6.dll')]
+            found = [next((Path(d)/n for d in search.split(os.pathsep)
+                           if Path(d).is_absolute() and (Path(d)/n).is_file()), None) for n in names]
+            if all(found) and found[0].parent == found[1].parent:
+                pairs.append(found)
+        if len(pairs) != 1:
+            raise ValueError('Cannot identify the DLL pair. Check PATH or the MSVC profile.')
+        paths = pairs[0]
+    else:
+        names = (('libgmp.10.dylib','libmpfr.6.dylib') if extension.startswith('mexmac')
+                 else ('libgmp.so.10','libmpfr.so.6'))
+        paths = [bundle/'libis-deps'/name for name in names]
+    result = {}
+    for key, path in zip(('gmp','mpfr'), paths):
+        target = path.resolve(strict=True)
+        if not target.is_file():
+            raise ValueError('Missing dependency: '+str(path))
+        result[key] = (str(target), fingerprint(target.read_bytes()))
+    return result
+
+
+def static_selection(dest, bundle, api, info, files, data, stats):
+    def digest(path):
+        value = files.get(str(path.relative_to(dest)), '')
+        if not re.fullmatch('[0-9a-f]{64}', value):
+            raise ValueError('Missing runtime file: '+str(path))
+        return value
+
+    def read(path):
+        raw = path.read_bytes()
+        if fingerprint(raw) != digest(path):
+            raise ValueError('Changed during inspection: '+str(path))
+        return raw
+
+    manifest = dest/'matlab/runtime.sha256'
+    runtime_manifest(read(manifest), files, stats['normalized'])
+    extension = info['extension']
+    gateway = bundle/('multi_mex.'+extension)
+    if (bundle/'Release'/gateway.name).exists():
+        raise ValueError('Unexpected nested Release gateway.')
+    common = dict(release='R'+info['release'], extension=extension, gateway=digest(gateway),
+                  classHash=digest(dest/'matlab/@multi/multi.m'))
+    local = recovery_object(read(bundle/'libis-local-build.json'))
+    for key, value in dict(common, scope='local-only', architecture=info['arch'], api=api).items():
+        if local.get(key) != value:
+            raise ValueError('Local build mismatch: '+key)
+    providers = selection_providers(bundle, data, extension)
+    expected = dict(common, runtimeHash=digest(manifest))
+    if extension != 'mexw64':
+        expected['providers'] = {key: value[1] for key,value in providers.items()}
+    if recovery_object(read(bundle/'libis-build.json')) != expected:
+        raise ValueError('MEX, runtime or provider identity mismatch.')
+    stats['selection'] = (api, providers)
+
+
+def verify_selection(args, info, tree, *, load, stats):
+    copies, fixed = ordered_copies(tree)
+    data = selection_data(tree, fixed, args)
+    prefix = 'mex-R'+info['release']+'-'+info['extension']+'-'
+    for dest in copies:
+        if dest.is_symlink() or dest.resolve() != dest:
+            raise ValueError('Linked version directory.')
+        api = 'R2018a' if (dest/'build'/(prefix+'R2018a')).is_dir() else 'R2017b'
+        bundle = dest/'build'/(prefix+api)
+        if not (bundle/'libis-build.json').is_file():
+            continue
+        stats['normalized'] = {}
+        files = managed_runtime(dest, stats)
+        static_selection(dest, bundle, api, info, files, data, stats)
+        if load:
+            args.options = dict(selectionAPI=api)
+            try:
+                worker(args, 'start', dest)
+            finally:
+                args.options = {}
+            if managed_runtime(dest, stats) != files:
+                raise ValueError('Runtime changed during verification.')
+        return dest, files, data
+    raise ValueError('No matching local MEX for this MATLAB release and platform.')
+
+
+def purge_idle(dest, names):
+    check_idle_gateways(dest, names)
+    if sys.platform.startswith('linux'):
+        paths = [str(dest/name) for name in names if Path(name).name.startswith(('multi_mex.mexgl','multi_mex.mexa'))]
+        if paths:
+            result = subprocess.run(['fuser', '--', *paths], capture_output=True, timeout=30)
+            if result.returncode != 1 or result.stderr.strip() or result.stdout.strip():
+                raise ValueError('MEX in use or file use unknown.')
+        return
+    if os.name == 'nt':
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        create = kernel.CreateFileW
+        create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                           wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+        create.restype = wintypes.HANDLE
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        for name in names:
+            if Path(name).name == 'multi_mex.mexw64':
+                handle = create(str(dest/name), 0x10000, 0, None, 3, 0, None)
+                if handle == ctypes.c_void_p(-1).value:
+                    raise ValueError('MEX in use or file use unknown.')
+                kernel.CloseHandle(handle)
+
+
+def check_management_target(tree):
+    # Check before launching MATLAB and again under the lock before each use.
+    if (not tree or not tree.is_absolute() or any(c in str(tree) for c in ('\r', '\n', os.pathsep))
+            or tree.is_symlink() or not tree.is_dir() or tree.resolve() != tree):
+        raise ValueError('Specify an existing absolute, unlinked directory.')
+
+
+def manage_copy(args, info, approval=None, *, preparing=False):
+    """Inspect under setup.lock. Recompute the same plan after MATLAB confirmation."""
+    tree = args.dest
+    check_management_target(tree)
+    if info['active'] or info['gateway'] or info['setup'] or info.get('multi'):
+        raise ValueError("Save and clear multi values and run libis('stop') first.")
+    before = selection_files(info)
+    launcher, config = before
+    journal = selection_record(launcher)
+    if journal.exists() or journal.is_symlink():
+        raise ValueError('Resolve interrupted setup first.')
+    if not all(before.values()):
+        raise ValueError('Missing launcher or configuration. Run setup first.')
+    old = recovery_object(before[config])
+    root = old.get('root')
+    if (not isinstance(root, str) or not Path(root).is_absolute() or os.pathsep in root
+            or type(old.get('fixed')) is not bool or not isinstance(old.get('dll'), str)):
+        raise ValueError('Invalid selection. Run setup first.')
+    if old['dll'] and (not Path(old['dll']).is_absolute() or os.pathsep in old['dll']):
+        raise ValueError('Invalid DLL directory.')
+    if preparing and not args.check:
+        raise ValueError('Preparation requires inspection mode.')
+    report = args.check or approval is None
+    stats = {}
+    selected = Path(root).resolve()
+    if args.action == 'purge':
+        dest = tree
+        if not selected.is_dir():
+            raise ValueError('Cannot verify current selection. Select a valid tree first.')
+        if (dest.is_relative_to(selected) or selected.is_relative_to(dest)
+                or any(p.samefile(selected) for p in (dest, *dest.parents))
+                or any(p.samefile(dest) for p in selected.parents)
+                or launcher.is_relative_to(dest) or not os.access(dest.parent, os.W_OK)):
+            raise ValueError('Protected copy. Select another tree first or check permissions.')
+        if report:
+            check_references(info, dest)
+        files = managed_runtime(dest, stats)
+        if report:
+            purge_idle(dest, files)
+            print('PURGE: synced files may also disappear on other devices.')
+        data = None
+    else:
+        if before[launcher] != (ROOT/'libis.m').read_bytes():
+            raise ValueError('Launcher differs from source. Run setup first.')
+        load = args.check and not preparing
+        dest, files, data = verify_selection(args, info, tree, load=load, stats=stats)
+        # MATLAB requests a static plan before prompting. The CLI prompts directly.
+        check = "libis('select',folder,'check')" if preparing else 'select --check --dest PATH'
+        if report and not load and old == data:
+            print(f'Selection unchanged. Load not tested. Use {check} to verify.')
+            if preparing:
+                print('LIBIS_PLAN=unchanged')
+            return
+        if report:
+            if not load:
+                print(f'Static checks only. Cancel and use {check} for a MATLAB load test.')
+                print('Previous root:', root, 'fixed:', old['fixed'], 'DLL:', old['dll'] or '(system)')
+                print('If startup fails, stop libis and select the previous folder and profile again.')
+            print('SELECT:', tree, 'DLL:', data['dll'] or '(system)')
+    size = stats['bytes']
+    if report:
+        print('Current:', root, 'Target:', dest, 'Files:', sum(v != 'dir' for v in files.values()), 'Bytes:', size)
+    plan = [fingerprint(stats['receipt']), stats.get('selection'), args.action, info['release'], info['extension'], info['arch'], str(config), str(dest), data, files, size,
+            *[fingerprint(v) for v in before.values()]]
+    token = fingerprint(json.dumps(plan, sort_keys=True).encode())
+    if args.check:
+        print('LIBIS_PLAN='+token)
+        return
+    if approval is None:
+        if args.mode != 'console':
+            raise InstallationCancelled('Cancelled.')
+        return token
+    if not approval or approval != token:
+        raise ValueError('Selection or target changed. Review again.')
+
+    def guard():
+        if args.action == 'purge':
+            check_references(info, dest)
+        for path, value in before.items():
+            require_unchanged(path, value)
+        require_unchanged(journal, None)
+        require_unchanged(receipt(dest).with_suffix('.pending'), None)
+        if dest.is_symlink() or dest.resolve() != dest:
+            raise ValueError('Target changed.')
+
+    if args.action == 'purge':
+        remove_copy(dest, verified=(files, stats['receipt']), guard=guard)
+        print('Removed:', dest)
+    else:
+        guard()
+        require_unchanged(receipt(dest), stats['receipt'])
+        replace(config, before[config], json.dumps(data, ensure_ascii=False).encode())
+        print('Selected:', tree, 'Run libis(\'start\') and check status before purging the old copy.')
+
+
+def canonical_action(action):
+    if action in COMMANDS['retired']:
+        raise ValueError("Add or remove libis('start') in your own startup.m.")
+    return COMMANDS['aliases'].get(action, action)
+
+
 def execute(args):
+    args.action = canonical_action(args.action)
     if args.action == 'update':
         return update(args, worker(args, 'probe'))
     if args.action == 'build':
@@ -980,30 +2127,24 @@ def execute(args):
         worker(args, 'start')
         return
     if args.action == 'start':
-        if args.mode == 'gui':
-            return  # The GUI sends its own activation result.
-        return worker(args, 'start', args.dest or ROOT)
-    if args.action == 'enable':
-        root = args.dest or ROOT
-        info = worker(args, 'start', root)
-        configure(args, info, root)
-        return
-    if args.action in ('copy', 'install', 'setup'):
+        info = worker(args, 'start', args.dest or ROOT)
+        if args.summary:
+            print_status(info, True)
+        return info
+    if args.action in COMMANDS['placement']:
         info = worker(args, 'probe')
-        if args.action != 'copy':
-            path = startup(info)
-            edit(path.read_bytes() if path.exists() else b'', args.dest or ROOT)
+        before = selection_files(info, recover=True) if args.action == 'setup' else None
         copy_runtime(args, info)
+        if before:
+            select_copy(args, before)
         return
-    if args.action == 'disable':
-        return configure(args, worker(args, 'probe'), None)
     if args.action == 'status':
         info = worker(args, 'status')
-        print(json.dumps(info, ensure_ascii=False, indent=2))
+        print_status(info, args.summary)
         return
     if args.action == 'uninstall':
         info = worker(args, 'status')
-        dest = existing_destination(args.dest or personal(info)/'libis')
+        dest = installed_destination(args, info)
         check_references(info, dest)
         args.phase = 'remove copy'
         remove_copy(dest, default=args.dest is None)
@@ -1029,17 +2170,31 @@ def exclusive(path):
 
 
 def preflight(args):
-    info = worker(args, 'status' if args.action == 'status' else 'probe')
-    if args.action in ('setup', 'install', 'enable', 'disable'):
-        path = startup(info)
-        edit(path.read_bytes() if path.exists() else b'',
-             None if args.action == 'disable' else args.dest or ROOT)
-    if args.action in ('copy', 'setup', 'install'):
-        new_destination(args.dest or personal(info)/'libis')
+    args.action = canonical_action(args.action)
+    # Only placement and recovery need a separate environment probe.
+    operation = {'build': 'check', 'status': 'status', 'start': 'start'}.get(args.action, 'probe')
+    target = args.dest if operation == 'start' else ROOT
+    info = worker(args, operation, target or ROOT)
+    if args.action == 'status':
+        print_status(info, False)
+    if args.action == 'setup':
+        recover_selection(selection_files(info), inspect_only=True)
+    if args.action in COMMANDS['placement']:
+        destination = choose_destination(args, info)
+        if args.dest is None:
+            prepare_parent(destination.parent, check=True)
+        kind, saved, _ = placement_journal(args, info, destination.resolve())
+        if kind == 'refresh':
+            recover_refresh(args, info, destination.resolve(), saved, inspect_only=True)
+        if kind == 'install':
+            raise ValueError('Interrupted copy. Review '+str(recovery_paths(destination.resolve())[1]))
+        if destination.is_dir() and not destination.is_symlink():
+            refresh_inventory(destination.resolve(), args.overwrite)
+        elif args.dest is not None or destination.parent.exists():
+            new_destination(destination)
     if args.action in ('uninstall', 'update'):
-        dest = existing_destination(args.dest or personal(info)/'libis')
-        record = receipt(dest)
-        pending = record.with_suffix('.pending')
+        dest = installed_destination(args, info)
+        record, pending = recovery_paths(dest)
         if pending.exists() or pending.is_symlink():
             if args.action == 'update':
                 recover_update(dest, record, pending, inspect_only=True)
@@ -1049,9 +2204,9 @@ def preflight(args):
             check_references(worker(args, 'status'), dest)
         else:
             registered(info, dest)
-    if args.action in ('enable', 'start', 'copy', 'install'):
-        worker(args, 'start', args.dest if args.dest and args.action in ('enable', 'start') else ROOT)
-    if args.action in ('build', 'setup', 'update'):
+    if args.action == 'copy':
+        worker(args, 'start', ROOT)
+    if args.action in COMMANDS['build'] and operation == 'probe':
         worker(args, 'check')
     print('Preflight OK:', args.profile, args.action, info['release'], info['arch'])
 
@@ -1067,28 +2222,43 @@ def offline_recovery(args):
         for pending in (Path.home()/'.libis').glob('copy-*.pending'):
             if pending.is_symlink():
                 raise ValueError('Inspect linked journal: '+str(pending))
+            data = pending.read_bytes()
             try:
-                state = json.loads(pending.read_bytes())
-            except (ValueError, UnicodeError):
-                continue  # Earlier copy journals contain a plain destination.
-            if not isinstance(state, dict) or state.get('operation') != args.action:
+                state = recovery_object(data)
+            except ValueError as error:
+                # A legacy plain path is valid only for its own receipt.
+                legacy = Path(os.fsdecode(data))
+                if legacy.is_absolute() and receipt(legacy).with_suffix('.pending') == pending and data == os.fsencode(legacy):
+                    continue
+                raise ValueError('Inspect invalid recovery record: '+str(pending)) from error
+            if state.get('operation') != args.action:
                 continue
-            if state.get('default') and state.get('source') == str(ROOT):
-                matches.append(state.get('destination'))
+            if state.get('source') != str(ROOT) or state.get('default') is False:
+                continue
+            name = state.get('destination')
+            if (state.get('default') is not True or not isinstance(name, str)
+                    or not Path(name).is_absolute() or str(Path(name).resolve()) != name
+                    or recovery_paths(Path(name))[1] != pending):
+                raise ValueError('Inspect mismatched recovery record: '+str(pending))
+            matches.append((Path(name), data))
         if not matches:
             return False
-        if len(matches) != 1 or not isinstance(matches[0], str):
+        if len(matches) != 1:
             raise ValueError('Select the interrupted operation with --dest.')
-        dest = existing_destination(Path(matches[0]))
+        selected, snapshot = matches[0]
+        dest = existing_destination(selected)
+        if dest != selected:
+            raise ValueError('Recovery destination changed.')
     if dest.is_relative_to(ROOT) or ROOT.is_relative_to(dest):
         raise ValueError('Expected a separate runtime directory.')
-    record = receipt(dest)
-    pending = record.with_suffix('.pending')
+    record, pending = recovery_paths(dest)
+    if not args.dest and (pending.is_symlink() or not pending.is_file() or pending.read_bytes() != snapshot):
+        raise ValueError('Recovery record changed: '+str(pending))
     if not pending.exists() and not pending.is_symlink():
         return False
     args.phase = 'offline recovery'
     recover = recover_removal if args.action == 'uninstall' else recover_update
-    result = recover(dest, record, pending, inspect_only=args.check)
+    result = recover(dest, record, pending, inspect_only=args.check, snapshot=None if args.dest else snapshot)
     if args.check:
         raise ValueError('Recovery required. Rerun without --check: '+str(pending))
     if result != 'completed':
@@ -1112,13 +2282,69 @@ def check_inputs(args):
     logging.info('source verification passed')
 
 
-def main(argv):
-    if argv == ['--from-matlab']:
-        argv = json.loads(os.environ.pop('LIBIS_MATLAB_COMMAND', '[]'))
-    args = parse(argv, defer_detection=True)
-    if args.dry_run:
-        print(args.profile, args.action, args.mode, args.dest or '(default)', args.release)
+def request_destination(args):
+    interactive = args.mode == 'console' and sys.stdin.isatty()
+    if args.mode == 'gui':
+        raise ValueError('Use --console or --check with --dest.')
+    if not interactive and (not args.check or not args.dest):
+        raise InstallationCancelled('Use an interactive --console or --check with --dest.')
+    if args.dest is None:
+        try:
+            value = input(f'Absolute folder for {args.action} (Enter cancels): ').strip()
+        except EOFError:
+            value = ''
+        if not value:
+            raise InstallationCancelled('Cancelled.')
+        args.dest = Path(value)
+    check_management_target(args.dest)
+
+
+def console_management(args, lock):
+    # Never hold setup.lock while the user considers a deletion.
+    args.options = environment(args)
+    with exclusive(lock):
+        info = worker(args, 'probe')
+        token = manage_copy(args, info)
+    if not token:
         return
+    try:
+        answer = input(f'Type {args.action} to confirm (Enter cancels): ')
+    except EOFError:
+        answer = ''
+    if answer != args.action:
+        raise InstallationCancelled('Cancelled.')
+    with exclusive(lock):
+        current = worker(args, 'probe')
+        if current != info:
+            raise ValueError('Session changed. Review again.')
+        manage_copy(args, current, token)
+
+
+def main(argv):
+    from_matlab = argv == ['--from-matlab']
+    context = None
+    if from_matlab:
+        argv = json.loads(os.environ.pop('LIBIS_MATLAB_COMMAND', '[]'))
+        if isinstance(argv, dict):
+            context, argv = argv, argv['args']
+    if not from_matlab and any(x in ('-h', '--help') for x in argv):
+        return show_help(argv)
+    args = parse(argv, defer_detection=True)
+    action = canonical_action(args.action)
+    if args.dry_run:
+        target = args.preview_destination if args.parent else args.dest
+        option = 'overwrite' if args.overwrite else 'summary' if args.summary else ''
+        print(args.profile, args.action, args.mode, target or ('(selected)' if args.selected else '(default)'),
+              args.release or ('(auto)' if args.action in COMMANDS['build'] else ''),
+              option if from_matlab or not option else '--'+option)
+        return
+    args.action = action
+    terminal_management = action in COMMANDS['confirm'] and not from_matlab
+    if terminal_management:
+        try:
+            request_destination(args)
+        except InstallationCancelled as error:
+            raise SystemExit(str(error)) from None
     folder = Path.home()/'.libis'/'logs'
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=folder, suffix='.log', delete=False) as log:
@@ -1131,33 +2357,51 @@ def main(argv):
     logging.info('%s %s %s', args.profile, args.action, args.mode)
     try:
         args.phase = 'lock'
+        if terminal_management:
+            return console_management(args, folder.parent/'setup.lock')
         with ExitStack() as locks:
             locks.enter_context(exclusive(folder.parent/'setup.lock'))
             if offline_recovery(args):
                 return
-            if args.action in ('setup', 'build', 'update', 'copy', 'install'):
+            if args.action in COMMANDS['build'] or args.action in COMMANDS['placement']:
                 # Apply the same gate to --check and to copying an existing build.
                 check_inputs(args)
             args.phase = 'environment'
+            if args.action in COMMANDS['confirm']:
+                if not context or (not context.get('approval') and not args.check):
+                    raise ValueError('Missing MATLAB session information or approval.')
+                # The calling MATLAB supplies its session directly, without a probe.
+                check_release(args, context['info'])
+                load = args.action == 'select' and args.check and not context.get('preparing')
+                args.options = environment(args) if load or args.profile != 'auto' else {}
+                return manage_copy(args, context['info'], context['approval'],
+                                   preparing=context.get('preparing', False))
             if args.profile == 'auto':
                 args.profile = detect()
             args.options = environment(args)
+            if args.selected:
+                args.options['selected'] = True
             logging.info('MATLAB=%s CMake=%s options=%s destination=%s', args.matlab,
                          shutil.which('cmake'), args.options, args.dest)
-            if args.action in ('setup', 'build', 'update'):
+            if args.action in COMMANDS['build']:
                 build = ROOT/'build'
                 build.mkdir(exist_ok=True)
                 locks.enter_context(exclusive(build/'.libis-setup.lock'))
             args.phase = 'preflight' if args.check else args.action
             if args.check:
                 return preflight(args)
-            execute(args)
+            # Interactive start/status return their own result before the console wait.
+            if from_matlab or args.action not in ('start', 'status') or args.mode == 'batch':
+                execute(args)
         logging.info('batch checks complete')
-        if args.mode != 'batch':
-            op = {'start': 'start', 'build': 'start', 'copy': 'start', 'update': 'start',
-                  'enable': 'verify', 'install': 'verify', 'setup': 'verify'}.get(args.action, 'status')
+        if args.mode != 'batch' and not from_matlab:
+            op = 'status' if args.action in ('status', 'uninstall') else 'start'
             worker(args, op, ROOT if args.action == 'uninstall' else args.dest or ROOT,
                    interactive=True)
+    except InstallationCancelled as error:
+        logging.info('%s', error)
+        print(error)
+        raise SystemExit(1) from None
     except BaseException as error:
         logging.error('failed during %s: %s', args.phase, error)
         print(f'{args.action} / {args.phase}: inspect {log.name} and check paths before retrying.',

@@ -45,9 +45,49 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 
 <a id="platform-commands"></a>
 
+MATLAB ではオプション名に `--` を付けません。旧書式も使用できます。端末では `--` を付けます。
+
+MATLAB ではソース直下で `libis('setup')` を実行します。使用中の MATLAB のリリースを自動取得します。対話時はデスクトップの選択画面か端末で親を指定します。6環境のスクリプトと同様に `libis('copy','parent',folder)` で親、`dest` で最終先を指定できます。オプションと値は別引数にします。`overwrite` は setup、copy、install 専用です。`check` は事前検査、`dry-run` は引数確認のみです。
+
+**コピー先の選択**　6環境の `setup`・`copy`・`install` は、親フォルダを選ぶとその下の `libis/1.1.0` に導入します。既に `libis` またはその下の同じ版を選んだときは重ねて付けません。`--gui` はフォルダ選択画面を開きます。画面が使えない場合と通常の端末実行では絶対パスを入力します。Enter は MATLAB の userpath、q は中止です。明示的な `--batch` と MATLAB -batch での呼び出しは問い合わせず `userpath/libis/1.1.0` を使います。`--dest` は版番号を含む最終フォルダの絶対パスをそのまま使います。既定以外の更新・削除・事前検査にも同じ最終パスを指定します。
+
+ソース直下で `libis('setup')` を実行し、コピー先を選びます。**userpath 直下の libis.m と libis.json は確認なしで上書きされます。** 必要な旧ファイルは先に退避してください。
+
+コードの先頭に `libis('start')` と書きます。毎回自動起動したい場合だけ、自分の startup.m にも同じ1行を書いてください。導入処理は startup.m を編集しません。旧登録は利用者自身で整理してください。
+
+最後に成功した setup または select が libis.json の root を選択します。ローカルと MATLAB Drive に別々のコピーを保持できます。番号付きなら選択した親の下だけで開発版を含む最新の互換版を選び、番号なしなら指定先を使います。copy と install は選択を変更しません。同じコピーへの start は設定を読み直し、起動済みなら再ロードしません。
+
+**既存コピーの切替と削除**　作業を保存し、multi 値を解放して libis('stop') を実行します。ソース直下の対話 MATLAB で次を実行します。folder と destination は絶対パスです。省略すると選択画面または入力待ちになります。
+
+```matlab
+libis('select',folder,'check')
+libis('select',folder)
+libis('purge',destination,'check')
+libis('purge',destination)
+```
+
+select は番号付きの libis 親または固定コピーを指定します。通常は導入記録、MEX・実行ファイル・依存関係を静的に照合します。検証用 MATLAB は起動しません。同じ設定ならそのまま終了します。変更時は旧設定を控え、select と入力すると userpath/libis.json だけを置換します。再ビルド・再コピーはありません。入口がソースと異なる場合は setup が必要です。
+
+静的検査の成功だけでは実行を保証できません。変更前に実ロードと演算を試す場合は select に MATLAB では `check`、端末では `--check` を指定します。別 MATLAB で検査し、設定を変更しません。切替後は libis('start') と libis('status') で実体を確認するまで旧コピーを残してください。失敗時は作業を保存し、必要なら startup.m の起動行を一時的に外して再起動し、ソース直下で旧フォルダと旧プロファイルを select し直してください。自動で設定は戻りません。
+
+purge は未選択の管理コピー1件の最終フォルダを指定します。他の MATLAB を閉じ、表示された対象を確認してください。purge と入力すると元に戻せない削除を実行します。同期先の削除は他の端末にも反映され得ます。選択中のツリー、導入記録のないコピー、改変されたコピーは削除できません。Linux では使用中の MEX の検査に fuser が必要です。どちらの操作も Enter で取消です。MATLAB の `check`、端末の `--check` は検査のみです。
+
+関数の先頭では `libis('start')`、解除時は `libis('stop')` を使います。どちらも正常時は無表示です。`libis('start','verbose')` と `libis('stop','verbose')` は操作後の状態とパスを `libis('status')` と同じ形式で表示します。解除後も選択先は保持されます。
+
+ソースからローカルビルドを起動すると、フォルダー移動後も `libis` を使えます。`stop` は起動時に追加したソース直下のパスを外します。事前に自分で追加したパスは残ります。
+
+**操作の確認**　`libis('help','ja','full')` または設定スクリプトの `--help ja full` で一覧を表示します。英語は ja を省略します。`libis('status')` は現在の状態を表示し、ソース直下の `libis('status','fresh')` と端末の `status --fresh` は別の MATLAB で検査します。
+
+端末の `status` は新しい MATLAB を検査して JSON を出力します。`status --summary` は状態とパスを表示します。`start --selected --summary` は選択したコピーの起動後に同じ形式で表示します。`--summary` は端末専用で `--check` と併用できません。`--verbose` は診断ログ用です。対話型の status は起動した MATLAB 自身を検査します。解除はその MATLAB で `libis('stop')` を実行します。
+
+対話起動後はフォルダーを移動しても `libis('stop')` まで入口を保持します。移動先にも libis.m がある場合は `which libis -all` で確認してください。単独の `build --check` は１回の MATLAB 起動でリリースの判定と検査を行います。
+
+端末の `start` は既定でソースを起動します。`start --selected --console` は userpath の libis.json に従います。`--selected` と `--dest` は併用できません。端末の select / purge は環境確認用に MATLAB を起動します。確定には対話端末の `--console` が必要です。`--dest` を省略すると絶対パスを質問します。Enter で取り消せます。確認待ちに環境や対象が変わった場合は再確認してください。`--check --dest 絶対パス` なら変更しません。旧 enable / disable は --dry-run でも廃止案内を表示します。
+
+
 **端末で実行する場合**
 
-ソース直下で目的に合う1行だけを選びます。表の各行は独立した例です。R2026b は生成直前に確認した最新安定版に変更します。MSYS2 は実験用です。
+ソース直下で目的に合う1行だけを選びます。表の各行は独立した例です。端末の setup・build・update は、選択した MATLAB からリリース番号を自動取得します。明示する場合は --release、次に環境変数 LIBIS_MATLAB_STABLE が優先されます。複数の MATLAB がある場合は --matlab で実行ファイルを指定できます。MSYS2 は実験用です。
 
 **macos-brew**
 
@@ -56,11 +96,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`./setup/macos-brew.sh setup --release R2026b --gui`|
 |build|`./setup/macos-brew.sh build --release R2026b --batch`|
 |start|`./setup/macos-brew.sh start --gui`|
-|enable|`./setup/macos-brew.sh enable`|
 |copy|`./setup/macos-brew.sh copy`|
 |install|`./setup/macos-brew.sh install`|
 |update|`./setup/macos-brew.sh update --release R2026b --gui`|
-|disable|`./setup/macos-brew.sh disable`|
 |uninstall|`./setup/macos-brew.sh uninstall`|
 |status|`./setup/macos-brew.sh status`|
 
@@ -71,11 +109,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`./setup/macos.sh setup --release R2026b --gui`|
 |build|`./setup/macos.sh build --release R2026b --batch`|
 |start|`./setup/macos.sh start --gui`|
-|enable|`./setup/macos.sh enable`|
 |copy|`./setup/macos.sh copy`|
 |install|`./setup/macos.sh install`|
 |update|`./setup/macos.sh update --release R2026b --gui`|
-|disable|`./setup/macos.sh disable`|
 |uninstall|`./setup/macos.sh uninstall`|
 |status|`./setup/macos.sh status`|
 
@@ -86,11 +122,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`./setup/linux.sh setup --release R2026b --gui`|
 |build|`./setup/linux.sh build --release R2026b --batch`|
 |start|`./setup/linux.sh start --gui`|
-|enable|`./setup/linux.sh enable`|
 |copy|`./setup/linux.sh copy`|
 |install|`./setup/linux.sh install`|
 |update|`./setup/linux.sh update --release R2026b --gui`|
-|disable|`./setup/linux.sh disable`|
 |uninstall|`./setup/linux.sh uninstall`|
 |status|`./setup/linux.sh status`|
 
@@ -101,11 +135,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`./setup/windows-ucrt64.sh setup --release R2026b --gui`|
 |build|`./setup/windows-ucrt64.sh build --release R2026b --batch`|
 |start|`./setup/windows-ucrt64.sh start --gui`|
-|enable|`./setup/windows-ucrt64.sh enable`|
 |copy|`./setup/windows-ucrt64.sh copy`|
 |install|`./setup/windows-ucrt64.sh install`|
 |update|`./setup/windows-ucrt64.sh update --release R2026b --gui`|
-|disable|`./setup/windows-ucrt64.sh disable`|
 |uninstall|`./setup/windows-ucrt64.sh uninstall`|
 |status|`./setup/windows-ucrt64.sh status`|
 
@@ -116,11 +148,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`./setup/windows-clang64.sh setup --release R2026b --gui`|
 |build|`./setup/windows-clang64.sh build --release R2026b --batch`|
 |start|`./setup/windows-clang64.sh start --gui`|
-|enable|`./setup/windows-clang64.sh enable`|
 |copy|`./setup/windows-clang64.sh copy`|
 |install|`./setup/windows-clang64.sh install`|
 |update|`./setup/windows-clang64.sh update --release R2026b --gui`|
-|disable|`./setup/windows-clang64.sh disable`|
 |uninstall|`./setup/windows-clang64.sh uninstall`|
 |status|`./setup/windows-clang64.sh status`|
 
@@ -131,11 +161,9 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 |setup|`.\setup\windows-msvc.ps1 setup --release R2026b --gui`|
 |build|`.\setup\windows-msvc.ps1 build --release R2026b --batch`|
 |start|`.\setup\windows-msvc.ps1 start --gui`|
-|enable|`.\setup\windows-msvc.ps1 enable`|
 |copy|`.\setup\windows-msvc.ps1 copy`|
 |install|`.\setup\windows-msvc.ps1 install`|
 |update|`.\setup\windows-msvc.ps1 update --release R2026b --gui`|
-|disable|`.\setup\windows-msvc.ps1 disable`|
 |uninstall|`.\setup\windows-msvc.ps1 uninstall`|
 |status|`.\setup\windows-msvc.ps1 status`|
 
@@ -143,24 +171,23 @@ master 一式と Python 3.9+、JVM を有効にした MATLAB が必要。macOS �
 
 **名前の競合**
 
-ソース直下で `libis('help')` を実行すると操作一覧を確認できます。コピー先を指定しない場合は `libis('copy','macos-brew')` のように引数を省略します。
+ソース直下で `libis('help')` を実行すると操作一覧を確認できます。対話中に `libis('copy','macos-brew')` を実行すると親フォルダを問い合わせます。問い合わせずに既定先を使うには `libis('copy','macos-brew','batch')` を実行します。
 
 `which libis -all` と `whos libis` で同名関数や変数を確認します。変数は必要に応じて別名で保存し、使用するソース直下の `libis.m` が選ばれていることを確認します。
 
 **ソース直下からの自動化**
 
-[環境別コマンド](../README.ja.md#automatic-matlab)の代わりに、MATLAB の現在のフォルダをソース直下にして次から1行を選べます。macos-brew は表の環境名、R2026b は生成直前に確認した最新安定版に変更します。`libis('start')` は現在のセッションで実行します。他は Python 経由で同じ MATLAB の別プロセスを起動できる環境が必要です。生成、統合導入、更新、削除の前には自動設定を解除し、作業を保存して再起動します。
+[環境別コマンド](../README.ja.md#automatic-matlab)の代わりに、MATLAB の現在のフォルダをソース直下にして次から1行を選べます。macos-brew は使用する環境名に変更します。R2026b は省略できます。指定する場合は実際の MATLAB リリースと一致させます。`libis('start')` は現在のセッションで実行します。管理操作は Python 経由で同じ MATLAB の別プロセスを起動できる環境が必要です。生成、統合導入、更新、削除の前には自動設定を解除し、作業を保存して再起動します。
 
 ```matlab
 libis('build','macos-brew','R2026b')
 libis('start')
-libis('enable','macos-brew')
 libis('copy','macos-brew')
 libis('install','macos-brew')
-libis('setup','macos-brew','R2026b')
+libis('setup','macos-brew')
+libis('setup','macos-brew','overwrite')
 libis('update','macos-brew','R2026b')
 libis('status','macos-brew')
-libis('disable','macos-brew')
 libis('uninstall','macos-brew')
 ```
 
@@ -168,62 +195,53 @@ libis('uninstall','macos-brew')
 |---|---|
 |`build`|別プロセスで生成し、現在のセッションでも読み込む|
 |`start`|現在のセッションだけで読み込む|
-|`enable`|次回の起動先を登録する|
 |`copy`|実行用コピーを作成する|
-|`install`|コピーを作成して次回の起動先に登録する|
-|`setup`|生成・コピー・登録を行う|
+|`install`|コピーのみ（選択は維持）|
+|`setup`|生成・コピー・選択|
 |`update`|既存コピーを更新し、登録済みなら独立した起動で検査する|
-|`status`|新しく起動した別プロセスの状態を表示する|
-|`disable`|次回以降の自動起動を解除する|
-|`uninstall`|解除済みのコピーを削除する|
+|`status`|現在のセッションを確認する。`libis('status','fresh')` または環境名を指定した場合は別プロセスを確認する。|
+|`uninstall`|起動時の参照を外した後、未変更の管理コピーを削除する|
 
-現在の MATLAB で読み込んだ場所は `which multi_mex -all`、動作は `libis_check` で確認します。登録・解除は現在のセッションの検索パスを変更しません。
+MATLAB または端末で setup、copy、install を再実行すると、同じ matlab/runtime.sha256 のコピーでは現環境の MEX を上書きします。ビルド記録と依存リンクは必要な変更だけを反映し、生成日時だけの差は無視します。MATLAB の `overwrite`、端末の `--overwrite` は配布ファイル全体を置き換えます。旧ファイルは表示された退避先の previous に残ります。中断した場合は .pending と退避先を保管し、変更内容を確認してください。手動コピーと追加ファイルを自動削除対象にはしません。
 
-コピー先を変えるときは copy、install、setup、update、enable、start、uninstall の対応する関数の末尾に絶対パスを追加します。
+現在の MATLAB で読み込んだ場所は `which multi_mex -all`、動作は `libis_check` で確認します。別のコピーに切り替える前に `libis('stop')` を実行します。
+
+コピー先を変えるときは copy、install、setup、update、start、uninstall の対応する関数の末尾に絶対パスを追加します。
 
 - macos-brew と linux は Ninja、macos は Unix Makefiles と既定の $HOME/local を使います。必要に応じて GMP_ROOT と MPFR_ROOT を設定します。MSVC は Visual Studio 2022 と VCPKG_ROOT、MSYS2 は対応シェルと Ninja を用います。各環境の端末から MATLAB を起動して設定を引き継ぎます。
-- 自動設定にはホーム配下でソース外の個人用 userpath が1つ必要です。手動の設定や複数の startup.m は先に整理します。既存の UTF-8 ファイルを変更する前に同じ場所に startup-*.bak を保存します。再起動検査に失敗すると元に戻します。競合時はバックアップと現状を比較し、自分の変更を残して復元します。設定できない場合は明示した新規のコピー先と `libis('start',destination)` を使います。
+- ホーム配下でソース外の書込み可能な userpath が1つ必要です。
 - ログは ~/.libis/logs、コピーの照合記録は ~/.libis に保存します。削除は自動化で作成した未変更のコピーだけが対象です。他のセッションを閉じ、解除後に実行します。自動起動を確認できない場合は手順7.9.4で実際の検索先を確認します。GUI とコンソールの初期化通知を最大120秒待ちます。時間超過時は開いたウィンドウを確認し、重複起動を避けます。
 
-`libis('start')` と `libis('build',...)` の有効化処理では、今回一時的に追加した `setup/` を終了時に検索パスから外します。計算用のパスは残ります。既に検索パスにある `setup/` と、利用者が追加した `setup/compat/` は維持します。有効化に失敗した場合は、開始前の検索パスと有効化情報を復元します。別の版に切り替える前に、現在の版で `libis_unsetup` を実行します。
+`libis('start')` と `libis('build',...)` の有効化処理では、今回一時的に追加した `setup/` を終了時に検索パスから外します。計算用のパスは残ります。既存の `setup/` と利用者が追加した検索パスは維持します。有効化に失敗した場合は、開始前の検索パスと有効化情報を復元します。別の版に切り替える前に、現在の版で `libis('stop')` を実行します。
 
-任意の補助関数（`libis_status` など）を使うには、ソース直下で `addpath(fullfile(pwd,'setup','compat'))` を実行します。今回追加した場合は、使用後に同じ場所で `rmpath(fullfile(pwd,'setup','compat'))` を実行します。
+旧補助関数は廃止しました。以前のスクリプトから互換フォルダのパス設定を外し、`libis` に操作名を渡してください。コピー先を省略するときは空文字を渡さず、引数自体を省きます。ソース版を明示して起動するにはソース直下で `libis('start',pwd)`、別プロセスで診断するには `libis('status','auto')` を使います。現在のセッションの確認は `libis('status')` です。
 
 **移行と復元**
 
-環境を一意に判定できる場合は `libis('status')`、`libis('build','R2026b')` のように環境名を省略できます。コピー先を指定する場合は環境名も指定します。ただし `libis('start',destination)` は操作名の後にコピー先の絶対パスだけを受け取ります。次の例は macos-brew 用です。ソース外の既存の親フォルダを選び、各行を必要なときだけ使います。
+環境を一意に判定できる場合は `libis('status','auto')`、`libis('build','R2026b')` のように環境の自動判定を使えます。MATLAB の `parent`、`dest`（端末では `--parent`、`--dest`）では環境名を省略できます。コピー先を位置引数で指定する場合は環境名も指定します。ただし `libis('start',destination)` は操作名の後にコピー先の絶対パスだけを受け取ります。次の例は macos-brew 用です。ソース外の既存の親フォルダを選び、各行を必要なときだけ使います。
 
 ```sh
 ./setup/macos-brew.sh install --dest "$HOME/libis-local"
 ./setup/macos-brew.sh status
 ./setup/macos-brew.sh update --release R2026b --dest "$HOME/libis-local"
-./setup/macos-brew.sh disable
 ./setup/macos-brew.sh uninstall --dest "$HOME/libis-local"
 ```
 
 <a id="update-session"></a>
 
-**MATLAB 内から登録済みのコピーを更新する場合**
-
-以下は macos-brew の例です。コピー先に合う方を選び、ソース直下で1行目だけを実行します。作業を保存して MATLAB を終了し、自動起動なしで再起動します。ソース直下で2行目を実行し、成功した場合だけ3行目で再登録します。再起動後に `libis_check` で確認します。
-
-**既定のコピー先**
+更新前に自分の startup.m の起動行を一時的に外し、作業を保存して再起動します。ソース直下で既定先または指定先の一方を実行してください。
 
 ```matlab
-libis('disable','macos-brew')
 libis('update','macos-brew','R2026b')
-libis('enable','macos-brew',fullfile(userpath,'libis'))
 ```
 
-**独自のコピー先**　再起動後に `destination` に更新対象の絶対パスを設定します。2行目の `update` の第4引数と3行目の `enable` の第3引数には、同じ `destination` を指定します。
+指定先では `update` の第4引数に版フォルダの絶対パスを指定します。
 
 ```matlab
-libis('disable','macos-brew')
 libis('update','macos-brew','R2026b',destination)
-libis('enable','macos-brew',destination)
 ```
 
-特殊な ACL などを保持できないときは自動編集を中止します。手順7.9.4の手動設定を使います。更新の中断後は同じ update 操作を再実行します。新旧の内容と照合記録が一致する場合だけ完了を確認するか旧版を復元します。旧版に戻った場合は状態を確認してから再度更新します。判定不能な場合は退避先と .pending を残し、以下の復元手順を確認します。
+成功後は必要に応じて起動行を戻します。今回だけ明示する場合はソース直下で `libis('start',destination)` を使います。
 
 <a id="input-checks"></a>
 
@@ -238,20 +256,17 @@ libis('enable','macos-brew',destination)
 **初回導入の中断からの復旧**
 
 1. 前の処理と MATLAB を終了します。元のソース、MATLAB の版・CPU、コピー先を変えず、端末で同じ `copy`、`install` または `setup` を再実行します。`--release` と `--dest` も元の指定を使います。`--check` は再開しません。
-2. 照合済みならコピーを再利用します。`copy` は読み込みを再検査し、`install` と `setup` は起動設定を確認して別プロセスで検査します。生成中に止まった `setup` は再生成する場合があります。最終検査後に `.pending` が消えます。
-3. 照合前のコピーが残った場合や、コピー・照合記録・startup.m が変更された場合は停止します。既存の内容、`~/.libis` の記録、表示された `startup-*.bak` を保管してください。差分を確認し、個人の変更を残します。照合できないコピーは上書きせず、新しい場所を `--dest` で指定します。
+2. コピー先と照合記録を検査します。中断時は .pending を保管してください。旧方式の startup.m と startup-*.bak は自分で確認し、旧登録の中断記録は自動変換しません。
 
-登録前は変更前の startup.m、登録完了後は変更後の内容と一致する場合だけ再開します。書き込み中に限り、どちらの状態からも再開できます。登録完了後にバックアップを戻した場合や自動作成されたファイルを削除した場合は、再登録せずに停止します。
+読み込み検査で停止した場合は `~/.libis/logs` を確認し、原因を解消してから再実行します。記録済みのコピーは照合後に再利用します。選択先を変更するのはこの3操作のうち `setup` だけです。いずれも `startup.m` を編集・復元しません。
 
-中断した `install` または `setup` の再開時に起動検査が失敗し、プログラムが startup.m を自動復元した場合は、ログで原因を確認して解消後、同じコマンドを再実行できます。登録前に startup.m が存在しなかった場合は、自動作成した startup.m を削除します。復元中に処理が止まった場合も、同じコマンドで再開します。登録前または登録後の状態と一致すれば、照合済みのコピーを再利用して起動を再検査します。
+**MATLAB Drive**　ビルド検査はソース内の UUIDv4 形式のタグを識別します。実行用コピーの照合では、祖先フォルダーにも正規の `.MATLABDriveTag` が必要です。タグはリンク数1の通常ファイルで、内容は UUIDv4 の文字列36バイトに限ります。タグは手で削除しないでください。照合に失敗した場合はファイルの欠落・変更、他の隠しファイル、タグの異常を確認し、差異が残る場合は照合記録と `.pending` を保全します。
 
-中断記録の必須項目が欠けている場合や、操作・処理段階・版・CPU・パス・照合情報が一致しない場合は復旧を停止します。登録時に退避した `startup-*.bak` が見つからない場合や内容が変わった場合も同様です。記録を削除・書き換えず、元の指定と退避ファイルを確認します。照合できない場合は別の新しい場所を使います。
+巻き戻し・削除・復旧時は、削除対象のフォルダーに正規タグだけが残る場合にそのタグを取り除けます。再生成が続いて停止した場合や一部だけ削除された場合は、退避先を残してください。削除は他の端末にも同期されることがあります。
 
 **更新・削除が中断した場合**　MATLAB を閉じ、端末で同じ `update` または `uninstall` を再実行します。既定の場所を特定できない場合は `--dest` に元の絶対パスを明示します。復旧先を特定できる場合は生成環境を調べる前に中断記録を確認します。`--check` は状態の確認だけを行います。旧版を保持または復元した場合はそこで停止するので、内容を確認してから必要に応じて再実行します。一部だけ削除された場合は自動で削除を続けません。表示された退避先、照合記録、`.pending` を残し、個人ファイルを別の場所に保全します。新しく導入する場合は未使用の別の場所を指定してください。
 
-1. 手動設定からの移行前に startup.m を複製し、手動で追記した libis の区間だけを外して再起動します。登録後の status で active と setup、gateway の場所を確認します。別の MATLAB で開き直した場合は `libis_check` も実行します。
-2. 更新前には他のセッションを閉じます。更新は起動設定を変えません。切替検査で失敗すると旧版を戻します。成功時も表示された退避先の previous は確認が済むまで保持します。強制終了時は退避先と導入先、~/.libis の .pending を照合し、手動で上書きしないでください。照合票と内容が一致するまで上書きせず、新しい場所への導入も検討します。
-3. 起動設定の復元時は MATLAB を閉じ、現状を別名で保存してから表示された startup-*.bak の内容を startup.m に戻します。追加した設定は差分を確認して反映します。削除失敗時は表示された退避先に残るファイルを保管します。削除成功後もソース、ログ、バックアップ、更新時の退避先は残ります。
+更新前に他のセッションを閉じ、復旧用の previous と .pending は確認が済むまで保管します。
 
 **再生成する前に**
 
@@ -370,7 +385,23 @@ JVM とローカル MEX が必要です。使用中の MEX、クラス、関数�
 
 旧版の設定を外して再起動し、root にコピー先を設定して同じ MATLAB 版と API でローカル MEX の初期化と診断を再実行します。
 
+新しい MATLAB セッションでコピー先の直下（例 `libis/1.1.0/`）に移動し、同梱の `libis.m` で次を実行できます。userpath に libis.json がある場合はその選択が優先されます。未設定の番号付き配置では同じ親にある利用可能な最新版を選びます。任意名のコピー先ではそのコピーだけを使います。導入・再ビルドには元のソースを使います。旧形式のコピーにはソース側から `--overwrite` で一式を再配置してください。
+
+```matlab
+libis('start')
+libis('status')
+libis('stop')
+```
+
+`setup` で選択したコピーが自動起動するのは、利用者自身が startup.m に `libis('start')` を記入した場合だけです。
+
 <!-- common section -->
+
+低水準の手動確認だけを行う場合は、未起動のセッションで対象の matlab/bin にパスを通して次を実行します。
+
+```matlab
+    libis_setup('local','R2018a')
+```
 
 ### 自分のスクリプトで確認する
 
@@ -387,25 +418,11 @@ disp(trace(multi([1 2;3 4])))
 
 ### 再起動・更新・復帰・削除
 
-最初に `userpath` と `which startup -all` を確認し、個人用ファイルだけを編集します。使用する版の設定を1つだけ残し、再生成前は外します。libis の外で再起動して `which multi_mex -all` と `libis_doctor` を確認します。
+setup 後に自動起動したい場合は、自分の startup.m に次の1行だけを追加します。解除時はその行を削除します。
 
-- 毎回手動で設定するか、自分の startup.m に以下を一度だけ記入する。既に設定があればその箇所を更新する。既存内容は残す。手動設定で確認した導入先と同じ引数で libis_setup を呼び出します。genpath や複数版の一括登録は避ける。
-- 更新は別フォルダに展開し、新規セッションでパスと計算結果を確認してから startup.m の参照先を変更する。戻すときは旧フォルダを再指定して再起動する。
-- 削除時は追記した設定だけを外し、保存済みのパスがあれば MATLAB のパス設定から対象だけを除く。再起動して `which multi_mex -all` で参照が消えたことを確認する。自作コードを退避し、不要な専用フォルダだけを削除する。
 
 ```matlab
-libisRoot = '/absolute/path/to/libis';
-libisBin = fullfile(libisRoot,'matlab','bin');
-if isappdata(0,'libisActiveGateway')
-    active = getappdata(0,'libisActiveGateway');
-    assert(strcmp(active.base,libisBin),'Detach the other version with libis_unsetup')
-    libis_check
-    clear active
-else
-    addpath(libisBin)
-    libis_setup('local','R2018a')
-end
-clear libisRoot libisBin
+libis('start')
 ```
 
 利用を終えたら multi 変数を保存・破棄し、`libis_unsetup` で現在のセッションの登録を解除する。startup.m と保存済みパスは自動変更しない。別の版への切り替えは MATLAB を再起動してから行う。
@@ -443,6 +460,115 @@ test_multi_binaries
 ```
 
 現在の MATLAB と CPU に対応する配布用 MEX があればそれらを、なければ build/ のローカル MEX を検査する。ゲートウェイ、数値レコード、メソッドの呼出し、追加演算、用例 8 本を確認する。
+
+<a id="drive-start"></a>
+## MATLAB Drive で登録済みの版を起動する
+
+この例では、引数なしで起動する通常版は **1.1.0** です。開発版 **1.2.0-dev.1** を選んでも既定は変わりません。版ごとのフォルダは同じ階層に置きます。
+
+```text
+libis/
+├── 1.1.0/
+├── 1.1.0-dev.1/
+└── 1.2.0-dev.1/
+```
+
+各端末で MEX を生成し、使用する版を登録してから実行します。共有フォルダが同期済みでも、端末ごとの承認ファイルが必要です。ここでは起動用ファイルをホーム直下の `.libis` に置いています。別の場所に登録した場合は `localDir` を変更してください。共有先や MEX のフォルダはパスに追加しません。
+
+自動起動を無効にした新しい MATLAB セッションで、まず次を実行します。
+
+```matlab
+if ispc
+    home = getenv('USERPROFILE');
+else
+    home = getenv('HOME');
+end
+localDir = fullfile(home,'.libis');
+addpath(localDir,'-begin')
+```
+
+端末の起動用フォルダ（LocalDir）をパスに追加した後、MATLAB で次のうち必要な行を実行します。通常版と開発版の起動はどちらか一つを選びます。
+
+- `libis('start')` — 利用可能な最新の登録版を起動
+- `libis('start','1.2.0-dev.1')` — 登録した開発版を今回だけ使用
+- `libis('status')` — 現在の状態を確認
+- `libis('stop')` — multi 変数を保存・消去してから解除
+
+ソース直下でも登録先が優先されます。登録がない場合はローカルビルドを使います。明示選択にはソース直下で `libis('start',destination)` に絶対パスを渡します。別プロセスでの診断はソース直下で `libis('status','auto')` を実行します。
+
+**通常の起動**　次の表から1つだけ実行します。
+
+| 使用する版 | コマンド |
+|---|---|
+| 1.1.0 | `libis('start','1.1.0')` |
+| 1.1.0-dev.1 | `libis('start','1.1.0-dev.1')` |
+| 1.2.0-dev.1 | `libis('start','1.2.0-dev.1')` |
+
+**自動起動**　端末の起動用フォルダを追加して `libis('start')` を実行します。手動と同じ順序で承認済みの版を調べます。s.nextVersion は照合前の候補です。実際の選択は s.version で確認します。
+
+**確認と復旧**　`s=libis('status')` の s.version が利用中の版、s.defaultVersion が既定、s.buildId が生成 ID です。共有先の同期状態は検査しません。conflict の場合は `which libis -all` と `which multi_mex -all` を確認します。cleanupPending の場合は作業を保存して再起動します。旧設定は `libis('start','Profile',file)` で明示し、必要に応じて Work、Target、API を指定します。移行前に LocalDir を退避し、競合時は新しい LocalDir に導入します。復旧時は MATLAB を終了し、以前の一式に戻します。
+
+**通常版に戻す**　直接起動を設定した場合はその呼び出しを外し、MATLAB を再起動します。パス設定後に `libis('start')` を呼びます。どちらの方式でも `libis_doctor` で動作を確認できます。
+
+引数 `Work` は開発版の番号を指定します。中間フォルダ `work/` は不要です。登録済みの版を使うだけなら `install_libis`、`update_libis`、`promote_libis` は実行しません。特に `promote_libis` は通常版の内容を変更します。
+
+## 同一利用者の端末間で共有する場合
+
+旧形式（形式1）の手順です。番号付きの版は[こちら](#drive-start)から起動してください。
+
+クラウド上の専用フォルダの下で、同じ世代のMファイルを共有し、MATLABリリース・MEX拡張子・ライブラリ構成・API別にMEXを追加できます。端末ごとに同じ版の完全なソースから通常の make または accept_gateway で生成し、対象を有効化してから、ソース直下で次の例を実行します。第4引数は使用した構成に合わせます。Windowsの例は msvc です。各端末には実行時にも同じGMP・MPFRが必要です。
+
+```matlab
+addpath(fullfile(pwd,'setup'))
+root = fullfile(matlabdrive,'libis','trial','matlab');
+if ~isfolder(root), mkdir(root); end
+pin = libis_shared('publish',root,'v1','appleclang','R2018a');
+libis_unsetup
+profileFile = fullfile(prefdir,'libis-v1.mat');
+libis_shared('profile',root,pin,profileFile);
+libis_shared('status',profileFile)
+libis_shared('start',profileFile);
+libis_check
+libis_shared('stop')
+```
+
+最初の端末で共通部を作り、他の端末では versions/v1/COMMON_READY と全ファイルの同期を待ってから実行します。各区画は1台が担当します。更新時は別の世代名と新規の設定ファイルを使います。同じ名前への上書きはできません。同期中のエラーは全件取得してから再確認してください。競合時は既存の世代を保存し、新世代を作成してください。
+
+次回からは端末内の信頼できる setup/ を addpath し、libis_shared('start',fullfile(prefdir,'libis-v1.mat')) を呼びます。必要ならこの2行だけを端末固有の startup.m に記述します。設定ファイルにはローカル絶対パスと承認済みのハッシュが入るため共有しません。共有先を genpath しないでください。実行時は対象だけを検査して端末の一時領域で使います。終了前に multi 変数を消去し、libis_shared('stop') で解除します。異なるクラス版へ移る場合はMATLABを再起動してください。自動起動、同期設定、旧世代の削除は行いません。
+
+環境によってはバッチ起動で `matlabdrive` が使えません。その場合は同期済みフォルダの絶対パスを root に直接指定します。保存後は設定ファイル内の絶対パスを使います。
+
+## 固定配置の導入と復旧（形式2）
+
+上記 versions/<世代> は旧形式。新形式は選択した root の 1.1.0/ 直下に @multi、bin、samples、test を置き、開発版は同じ root 直下の 1.2.0-dev.1/ に分ける。ソース、起動設定、退避先はそれぞれ同期先の外に置く。各端末で同一版の完全なソースを用意し、まず本書のビルド前提を確認する。外部へのMEX配布は行わない。
+
+1. 自動設定のない新規セッションでソース直下から addpath('setup')。install_libis は標準候補、MATLAB Drive、任意の親、既存の導入先から選ぶ。親の選択時だけ libis を補う。直接指定では末尾まで指定し、空の導入先を使う。対話時の最終確認で取り消せる。
+2. 以下は新規用。src、root、localDir は互いに独立した絶対パスを指定する。localDir は端末内の専用ディレクトリ。変更前に plan の出力を確認する。apply は実際に書き込む。既に試験した静的版の有効なゲートウェイを使う場合だけ UseActive を true にし、Target と API を実体に合わせる。通常は make で新規生成する。
+
+```matlab
+opt = {'LocalDir',localDir,'Source',src,'Work','1.2.0-dev.1'};
+plan = install_libis(root,opt{:},'Action','plan')
+q = install_libis(root,opt{:},'Action','apply');
+state = libis('start','Work','1.2.0-dev.1','Profile',q.profile);
+libis_doctor
+libis_shared('stop')
+```
+
+3. pending は未昇格。複数環境での初回導入では Required に必要な区画のキーを指定する。手動コピーでは作業版全体を運び、クラウドでは完全同期を待つ。担当端末を1台ずつ切り替え、update_libis('Root',root,opt{:},'Expected',h,'Action','apply') で既存作業版へ区画を追加する。h は別途照合した現在の作業版 READY。ソースや変更番号が異なる場合は別名で作る。再生成は install_libis の Mode を rebuild とし Expected を指定する。二重登録や同期衝突を検出したら変更を止める。
+4. 全区画の試験後に、同期先以外に承認JSONを用意する。releaseHash は候補の READY、approved は確認者の論理値、results は各区画の key（例 bin/R2026b/mexmaca64/appleclang/R2018a）、record（区画の READY）、stages（実際に合格した段階番号の配列）を持つ。全区画で1から17まで順に必要。承認は試験の代用にならない。代表端末の作業版設定も最終ハッシュに対応していることを確認する。
+5. 代表端末だけが下記を実行する。初回は backup が空。既存版の場合は p.backup を復旧用に控える。別端末では信頼できる自端末の設定を用意し、通常版を Mode='attach' と Profile で登録する。移行元が旧形式なら空の別の root で Mode='migrate' と旧 Profile を使う。設定ファイルを他人や別OSからコピーしない。
+
+```matlab
+p = promote_libis('1.2.0-dev.1','Root',root,'LocalDir',localDir, ...
+    'Expected',q.releaseHash,'Evidence',reportFile,'Action','apply');
+libis('start','Profile',p.profile);
+libis_doctor
+libis_shared('stop')
+```
+
+端末の起動用フォルダだけを addpath(localDir,'-begin') し、通常は libis('start') を呼ぶ。直接起動は libis('start','Profile',p.profile)。起動時の設定変更は明示した StartupFile に限る。Startup の none は無変更、manual はパスだけ、auto は libis('start')、direct は auto と同じ最新版選択を行う。共有先には genpath を使わない。旧プロジェクトでは libis('start',root,true) がローカルビルド、false がパッケージを選ぶ。
+
+復旧は rollback_libis('Root',root,'LocalDir',localDir,'Backup',id,'Action','apply')。既定は自端末の退避コピー。共有版の復元には Scope を shared とし、Expected に現在の通常版のハッシュを指定する。昇格中断で recovery.mat が残った場合は、記載された旧版と現物を照合してから復旧する。解除は新規セッションで uninstall_libis('LocalDir',localDir,'Action','apply')。通常版・作業版・退避先は保存される。
 
 <!-- instructions end -->
 

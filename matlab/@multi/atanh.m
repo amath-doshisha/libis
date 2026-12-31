@@ -1,6 +1,7 @@
 function y=atanh(x)
-% ATANH Elementwise atanh of real or complex multi points.
-y=multi('elementary',x.data,'atanh');
+% ATANH  Elementwise atanh. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('atanh',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

@@ -1,9 +1,7 @@
 function y=isfinite(x)
-cmd='isfinite';
-if isa(x,'multi')
-    y=logical(multi(cmd,x.data).data);
-else
-    y=logical(multi(cmd,multi(x).data).data);
+% ISFINITE  Test each element and return a logical array of the same shape.
+%   Both interval endpoints must be finite.
+y=multi.predicate('isfinite',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

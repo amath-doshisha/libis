@@ -60,17 +60,24 @@ with project_directory() as tmp:
     env=dict(os.environ,LIBIS_SKIP_STARTUP='1' if a.build_confirmed else os.environ.get('LIBIS_SKIP_STARTUP', ''),MATLABPATH='',LIBIS_ROOT=str(root),LIBIS_EXT=a.extension,
              LIBIS_OPTIONS=json.dumps(options) if a.build_confirmed else "",LIBIS_UPDATE=proof['update'] if a.build_confirmed else '',LIBIS_MATLAB_STABLE=a.build_confirmed or '')
     code="""disp('LIBIS_MATLAB_STARTED'); assert(strcmp(mexext,getenv('LIBIS_EXT')));
-r=getenv('LIBIS_ROOT');addpath(fullfile(r,'matlab','bin'));"""
+r=getenv('LIBIS_ROOT');addpath(fullfile(r,'matlab','bin'));
+assert(strcmp(which('setup_shared_libis'),fullfile(pwd,'setup_shared_libis.m')));
+assert(~isfile(fullfile(pwd,'setup_libis.m')));"""
     def session(script):
         run=subprocess.run([a.matlab,'-batch',code.replace('\n',' ')+script],cwd=project,env=env,
                 stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="backslashreplace",timeout=850)
         print(run.stdout,'exit',run.returncode,flush=True)
         if run.returncode or 'PROJECT_OK' not in run.stdout.splitlines():
             raise SystemExit('TEST_FAILED' if 'LIBIS_MATLAB_STARTED' in run.stdout.splitlines() else 'START_FAILED')
-    if a.development:
+    def prepare_startup(command):
         guide=(root/'matlab/README.md').read_text(encoding='utf-8')
-        startup=guide.split('libisRoot = ',1)[1].split('\n```',1)[0]
-        (project/'startup.m').write_text("libisRoot = getenv('LIBIS_ROOT');\n"+startup.split('\n',1)[1],encoding='utf-8')
+        if '    '+command not in guide.splitlines():
+            raise ValueError('Missing manual setup example in MATLAB guide')
+        # Exercise the documented manual setup in the isolated project only.
+        (project/'startup.m').write_text(
+            "addpath(fullfile(getenv('LIBIS_ROOT'),'matlab','bin'));\n"+command+"\n",encoding='utf-8')
+    if a.development:
+        prepare_startup("libis_setup")
         session("libis_verify;run('startup.m');run('startup.m');my_calculation;libis_unsetup;"
                 "addpath(fullfile(r,'matlab','bin'));libis_setup('appleclang','R2017b');my_calculation;libis_unsetup;"
                 "addpath(fullfile(r,'matlab','bin'));libis_setup('appleclang','R2018a');before=which('multi_mex');"
@@ -90,15 +97,10 @@ r=getenv('LIBIS_ROOT');addpath(fullfile(r,'matlab','bin'));"""
                   "strcmp(b.GMP,d.gmp_version)&&strcmp(b.MPFR,d.mpfr_version));"
                   "disp(['LOCAL_BUILD ' jsonencode(b)]);")
         session("addpath(fullfile(r,'matlab'));assert(strcmp(which('make'),fullfile(r,'matlab','make.m')));u=regexp(version,'Update [0-9]+','match','once');assert(strcmp(u,getenv('LIBIS_UPDATE')) || (isempty(u) && strcmp(getenv('LIBIS_UPDATE'),'Initial')));make('R2018a',getenv('LIBIS_MATLAB_STABLE'),jsondecode(getenv('LIBIS_OPTIONS')));my_calculation"+verify)
-        guide=(root/'matlab/README.md').read_text(encoding='utf-8')
-        startup=guide.split('libisRoot = ',1)[1].split('\n```',1)[0]
-        startup=startup.split('\n',1)[1]
-        if "libis_setup('local','R2018a')" not in startup:
-            raise ValueError('Expected local startup in source guide')
-        (project/'startup.m').write_text("libisRoot = getenv('LIBIS_ROOT');\n"+startup,encoding='utf-8')
-        session("run('startup.m');setup_libis(r,true);libis_doctor;my_calculation"+verify+"libis_unsetup")
+        prepare_startup("libis_setup('local','R2018a')")
+        session("run('startup.m');setup_shared_libis(r,true);libis_doctor;my_calculation"+verify+"libis_unsetup")
     else:
-        start="setup_libis(r,false);"+("" if a.development else "libis_doctor;")+"my_calculation;"
+        start="setup_shared_libis(r,false);"+("" if a.development else "libis_doctor;")+"my_calculation;"
         session(start+"addpath(fullfile(r,'test','matlab'));test_multi_binaries"+("" if a.development else "(true)"))
         session(start+"libis_unsetup;assert(~isappdata(0,'libisActiveGateway'))")
 

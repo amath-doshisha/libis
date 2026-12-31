@@ -1,50 +1,19 @@
-% s=num2str(A,opt)
-function s=num2str(A,opt)
-cmd='num2str';
-digits=6;
-f='g';
-if isa(A,'multi')
-    if nargin==2 && isa(opt,'char')
-        if length(strfind(opt,'f'))>0
-            f='f';
+function s=num2str(x,opt)
+% NUM2STR  Format with a digit count (default 6) or a format such as %.8g.
+digits=6; f='g';
+if nargin==2
+    if isstring(opt) && isscalar(opt), opt=char(opt); end
+    if ischar(opt)
+        if ~isrow(opt) || isempty(regexp(opt,'^%(\.[0-9]+)?[efg]$','once'))
+            error('libis:multi:format','Expected a single e, f or g format.');
         end
-        if length(strfind(opt,'e'))>0
-            f='e';
-        end
-        if length(strfind(opt,'g'))>0
-            f='g';
-        end        
-        a=strsplit(opt,'.');
-        if length(a)>=2
-            a=regexprep(a{2},'[^\d]+','');
-            digits=str2num(a);
-        end        
-        sp='';
-        a=length(strfind(opt,' '));
-        i=1;
-        while i<=a
-            sp=[' ' sp];
-            i=i+1;
-        end
-        c=get_s(A,f,digits);
-        s=strjoincell(c,sp);
-    elseif nargin==2
-        sp='  ';
-        f='g';        
-        digits=sum(double(opt));
-        c=get_s(A,f,digits);
-        s=strjoincell(c,sp);
+        f=opt(end);
+        if numel(opt)>2, digits=str2double(opt(3:end-1)); end
     else
-        sp='  ';
-        c=get_s(A,f,digits);
-        s=strjoincell(c,sp);
+        digits=opt;
     end
-else
-    if nargin==1
-        s=num2str(A);
-    else
-        s=num2str(A,opt);
-    end
+end
+s=strjoincell(get_s(x,f,digits),'  ');
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

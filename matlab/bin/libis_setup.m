@@ -1,6 +1,10 @@
-function file=libis_setup(target,api)
+function [file,deps]=libis_setup(target,api)
 % LIBIS_SETUP Select a matching packaged MEX, or 'local' for make output.
 % No arguments: prefer R2018a, then R2017b. Explicit targets never fall back.
+%   file=libis_setup(target,api) returns the selected path. With a target
+%   and no api, select R2018a. Failed activation restores the previous path.
+%   [file,deps]=libis_setup(target,api) also runs provider diagnostics
+%   and returns the result of libis_doctor before completing activation.
 base=fileparts(mfilename('fullpath'));
 root=fileparts(fileparts(base));
 release=['R' version('-release')];
@@ -16,7 +20,11 @@ if nargin==0
         for k=1:numel(names)
             if ~strcmp(names{k},'local') && isfile(fullfile(platform,names{k},choice{1},leaf))
                 try
-                    file=libis_setup(names{k},choice{1});
+                    if nargout>1
+                        [file,deps]=libis_setup(names{k},choice{1});
+                    else
+                        file=libis_setup(names{k},choice{1});
+                    end
                     return
                 catch err
                     if strcmp(err.identifier,'libis:shadow'), rethrow(err); end
@@ -63,8 +71,8 @@ try
     end
     addpath(fileparts(base),folder,'-begin');
     setappdata(0,key,struct('base',base,'file',file,'folders',{folders}));
-    if strcmp(target,'local') && isfield(libis_identity(file),'providers')
-        libis_doctor;
+    if nargout>1 || (strcmp(target,'local') && isfield(libis_identity(file),'providers'))
+        deps=libis_doctor();
     else
         libis_check();
     end

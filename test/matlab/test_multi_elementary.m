@@ -15,11 +15,14 @@ for p=[53 128 256]
             assert(all(err(:)<1e-12),'%s failed at %d bits for %s: %s vs %s', ...
                 func2str(f),p,mat2str(x(:)),mat2str(double(y(:))),mat2str(reshape(f(x),[],1)));
         end
-        try
-            f(imulti(0,1));
-            error('Expected an interval rejection');
-        catch e
-            assert(startsWith(e.identifier,'MATLAB:multi_mex'));
+        I=imulti(0,0.5);
+        Y=f(I);
+        for point=[0 0.25 0.5]
+            ref=f(point);
+            assert(double(imulti0(real(Y)))<=real(ref)+1e-14);
+            assert(double(imulti1(real(Y)))>=real(ref)-1e-14);
+            assert(double(imulti0(imag(Y)))<=imag(ref)+1e-14);
+            assert(double(imulti1(imag(Y)))>=imag(ref)-1e-14);
         end
     end
     assert(double(norm(multi([3 4])))==5);

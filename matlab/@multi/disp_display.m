@@ -1,5 +1,5 @@
 function disp_display(x,name)
-% display format
+% DISP_DISPLAY  Format an array with an optional variable name.
 digits=get_format_digits();
 if digits==0
     f='e';
@@ -23,7 +23,11 @@ else
     spc='  ';
 end
 
-% c=get_s(x)
+if isempty(x.data)
+    disp([get_type(x) ' [' char(strjoin(string(size(x.data)),' x ')) ']']);
+    return
+end
+% Format each element in exponential notation.
 c=get_s(x,f,digits);
 % get size
 S=size(c);
@@ -34,10 +38,10 @@ if length(S)>=3
 else
     L=1;
 end
-% reshap
+% Reshape trailing dimensions into pages.
 c=reshape(c,[M,N*L]);
 % output
-if L<=1 && nargin>=2
+if L<=1 && nargin>=2 && ~isempty(name)
     disp(' ');
     disp([name,' = '])
     disp(' ');
@@ -45,43 +49,8 @@ end
 % loop for 3d-array
 t=1;
 while t<=L
-    % loop for 2d-array
-    % get width of column
-    j=1;
-    while j<=N
-        l=0;
-        i=1;
-        while i<=M
-            a=length(c{i,j+(t-1)*N});
-            if a>l
-                l=a;
-            end
-            i=i+1;
-        end
-        i=1;
-        while i<=M
-            a=length(c{i,j+(t-1)*N});
-            k=1;
-            while k<=l-a
-                c{i,j+(t-1)*N}=[' ' c{i,j+(t-1)*N}];
-                k=k+1;
-            end
-            i=i+1;
-        end
-        j=j+1;
-    end
-    % add spaces to column
-    s={};
-    i=1;
-    while i<=M
-        s{i}='';
-        j=1;
-        while j<=N
-            s{i}=[s{i} spc c{i,j+(t-1)*N}];
-            j=j+1;
-        end
-        i=i+1;
-    end
+    page=strjoincell(c(:,(t-1)*N+(1:N)),spc);
+    s=[repmat(spc,M,1) page];
     % output column
     if L>=2
         index=[];
@@ -106,7 +75,6 @@ while t<=L
         end
         disp(' ');
     end
-    s=char(s);
     disp(s);
     disp(' ');
     t=t+1;

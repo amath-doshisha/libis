@@ -1,10 +1,10 @@
-%% Disable auto prec mode.
 function auto_prec_disabled()
-global auto_prec_mode;
-if exist('auto_prec_mode','var')==0 || length(auto_prec_mode)~=1
-    auto_prec_mode=false;
-end
+% AUTO_PREC_DISABLED  Set the legacy flag without changing stored precision.
+%   The flag returned by get_auto_prec_mode becomes false.
+%   This compatibility flag does not select arithmetic precision.
+global auto_prec_mode
 auto_prec_mode=false;
+end
 
 % Copyright (c) 2015-2026 Koichi Kondo
 % SPDX-License-Identifier: MIT

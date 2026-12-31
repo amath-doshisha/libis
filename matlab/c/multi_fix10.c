@@ -1,28 +1,15 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
+#include "multi_truncate.h"
 /**
- * @brief z=fix10(x,y)
+ * @brief 10進の指定有効桁数で各成分を零方向に切り捨てる。区間の再格納は外向き。
+ * @param nlhs 出力数（0..1）。
+ * @param plhs MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param prhs 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details fix10 の演算引数は x,digits の順。
  */
 void multi_fix10(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-  int digits;
-  array *x=NULL,*y=NULL,*z=NULL;
-  // args
-  if(nlhs>1)    { mexErrMsgIdAndTxt("MATLAB:multi_mex:maxlhs","Too many output arguments."); }
-  if(nrhs-N0!=2){ MATLAB_ERROR("The function z=multi_fix10(x,y) needs two input arguments."); }
-  // intput
-  x=mxArray_to_array(prhs[N0]);
-  y=mxArray_to_array(prhs[N0+1]);
-  // y=fix10(x,y)
-  z=libis_array_trunc10(x,y);
-  // error
-  if(z==NULL){ MATLAB_ERROR("z=multi_fix10(x,y): not supported type, or not supported size."); }
-  // output
-  plhs[0]=array_to_mxArray(z);
-  x=libis_array_free(x);
-  y=libis_array_free(y);
-  z=libis_array_free(z);
-  return;
+  truncate_array(plhs,prhs,10);
 }
-
-//EOF

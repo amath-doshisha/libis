@@ -1,10 +1,6 @@
-% y=imag(x)
 function y=imag(x)
-cmd='imag';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% IMAG  Apply imag elementwise, preserving the precision family.
+y=multi.unaryValue('imag',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

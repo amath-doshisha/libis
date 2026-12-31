@@ -37,12 +37,11 @@ def reject(path, files):
 
 def check_startup(text, local):
     blocks = re.findall(r'^```matlab\n(.*?)^```', text, re.M | re.S)
-    startup = [block for block in blocks if 'libisRoot = ' in block]
     expected = "libis_setup('local','R2018a')" if local else 'libis_setup'
-    if len(startup) != 1 or "fullfile(libisRoot,'matlab','bin')" not in startup[0]:
-        raise ValueError('Missing MATLAB startup path')
-    if re.findall(r'^\s*(libis_setup[^\n]*)$', startup[0], re.M) != [expected]:
-        raise ValueError('Incorrect MATLAB startup mode')
+    if blocks.count('    '+expected+'\n') != 1:
+        raise ValueError('Incorrect MATLAB manual startup mode')
+    if local and blocks.count("libis('start')\n") != 1:
+        raise ValueError('Expected one optional startup line after setup')
 
 
 def check_prerequisites():
@@ -137,18 +136,13 @@ def check_guides():
             (staged / f'matlab/README{suffix}.md').write_bytes(kit)
             if kit_guide(staged, 'R2026b', 'mexa64', suffix) != kit:
                 raise ValueError('Repeated kit guide rendering changed startup')
-        # The top-level instructions include separate source and userpath examples.
         top = (root / f'README{suffix}.md').read_text(encoding='utf-8')
-        if plan['source'] == 'HEAD':
-            blocks = re.findall(r'^% libis begin\n(.*?)^% libis end', top, re.M | re.S)
-            paths = ["'/absolute/path/to/libis'", "fullfile(userpath,'libis')"]
-            if len(blocks) != len(paths):
-                raise ValueError('Expected source and runtime copy startup blocks')
-            for block, path in zip(blocks, paths):
-                if block.splitlines() != [f'libisRoot = {path};',
-                        "addpath(fullfile(libisRoot,'matlab','bin'))",
-                        "libis_setup('local','R2018a');", 'clear libisRoot']:
-                    raise ValueError(f'Wrong MATLAB startup example for {path}')
+        restart = top.split('id="step-7-9-3"', 1)[1].split('id="step-7-9-4"', 1)[0]
+        auto = top.split('id="step-7-9-4"', 1)[1].split('id="step-7-9-5"', 1)[0]
+        manual = "root = pwd;\naddpath(fullfile(root,'matlab','bin'))\nlibis_setup('local','R2018a')\nlibis_check\nlibis_doctor"
+        for section, example in [(restart, manual), (auto, "libis('start')")]:
+            if re.findall(r'^```matlab\n(.*?)\n^```', section, re.M | re.S) != [example]:
+                raise ValueError('Incorrect manual or automatic startup example')
 
     print(f"Source and ZIP guides OK, {rejected} corrupt guides rejected")
 

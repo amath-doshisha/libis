@@ -1,10 +1,6 @@
-% y=conj(x)
 function y=conj(x)
-cmd='conj';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% CONJ  Apply conj elementwise, preserving the precision family.
+y=multi.unaryValue('conj',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

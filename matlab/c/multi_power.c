@@ -1,26 +1,17 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
 /**
- * @brief z=power(x,y)
+ * @brief 要素ごとにべき乗する。
+ * @param nlhs 出力数（0..1）。
+ * @param plhs MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param prhs 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details power の演算引数は x,y の順。
+ * @note 点入力専用。区間の定義域と対応可否は MATLAB メソッドで判定する。
  */
 void multi_power(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-  array *x=NULL,*y=NULL,*z=NULL;
-  // input
-  if(nlhs>1){ mexErrMsgIdAndTxt("MATLAB:multi_mex:maxlhs","Too many output arguments."); }
-  if(nrhs-N0!=2){ MATLAB_ERROR("The function z=multi_power(x,y) needs two input arguments."); }
-  x=mxArray_to_array(prhs[N0]);
-  y=mxArray_to_array(prhs[N0+1]);
-  // z=power(x,y)
-  z=libis_array_pow(x,y);
-  // error
-  if(z==NULL){ libis_array_free(x); libis_array_free(y); MATLAB_ERROR("z=multi_power(x,y): not supported type, or not supported size."); }
-  // output
-  plhs[0]=array_to_mxArray(z);
-  x=libis_array_free(x);
-  y=libis_array_free(y);
-  z=libis_array_free(z);
-  return;
+  (void)nlhs; (void)nrhs;
+  plhs[0]=apply_binary(prhs+N0,libis_array_pow,
+      "z=multi_power(x,y): not supported type, or not supported size.");
 }
-
-//EOF

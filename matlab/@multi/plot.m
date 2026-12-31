@@ -1,14 +1,16 @@
 function plot(varargin)
-i=1;
-while i<=nargin
-    if isa(varargin{i},'multi')
-        varargin2{i}=double(varargin{i});
-    else
-        varargin2{i}=varargin{i};
+% PLOT  Plot points in double precision. Select an endpoint or midpoint for intervals.
+for k=1:nargin
+    x=varargin{k};
+    if isa(x,'multi')
+        if any(get_type(x)=='RC')
+            error('libis:multi:lossy','Choose imulti_mid or an endpoint before plotting.');
+        end
+        varargin{k}=double(x);
     end
-    i=i+1;
 end
-plot(varargin2{:});
+plot(varargin{:});
+end
 
 % Copyright (c) 2015-2026 Koichi Kondo
 % SPDX-License-Identifier: MIT

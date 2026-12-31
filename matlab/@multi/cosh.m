@@ -1,6 +1,7 @@
 function y=cosh(x)
-% COSH Elementwise cosh of real or complex multi points.
-y=multi('elementary',x.data,'cosh');
+% COSH  Elementwise cosh. Interval results enclose the range.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('cosh',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

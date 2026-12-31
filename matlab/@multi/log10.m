@@ -1,10 +1,7 @@
-% y=log10(x)
 function y=log10(x)
-cmd='log10';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% LOG10  Elementwise log10. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('log10',x,false);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

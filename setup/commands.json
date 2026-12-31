@@ -1,0 +1,204 @@
+{
+  "actions": ["select", "purge", "build", "start", "enable", "copy", "install", "disable", "status", "uninstall", "setup", "update"],
+  "placement": ["setup", "copy", "install"],
+  "destination": ["select", "purge", "setup", "copy", "install", "start", "update", "uninstall"],
+  "statusOnly": ["status"],
+  "optionGroups": {"dest": "destination", "parent": "placement", "overwrite": "placement", "fresh": "statusOnly"},
+  "build": ["build", "setup", "update"],
+  "modes": ["gui", "console", "batch"],
+  "plans": ["dry-run", "check"],
+  "confirm": ["select", "purge"],
+  "retired": ["enable", "disable"],
+  "aliases": {"install": "copy"},
+  "values": ["dest", "parent", "release", "matlab"],
+  "terminalOnly": {"selected": ["start"], "summary": ["status", "start"]},
+  "terminalRules": {"summary": {"exclude": ["check"], "require": {"start": "selected"}}},
+  "helpOptions": ["ja", "en", "full"],
+  "switches": ["overwrite", "verbose", "fresh"],
+  "help": {
+    "session": [
+      "Current MATLAB session",
+      "現在の MATLAB セッション"
+    ],
+    "management": [
+      "From the source root",
+      "ソース直下で実行"
+    ],
+    "shell": [
+      "Setup script: ACTION [OPTIONS]",
+      "設定スクリプトの引数  操作名 [オプション]"
+    ],
+    "start": [
+      "Start silently by selection, version or absolute path",
+      "選択先、指定版または絶対パスで静かに起動"
+    ],
+    "verboseStart": ["Show status and paths, even if already active", "起動済みの場合も状態とパスを表示"],
+    "stop": [
+      "Deactivate silently in this session",
+      "このセッションで無表示で解除"
+    ],
+    "verboseStop": ["Show status and selection after stopping", "解除後の状態と選択先を表示"],
+    "status": [
+      "Show the current session",
+      "現在の状態を表示"
+    ],
+    "launch": [
+      "Start another MATLAB (default: source tree)",
+      "別の MATLAB で起動（既定はソース）"
+    ],
+    "fresh": [
+      "Check a fresh MATLAB session",
+      "新規 MATLAB で検査"
+    ],
+    "setup": [
+      "Install and select a copy",
+      "インストールして選択"
+    ],
+    "update": [
+      "Update an existing copy",
+      "導入済みコピーを更新"
+    ],
+    "build": [
+      "Build and activate",
+      "ビルドして有効化"
+    ],
+    "copy": [
+      "Copy without changing the selection",
+      "選択を変えずにコピー"
+    ],
+    "select": [
+      "Select an existing copy for the next start",
+      "次回起動用に既存コピーを選択"
+    ],
+    "purge": [
+      "Delete one unselected runtime directory",
+      "未選択の実行用フォルダを１つ削除"
+    ],
+    "uninstall": [
+      "Remove an unchanged managed copy",
+      "未変更の管理対象コピーを削除"
+    ],
+    "notes": [
+      [
+        "Setup replaces libis.m and libis.json in userpath.",
+        "setup は userpath の libis.m と libis.json を上書きします。"
+      ],
+      [
+        "Optional startup.m line: libis('start')",
+        "任意で startup.m に libis('start') を追加できます。"
+      ],
+      [
+        "select / purge: --check previews only. Enter cancels confirmation.",
+        "select / purge は --check で検査のみ。確認時は Enter で取消。"
+      ],
+      [
+        "Type the action to confirm. For select, add --check to test loading.",
+        "確定には操作名を入力。select の実ロード検査は --check 時のみ。"
+      ]
+    ],
+    "examples": [
+      ["libis('start','verbose')", "Start and show the selected and active paths.", "起動して選択先と使用中のパスを表示します。"],
+      ["libis('setup','macos-brew','parent',userpath,'check')", "Check a Homebrew installation under userpath without installing.", "Homebrew 環境で userpath 配下への導入可否だけを確認します。"],
+      ["libis('setup','macos-brew','parent',userpath,'overwrite','batch')", "Install and select the copy. Replace supplied files without prompting.", "質問なしで導入し、配布ファイルを上書きして選択します。"],
+      ["libis('copy','parent',tempdir,'overwrite','dry-run')", "Preview the arguments for a temporary copy. No files are written.", "一時フォルダーへのコピー引数を表示します。書き込みはしません。"],
+      ["libis('build','release','R2026b','check','verbose')", "Check R2026b build prerequisites with diagnostics. Do not build.", "R2026b のビルド環境を診断します。ビルドは行いません。"],
+      ["libis('status','fresh','verbose')", "Inspect a fresh MATLAB session with diagnostics.", "新規 MATLAB セッションの状態を診断情報付きで確認します。"],
+      ["libis('help','ja','full')", "List all options in Japanese.", "全オプションを日本語で表示します。"]
+    ],
+    "options": [
+      [
+        "--dest PATH",
+        "Absolute target for placement, update or uninstall",
+        "配置・更新・アンインストール先の絶対パス"
+      ],
+      [
+        "--dest PATH",
+        "select: parent or fixed copy / purge: final copy",
+        "select は親か固定先、purge は最終フォルダ"
+      ],
+      [
+        "--parent DIR",
+        "setup / copy / install: parent instead of --dest",
+        "setup / copy / install の親（--dest と排他）"
+      ],
+      [
+        "--overwrite",
+        "setup / copy / install: replace supplied files",
+        "setup / copy / install の配布ファイルを上書き"
+      ],
+      [
+        "--release R2026b",
+        "Pin MATLAB release (default: auto detection)",
+        "MATLAB リリースを指定（既定は自動検出）"
+      ],
+      [
+        "--batch",
+        "Skip placement prompt, never confirm deletion",
+        "配置先の質問を省略。削除の承認は不可"
+      ],
+      [
+        "--check",
+        "Inspect without applying changes",
+        "変更せずに検査"
+      ],
+      [
+        "--dry-run",
+        "Show arguments only (exclusive with --check)",
+        "引数のみ確認（--check と排他）"
+      ],
+      [
+        "--verbose",
+        "Show diagnostic messages",
+        "診断情報を表示"
+      ]
+    ],
+    "cli": [
+      ["start", "Source tree by default in a new MATLAB session", "新規 MATLAB で既定はソースを起動"],
+      ["status", "Inspect a fresh session, like MATLAB status --fresh", "新規セッションを検査（MATLAB の status --fresh 相当）"],
+      ["--summary", "status / start --selected: paths, no --check", "status / start --selected の要約（--check 不可）"],
+      [
+        "--selected",
+        "start: use userpath/libis.json instead of --dest",
+        "start で --dest の代わりに選択先を起動"
+      ],
+      [
+        "--dest PATH",
+        "start: launch an absolute path",
+        "start で絶対パスを指定"
+      ],
+      [
+        "--matlab FILE",
+        "Choose the MATLAB executable",
+        "MATLAB の実行ファイルを指定"
+      ],
+      [
+        "--console",
+        "Interactive terminal, required for select / purge",
+        "対話端末。select / purge の確定に必須"
+      ],
+      [
+        "--gui",
+        "Open a desktop (not for select / purge)",
+        "デスクトップ起動（select / purge は不可）"
+      ]
+    ],
+    "matlab": [
+      ["start --dest PATH", "Same as start with an absolute path", "絶対パスでの起動と同じ"],
+      [
+        "[profile] [release]",
+        "build / setup / update: before options",
+        "build / setup / update でオプションの前に指定"
+      ],
+      [
+        "--console | --gui",
+        "Choose a text or desktop folder prompt",
+        "フォルダ選択に端末または画面を使用"
+      ],
+      [
+        "status profile",
+        "Same fresh check as status --fresh",
+        "status --fresh と同じ新規検査"
+      ]
+    ]
+  }
+}

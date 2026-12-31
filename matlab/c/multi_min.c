@@ -1,36 +1,16 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
 /**
- * @brief y=min(x) or z=min2(x,y)
+ * @brief 最小値を求める。
+ * @param nlhs 出力数（0..1）。
+ * @param plhs MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param prhs 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details min の演算引数は x[,y] の順。
+ * x は構造体。複素点の比較は絶対値、偏角の順。
  */
 void multi_min(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-  array *x=NULL,*y=NULL,*z=NULL;
-  if(nlhs>1){ mexErrMsgIdAndTxt("MATLAB:multi_mex:minlhs","Too many output arguments."); }
-  if(nrhs>N0+2){ mexErrMsgIdAndTxt("MATLAB:multi_mex:minrhs","Too many input arguments."); }
-  if(!(IS_STRT(nrhs,prhs,N0))){ MATLAB_ERROR("multi_min: The 1st-arg should be Struct."); }
-  // operation
-  libis_ccmp_set_abs_arg();
-  libis_zcmp_set_abs_arg();
-  if(nrhs==N0+1){
-    // z=min(x)
-    x=mxArray_to_array(prhs[N0]);
-    z=libis_array_min(x);
-    if(z==NULL){ MATLAB_ERROR("z=multi_min(x): not supported type, or not supported size."); }
-  }else if(nrhs==N0+2){
-    // z=min(x,y)
-    x=mxArray_to_array(prhs[N0]);
-    y=mxArray_to_array(prhs[N0+1]);
-    z=libis_array_min2(x,y);
-    if(z==NULL){ MATLAB_ERROR("z=multi_min2(x,y): not supported type, or not supported size."); }
-  }else{ MATLAB_ERROR("multi_min: error"); }
-  if(z==NULL){ MATLAB_ERROR("@multi/min: not supported type, or not supported size."); }
-  // done
-  plhs[0]=array_to_mxArray(z);
-  x=libis_array_free(x);
-  y=libis_array_free(y);
-  z=libis_array_free(z);
-  return;
+  (void)nlhs;
+  plhs[0]=apply_extreme(nrhs-N0,prhs+N0,0);
 }
-
-//EOF

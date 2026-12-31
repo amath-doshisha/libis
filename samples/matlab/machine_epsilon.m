@@ -1,5 +1,10 @@
 function machine_epsilon()
 % Find the spacing above one by halving until rounding hides the increment.
+mode=get_default_round_mode();
+restoreMode=onCleanup(@() set_default_round_mode(mode));
+set_default_round_mode(0);
+d=multi.from(1,'d');
+assert(d+eps(1)>d && d+eps(1)/2==d);
 previous = get_default_prec();
 restore = onCleanup(@() set_default_prec(previous));
 bits = 128;

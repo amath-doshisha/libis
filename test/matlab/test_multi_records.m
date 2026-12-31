@@ -24,19 +24,41 @@ for v=[0 -0.0 Inf -Inf NaN]
     if v==0, assert(1/a==1/v); end
 end
 x=multi_mex('get_multi',65,0,1);
-bad={x,x,x,x,x,x};
+bad={x,x,x,x,x,x,x,x};
 bad{1}.r_prec=intmax('int64');
 bad{2}.r_sign=int32(0);
 bad{3}.r_exp=intmax('int64');
 bad{4}.r_digits(end)=0;
 bad{5}.r_digits(1)=1;
 bad{6}.r_digits=bad{6}.r_digits(1:end-1);
+bad{7}.r_exp=int64(2147483648);
+bad{8}.r_exp=int64(-2147483649);
 for k=1:numel(bad)
     failed=false;
     try
         a=multi_mex('get_d',65,0,bad{k});
     catch e
         failed=startsWith(e.identifier,'MATLAB:multi_mex');
+    end
+    assert(failed && multi_mex('get_d',65,0,x)==1);
+end
+for k=7:8
+    failed=false;
+    try
+        raw=multi_mex('get_exp',64,0,bad{k}); %#ok<NASGU>
+    catch err
+        failed=startsWith(err.identifier,'MATLAB:multi_mex');
+    end
+    assert(failed);
+end
+for pair={{Inf},{NaN},{3,2},{1+2i,2+1i},{0,Inf},{[1 2],3}, ...
+        {multi_mex('get_multi',128,0,1+eps),multi_mex('get_multi',128,0,1)}, ...
+        {multi_mex('get_multi',128,0,1+2i),multi_mex('get_multi',128,0,2+1i)}}
+    failed=false;
+    try
+        raw=multi_mex('get_imulti',2,0,pair{1}{:}); %#ok<NASGU>
+    catch err
+        failed=startsWith(err.identifier,'MATLAB:multi_mex');
     end
     assert(failed && multi_mex('get_d',65,0,x)==1);
 end

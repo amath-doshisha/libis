@@ -1,10 +1,6 @@
-% y=imulti1(x)
 function y=imulti1(x)
-cmd='imulti1';
-if isa(x,'multi')
-    y=multi(cmd,x.data);
-else
-    y=multi(cmd,multi(x).data);
+% IMULTI1  Extract the componentwise upper bound from an interval. Point inputs are unchanged.
+y=multi.endpoint('imulti1',x);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

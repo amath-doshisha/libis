@@ -33,6 +33,12 @@ for k=1:numel(bins)
     file=libis_setup(target,api);
     assert(strcmp(file,fullfile(bins(k).folder,bins(k).name)));
     if checkProviders, libis_doctor; end
+    previousMode=get_default_round_mode();
+    resetMode=onCleanup(@() set_default_round_mode(previousMode));
+    set_default_round_mode(-1);
+    libis_check();
+    assert(get_default_round_mode()==-1);
+    clear resetMode
     test_multi_gateway();
     basic();
     interval_basics();
@@ -42,6 +48,18 @@ for k=1:numel(bins)
     cancellation();
     machine_epsilon();
     prescribed_spectrum();
+    for tag='dzrcRC'
+        empty=multi.zeros(0,1,'Type',tag);
+        assert(get_type(sample_bidiag_lower(empty))==tag);
+        assert(get_type(sample_bidiag_upper(multi.from([1 2],tag)))==tag);
+        assert(contains(evalc('disp(empty)'),'0 x 1'));
+    end
+    for n=[2 3]
+        [A,L,U]=sample_matTN(imulti([1 3]),n,5-n);
+        assert(get_type(A)=='R' && size(L,3)==(5-n)*(n-1)+1 && size(U,3)==n*(4-n)+1);
+    end
+    A=sample_matTN(imulti(2,3),1,1);
+    assert(imulti0(A)<=2 && imulti1(A)>=3);
     assert(get_default_prec() == precision);
     % Do not create a visible figure during automated tests.
     fig = plot_eigenvalues('off');

@@ -1,11 +1,19 @@
 /* Copyright (c) 2015-2026 Koichi Kondo */
 /* SPDX-License-Identifier: MIT */
-/** Return verified eigenvalues, optionally vectors and componentwise bounds. */
+/**
+ * @brief 固有対を検証する。
+ * @param nlhs 出力数（1..4）。
+ * @param out MATLAB に渡す出力配列。
+ * @param nrhs 共通引数を含む入力数。
+ * @param in 借用する入力。先頭はコマンド名、精度、丸め方向。
+ * @details eig_verify の演算引数は A[,prec_verify[,debug]] の順。非空正方 r,c、既定値は128と0。
+ * 1出力は d、複数出力は V,d[,EV[,Ed]]。d は列ベクトル。
+ * @note 点入力専用。区間の定義域と対応可否は MATLAB メソッドで判定する。
+ */
 static void multi_eig_verify(int nlhs,mxArray **out,int nrhs,const mxArray **in)
 {
   const mxArray *arg=in[N0];
-  if((nlhs<1 || nlhs>4) || nrhs>N0+3 || !mxIsStruct(arg) ||
-     mxGetNumberOfDimensions(arg)!=2 || mxGetM(arg)!=mxGetN(arg) || mxIsEmpty(arg))
+  if(!is_square_record(arg))
     MATLAB_ERROR("eig_verify expects a square multi matrix and one to four outputs.");
   int options[2]={128,0};
   for(int i=0;i<nrhs-N0-1;i++){
@@ -15,15 +23,16 @@ static void multi_eig_verify(int nlhs,mxArray **out,int nrhs,const mxArray **in)
       MATLAB_ERROR("Invalid verification option.");
     options[i]=(int)v;
   }
-  array *a=mxArray_to_array(arg);
+  array *a=mxArray_to_array(arg,0);
   if(ARRAY_TYPE(a)!='r' && ARRAY_TYPE(a)!='c'){
-    libis_array_free(a);
     MATLAB_ERROR("Expected point entries.");
   }
   int n=ARRAY_M(a), matrix[]={n,n},vector[]={n,1},prec,kprec;
-  array *ca=libis_array_get_complex(a);
-  array *v=libis_array_allocate('c',2,matrix),*d=libis_array_allocate('c',2,vector);
-  array *ev=libis_array_allocate('c',2,matrix),*ed=libis_array_allocate('c',2,vector);
+  array *ca=own_array(2,libis_array_get_complex(a));
+  array *v=own_array(3,libis_array_allocate('c',2,matrix));
+  array *d=own_array(4,libis_array_allocate('c',2,vector));
+  array *ev=own_array(5,libis_array_allocate('c',2,matrix));
+  array *ed=own_array(6,libis_array_allocate('c',2,vector));
   int count=libis_chpeig_verify(n,ARRAY_P0_C(v),n,ARRAY_P0_C(d),ARRAY_P0_C(ev),n,
                           ARRAY_P0_C(ed),ARRAY_P0_C(ca),n,options[0],&prec,&kprec,options[1]);
   if(count==n){
@@ -32,6 +41,5 @@ static void multi_eig_verify(int nlhs,mxArray **out,int nrhs,const mxArray **in)
     if(nlhs>=3) out[2]=array_to_mxArray(ev);
     if(nlhs==4) out[3]=array_to_mxArray(ed);
   }
-  libis_array_free(a); libis_array_free(ca); libis_array_free(v); libis_array_free(d); libis_array_free(ev); libis_array_free(ed);
   if(count!=n) MATLAB_ERROR("Not all eigenpairs were verified.");
 }

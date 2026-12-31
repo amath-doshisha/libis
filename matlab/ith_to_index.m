@@ -1,11 +1,8 @@
 function I=ith_to_index(i,dim)
+% ITH_TO_INDEX  Return column-major subscripts for a one-based linear index.
+[dim,LD]=multi.indexLayout(dim);
+validateattributes(i,{'double'},{'scalar','integer','positive','<=',LD(end)});
 ndim=length(dim);
-LD=dim;
-k=2;
-while k<=ndim
-    LD(k)=LD(k)*LD(k-1);
-    k=k+1;
-end
 I=zeros(1,ndim);
 k=ndim;
 while k>=2

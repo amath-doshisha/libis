@@ -1,5 +1,5 @@
 function libis_verify()
-% LIBIS_VERIFY Check the complete runtime or the installed MATLAB ZIP.
+% LIBIS_VERIFY Verify listed files and required entries in a runtime tree or extracted kit.
 root=fileparts(fileparts(fileparts(mfilename('fullpath'))));
 manifest=fullfile(root,'matlab','runtime.sha256');
 source=isfile(manifest);
@@ -57,7 +57,7 @@ if ~source
 end
 % Keep the shipped examples required even when the manifest omits one.
 samples = ["basic","cancellation","interval_basics","linear_system", ...
-    "machine_epsilon","matrix_conversion","plot_eigenvalues","prescribed_spectrum"];
+    "machine_epsilon","matrix_conversion","plot_eigenvalues","prescribed_spectrum","sample_bidiag_lower","sample_bidiag_upper","sample_matTN"];
 required=[required,"samples/matlab/"+samples+".m"];
 for folder=["matlab/@multi","matlab/bin","test/matlab"]
     files=dir(fullfile(root,folder,'*.m'));
@@ -74,6 +74,7 @@ fprintf('Verified %d files\n',count);
 end
 
 function checkSamples(root,names)
+% Reject reserved or conflicting extra sample names and warn about other extras.
 folder=fullfile(root,'samples','matlab');
 files=dir(fullfile(folder,'*.m'));
 extra=setdiff("samples/matlab/"+string({files.name}),names);
@@ -96,10 +97,8 @@ end
 end
 
 function value=checksum(path,normalize)
-fid=fopen(path,'rb');
-assert(fid>=0,'libis:missing','Cannot open file for reading: %s',path);
-cleanup=onCleanup(@() fclose(fid));
-bytes=fread(fid,Inf,'*uint8');
+% Hash bytes, converting CRLF to LF only when normalize is true.
+bytes=libis_read_bytes(path,'libis:missing','Cannot open file for reading: %s');
 if normalize
     bytes=uint8(strrep(char(bytes.'),sprintf('\r\n'),sprintf('\n')));
 end

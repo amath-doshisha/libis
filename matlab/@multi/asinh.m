@@ -1,6 +1,7 @@
 function y=asinh(x)
-% ASINH Elementwise asinh of real or complex multi points.
-y=multi('elementary',x.data,'asinh');
+% ASINH  Elementwise asinh. Interval results enclose the principal values.
+%   d and z require nearest rounding.
+y=multi.elementaryValue('asinh',x,true);
 end
 
 % Copyright (c) 2015-2026 Koichi Kondo

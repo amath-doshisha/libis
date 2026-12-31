@@ -1,6 +1,9 @@
 function destination=libis_install(destination)
 % LIBIS_INSTALL Copy the active local build to a new folder on this machine.
 % Run after make or libis_setup('local',api). Does not edit startup or path.
+% Supply a new absolute path outside the source tree with an existing parent.
+% Run libis('start') from the installed directory. No personal settings are copied.
+% Requires the JVM. On macOS and Linux the copy links to external providers.
 arguments
     destination (1,1) string
 end
@@ -47,7 +50,7 @@ for line=lines(:).'
         'libis:manifest','Unexpected runtime entry: %s',name);
     copyChecked(root,stage,char(name));
 end
-for name={'LICENSE','NOTICE.md','NOTICE.ja.md','THIRD-PARTY.md','THIRD-PARTY.ja.md', ...
+for name={'libis.m','LICENSE','NOTICE.md','NOTICE.ja.md','THIRD-PARTY.md','THIRD-PARTY.ja.md', ...
         'matlab/DISTRIBUTION.md','matlab/DISTRIBUTION.ja.md'}
     copyChecked(root,stage,name{1});
 end
@@ -76,6 +79,7 @@ fprintf('Installed local %s build in %s. Restart MATLAB before switching.\n',api
 end
 
 function copyChecked(root,stage,name)
+% Reject a symbolic link at the source file and compare the copy with its original.
 src=fullfile(root,name);
 dst=fullfile(stage,name);
 if ~isfolder(fileparts(dst)), mkdir(fileparts(dst)); end
@@ -86,13 +90,12 @@ assert(strcmp(before,digest(dst)),'libis:changed','Copy mismatch: %s',name);
 end
 
 function value=digest(file)
-fid=fopen(file,'rb');
-assert(fid>=0,'libis:missingFile','Cannot read %s',file);
-closeFile=onCleanup(@() fclose(fid));
-value=libis_sha256(fread(fid,Inf,'*uint8'));
+% Hash the raw file bytes for the copy comparison.
+value=libis_sha256(libis_read_bytes(file,'libis:missingFile','Cannot read %s'));
 end
 
 function discard(stage)
+% Remove the temporary tree if it still exists after the install attempt.
 if isfolder(stage), rmdir(stage,'s'); end
 end
 
